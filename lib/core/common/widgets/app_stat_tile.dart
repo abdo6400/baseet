@@ -46,7 +46,7 @@ class AppStatTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.s4),
+      padding: const EdgeInsets.all(AppSpacing.s3),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         // من غير ظل: حدود رفيعة على خلفية فاتحة هي اللغة.
@@ -60,20 +60,35 @@ class AppStatTile extends StatelessWidget {
           // التسمية صغيرة وهادية فوق، والرقم هو أكبر حاجة في الكارت.
           Row(
             children: [
-              Expanded(
+              Flexible(
                 child: Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
+              // التفصيل الصغير جنب التسمية، مش سطر لوحده تحت الرقم،
+              // عشان التسمية والرقم يبقوا مجموعة واحدة.
+              if (hint != null) ...[
+                const SizedBox(width: AppSpacing.s1),
+                Text(
+                  hint!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+              const Spacer(),
               Icon(icon, size: 16, color: theme.colorScheme.onSurfaceVariant),
             ],
           ),
-          const SizedBox(height: AppSpacing.s2),
+          const SizedBox(height: AppSpacing.s1),
           Text(
             value,
             maxLines: 1,
@@ -89,17 +104,6 @@ class AppStatTile extends StatelessWidget {
               fontFeatures: [ui.FontFeature.tabularFigures()],
             ),
           ),
-          if (hint != null) ...[
-            const SizedBox(height: 2),
-            Text(
-              hint!,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
         ],
       ),
     );

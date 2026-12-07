@@ -9,8 +9,22 @@ abstract class Money {
 extension MoneyDisplay on num {
   /// الرقم وبعده العملة، محصورين بين علامتي عزل (LRI/PDI) عشان
   /// الترتيب يفضل واحد في الجدول وفي الحوار مهما كان النص حواليهم.
-  String get money =>
-      '\u2066${toStringAsFixed(2)} ${'pos_currency'.lang}\u2069';
+  String get money {
+    // فاصلة الآلاف: 12,480.00 بدل 12480.00، والكسر دايمًا رقمين.
+    final fixed = toStringAsFixed(2);
+    final dot = fixed.indexOf('.');
+    final whole = fixed.substring(0, dot);
+    final negative = whole.startsWith('-');
+    final digits = negative ? whole.substring(1) : whole;
+    final grouped = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) grouped.write(',');
+      grouped.write(digits[i]);
+    }
+    final sign = negative ? '-' : '';
+    return '\u2066$sign$grouped.${fixed.substring(dot + 1)} '
+        '${'pos_currency'.lang}\u2069';
+  }
 }
 
 /// التاريخ زي ما بنكتبه: سنة/شهر/يوم، من غير وقت.

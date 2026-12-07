@@ -690,52 +690,48 @@ class _DesktopHomeState extends State<_DesktopHome> {
               ],
             ),
             const SizedBox(height: AppSpacing.s4),
-            // IntrinsicHeight + stretch: الكروت الأربعة بنفس الطول
-            // حتى لو واحد فيهم فيه سطر إضافي تحت الرقم.
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: AppStatTile(
-                      label: 'simple.today_sales'.lang,
-                      value: data.todaySales.money,
-                      icon: Icons.trending_up,
-                      hint:
-                          '${data.todayInvoices} ${'simple.invoice_count'.lang}',
-                    ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: AppStatTile(
+                    label: 'simple.today_sales'.lang,
+                    value: data.todaySales.money,
+                    icon: Icons.trending_up,
+                    hint:
+                        '${data.todayInvoices} ${'simple.invoice_count'.lang}',
                   ),
-                  const SizedBox(width: AppSpacing.s3),
-                  Expanded(
-                    child: AppStatTile(
-                      label: 'simple.customer_debt'.lang,
-                      value: data.totalDebt.money,
-                      icon: Icons.account_balance_wallet_outlined,
-                      tone: AppStatTone.debt,
-                    ),
+                ),
+                const SizedBox(width: AppSpacing.s3),
+                Expanded(
+                  child: AppStatTile(
+                    label: 'simple.customer_debt'.lang,
+                    value: data.totalDebt.money,
+                    icon: Icons.account_balance_wallet_outlined,
+                    tone: AppStatTone.debt,
                   ),
-                  const SizedBox(width: AppSpacing.s3),
-                  Expanded(
-                    child: AppStatTile(
-                      label: 'عدد المنتجات',
-                      value: '${data.products.length}',
-                      icon: Icons.inventory_2_outlined,
-                      tone: AppStatTone.normal,
-                    ),
+                ),
+                const SizedBox(width: AppSpacing.s3),
+                Expanded(
+                  child: AppStatTile(
+                    label: 'عدد المنتجات',
+                    value: '${data.products.length}',
+                    icon: Icons.inventory_2_outlined,
+                    tone: AppStatTone.normal,
                   ),
-                  const SizedBox(width: AppSpacing.s3),
-                  Expanded(
-                    child: AppStatTile(
-                      label: 'simple.low_stock'.lang,
-                      value: '${lowStockProducts.length}',
-                      icon: Icons.warning_amber_rounded,
-                      tone: lowStockProducts.isEmpty
-                          ? AppStatTone.normal
-                          : AppStatTone.warning,
-                    ),
+                ),
+                const SizedBox(width: AppSpacing.s3),
+                Expanded(
+                  child: AppStatTile(
+                    label: 'simple.low_stock'.lang,
+                    value: '${lowStockProducts.length}',
+                    icon: Icons.warning_amber_rounded,
+                    tone: lowStockProducts.isEmpty
+                        ? AppStatTone.normal
+                        : AppStatTone.warning,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
             if (!state.loading && data.products.isEmpty) ...[
               const SizedBox(height: AppSpacing.s3),
@@ -915,15 +911,28 @@ class _DesktopHomeState extends State<_DesktopHome> {
       Row(
         children: [
           Text('تنبيهات المخزون', style: theme.textTheme.headlineSmall),
-          const Spacer(),
-          if (products.isNotEmpty)
-            Text(
-              '${products.length}',
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: scheme.tertiary,
-                fontWeight: FontWeight.w700,
+          // العدد جنب العنوان، مش معلّق في الطرف التاني.
+          if (products.isNotEmpty) ...[
+            const SizedBox(width: AppSpacing.s2),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.s2,
+                vertical: 1,
+              ),
+              decoration: BoxDecoration(
+                color: scheme.tertiary.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                '${products.length}',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: scheme.tertiary,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
+          ],
+          const Spacer(),
         ],
       ),
       const SizedBox(height: AppSpacing.s2),
