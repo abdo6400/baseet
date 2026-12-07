@@ -46,3 +46,10 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# مفتاح التوقيع المحلي
+baseet-release.jks
+baseet-release.p12
+*.jks
+*.p12
+android/build/

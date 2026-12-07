@@ -16,7 +16,8 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace = "com.ama.baseet"
-    compileSdk = flutter.compileSdkVersion
+    // إشعارات flutter_local_notifications بتطلب 37 أو أحدث.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
