@@ -23,6 +23,12 @@ class MemoryVault implements KeyVault {
 /// مفتاح معروف عشان اللقطات تبقى ثابتة.
 const String knownSeed = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 
+/// مكان اللقطات: متغير البيئة لو متظبط، وإلا مجلد مؤقت.
+/// الـ CI مالوش /downloads، فبنكتب في مكان متاح دايمًا.
+String get _captureDir =>
+    Platform.environment['ACTIVATION_CAPTURE_DIR'] ??
+    '${Directory.systemTemp.path}/activation_shots';
+
 Future<void> capture(WidgetTester tester, GlobalKey key, String name) async {
   await tester.runAsync(() async {
     final boundary =
@@ -31,7 +37,7 @@ Future<void> capture(WidgetTester tester, GlobalKey key, String name) async {
     final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!
         .buffer
         .asUint8List();
-    final file = File('/downloads/$name.png');
+    final file = File('$_captureDir/$name.png');
     await file.parent.create(recursive: true);
     await file.writeAsBytes(bytes);
     image.dispose();
