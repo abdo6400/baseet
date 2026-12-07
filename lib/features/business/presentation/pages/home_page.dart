@@ -856,8 +856,8 @@ class _DesktopHomeState extends State<_DesktopHome> {
             (_InvoiceFilter.all, 'الكل'),
             (_InvoiceFilter.cash, 'نقدي'),
             (_InvoiceFilter.credit, 'آجل'),
-            (_InvoiceFilter.unpaid, 'غير مسددة'),
             (_InvoiceFilter.returned, 'مرتجع'),
+            (_InvoiceFilter.unpaid, 'غير مسددة'),
           ])
             Padding(
               padding: const EdgeInsetsDirectional.only(end: AppSpacing.s2),
@@ -892,13 +892,13 @@ class _DesktopHomeState extends State<_DesktopHome> {
           dense: true,
           onRowTap: (_) => context.push(AppRoutes.sales),
           columns: const [
-            AppTableColumn(label: 'رقم الفاتورة', flex: 4),
-            AppTableColumn(label: 'العميل', flex: 4),
-            AppTableColumn(label: 'الأصناف', flex: 3, align: TextAlign.center),
-            AppTableColumn(label: 'طريقة الدفع', flex: 4),
-            AppTableColumn(label: 'الإجمالي', flex: 3, align: TextAlign.end),
-            AppTableColumn(label: 'الحالة', flex: 5),
-            AppTableColumn(label: 'الوقت', flex: 3),
+            AppTableColumn(label: 'رقم الفاتورة', flex: 6),
+            AppTableColumn(label: 'العميل', flex: 6),
+            AppTableColumn(label: 'الأصناف', flex: 4, align: TextAlign.center),
+            AppTableColumn(label: 'طريقة الدفع', flex: 6),
+            AppTableColumn(label: 'الإجمالي', flex: 4, align: TextAlign.end),
+            AppTableColumn(label: 'الحالة', flex: 6),
+            AppTableColumn(label: 'الوقت', flex: 4),
           ],
           rows: [
             for (final sale in shown)
