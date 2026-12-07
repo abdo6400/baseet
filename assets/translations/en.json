@@ -370,7 +370,9 @@
     "void_warning": "Everything on the invoice goes back to stock and the customer balance is corrected. The invoice is closed and stops counting in sales.",
     "movements": "Stock movements",
     "returns_total": "Returns",
-    "net_sales": "Net sales"
+    "net_sales": "Net sales",
+    "save_store": "Save shop details",
+    "save_tax": "Save tax settings"
   },
   "simple.theme_title": "App colors",
   "simple.theme_hint": "Pick how the app looks. Changes apply instantly and are saved.",

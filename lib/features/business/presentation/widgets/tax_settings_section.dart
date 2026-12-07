@@ -67,7 +67,7 @@ class _TaxSettingsSectionState extends State<TaxSettingsSection> {
                               enabled: state.settings.enabled,
                               ratePercent: rate);
                         },
-                  child: Text('simple.save'.lang),
+                  child: Text('simple.save_tax'.lang),
                 ),
                 const SizedBox(width: 12),
                 if (state.saved) Text('simple.saved'.lang),

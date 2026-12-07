@@ -129,7 +129,8 @@ class _SettingsPageState extends State<SettingsPage> {
                                                           phone: phone.text,
                                                           address:
                                                               address.text),
-                                              child: Text('simple.save'.lang)),
+                                              child: Text(
+                                                  'simple.save_store'.lang)),
                                         ])),
                             const Divider(height: 40),
                             const TaxSettingsSection(),
