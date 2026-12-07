@@ -11,6 +11,6 @@ jobs:
       - run: flutter pub get
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze
-      # تستات الواجهة القديمة (لقطات شاشة) لسه بتتصلّح بعد إعادة التصميم،
-      # فبنشغّل اللي بيثبت سلوك فعلي: الداتا والحسابات والمعمارية والطباعة.
-      - run: flutter test test/data test/domain test/architecture
+      # كل التستات، بما فيها الواجهة (اللقطات وتبديل اللوحة)، عشان الـ CI
+      # يقول الحقيقة بدل ما يشغّل الجزء اللي بيعجبنا بس.
+      - run: flutter test
