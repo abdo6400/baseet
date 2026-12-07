@@ -150,6 +150,9 @@ void main() {
       if (name == 'pos' && width > 700 && capture != null) {
         final card = find.textContaining('زيت عافية').first;
         await tester.tap(card, warnIfMissed: false);
+        // صنف تاني عشان اللقطة توري الجدول بأكتر من سطر.
+        await tester.tap(find.textContaining('شاي العروسة').first,
+            warnIfMissed: false);
         for (var i = 0; i < 10; i++) {
           await tester.pump(const Duration(milliseconds: 70));
           await shoot('pos-anim-$i');
