@@ -698,8 +698,6 @@ class _DesktopHomeState extends State<_DesktopHome> {
                     label: 'simple.today_sales'.lang,
                     value: data.todaySales.money,
                     icon: Icons.trending_up,
-                    hint:
-                        '${data.todayInvoices} ${'simple.invoice_count'.lang}',
                   ),
                 ),
                 const SizedBox(width: AppSpacing.s3),
