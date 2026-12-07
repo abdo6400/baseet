@@ -335,5 +335,11 @@
     "clear_cart": "تفريغ السلة"
   },
   "simple.theme_title": "ألوان التطبيق",
-  "simple.theme_hint": "اختار شكل التطبيق. التغيير بيتم على طول وبيتحفظ."
+  "simple.theme_hint": "اختار شكل التطبيق. التغيير بيتم على طول وبيتحفظ.",
+  "simple.printer_title": "الطابعة الحرارية",
+  "simple.printer_hint": "طابعة الإيصالات على نفس الشبكة. اكتب عنوانها (IP) والبورت، وبعدين اختبر الاتصال.",
+  "simple.printer_ip": "عنوان الطابعة (IP)",
+  "simple.printer_port": "البورت",
+  "simple.printer_test": "اختبار الاتصال",
+  "simple.printer_test_ok": "تم الاتصال بالطابعة بنجاح."
 }

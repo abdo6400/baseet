@@ -335,5 +335,11 @@
     "clear_cart": "Clear cart"
   },
   "simple.theme_title": "App colors",
-  "simple.theme_hint": "Pick how the app looks. Changes apply instantly and are saved."
+  "simple.theme_hint": "Pick how the app looks. Changes apply instantly and are saved.",
+  "simple.printer_title": "Receipt printer",
+  "simple.printer_hint": "A receipt printer on the same network. Enter its IP and port, then test the connection.",
+  "simple.printer_ip": "Printer IP",
+  "simple.printer_port": "Port",
+  "simple.printer_test": "Test connection",
+  "simple.printer_test_ok": "Printer connected successfully."
 }

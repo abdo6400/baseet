@@ -10,6 +10,7 @@ import 'package:baseet/core/theme/theme_bloc/theme_event.dart';
 import 'package:baseet/features/more_settings/presentation/blocs/data_management/data_management_bloc.dart';
 import '../cubits/business_cubit.dart';
 import '../widgets/theme_picker.dart';
+import 'package:baseet/features/printing/presentation/printer_settings_section.dart';
 import '../cubits/store_settings_cubit.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -105,6 +106,8 @@ class _SettingsPageState extends State<SettingsPage> {
                                         ])),
                             const Divider(height: 40),
                             const ThemePicker(),
+                            const Divider(height: 40),
+                            const PrinterSettingsSection(),
                             const Divider(height: 40),
                             ListTile(
                                 contentPadding: EdgeInsets.zero,
