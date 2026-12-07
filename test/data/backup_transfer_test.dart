@@ -75,6 +75,117 @@ void main() {
     expect(await File(restored).readAsBytes(), [137, 80, 78, 71]);
   });
 
+  test('backup carries purchases, returns and stock movements', () async {
+    await db
+        .insert('categories', {'id': 'c1', 'name': 'Food', 'iconName': 'grid'});
+    await db.insert('products', {
+      'id': 'p1',
+      'name': 'Oil',
+      'barcode': '111',
+      'categoryId': 'c1',
+      'categoryName': 'Food',
+      'buyPrice': 8.0,
+      'sellPrice': 10.0,
+      'stockQuantity': 4,
+      'minStockLimit': 2
+    });
+    await db.insert('orders', {
+      'id': 'o1',
+      'invoiceNumber': 'INV1',
+      'totalAmount': 20.0,
+      'paidAmount': 20.0,
+      'remainingAmount': 0.0,
+      'paymentMethod': 'cash',
+      'createdAt': '2026-12-01T10:00:00'
+    });
+    await db.insert('sales_returns', {
+      'id': 'r1',
+      'returnNumber': 'RET1',
+      'orderId': 'o1',
+      'invoiceNumber': 'INV1',
+      'createdAt': '2026-12-01T11:00:00',
+      'totalAmount': 10.0
+    });
+    await db.insert('sales_return_items', {
+      'id': 'ri1',
+      'returnId': 'r1',
+      'productId': 'p1',
+      'productName': 'Oil',
+      'quantity': 1,
+      'unitPrice': 10.0
+    });
+    await db.insert('stock_movements', {
+      'id': 'm1',
+      'productId': 'p1',
+      'productName': 'Oil',
+      'quantity': 1,
+      'balanceAfter': 4,
+      'reason': 'return',
+      'referenceId': 'r1',
+      'referenceNumber': 'RET1',
+      'createdAt': '2026-12-01T11:00:00'
+    });
+    await db.insert('suppliers',
+        {'id': 's1', 'name': 'Supplier', 'createdAt': '2026-12-01T09:00:00'});
+    await db.insert('purchases', {
+      'id': 'pu1',
+      'purchaseNumber': 'PUR1',
+      'supplierId': 's1',
+      'supplierName': 'Supplier',
+      'totalAmount': 80.0,
+      'paidAmount': 50.0,
+      'remainingAmount': 30.0,
+      'paymentMethod': 'cash',
+      'createdAt': '2026-12-01T09:30:00'
+    });
+    await db.insert('purchase_items', {
+      'id': 'pui1',
+      'purchaseId': 'pu1',
+      'productId': 'p1',
+      'productName': 'Oil',
+      'quantity': 10,
+      'unitCost': 8.0
+    });
+    await db.insert('supplier_payments', {
+      'id': 'sp1',
+      'supplierId': 's1',
+      'amount': 50.0,
+      'date': '2026-12-01T09:31:00'
+    });
+
+    final snapshot = await backup.export();
+    // بنفضّي كل حاجة زي جهاز جديد، وبعدين نرجّع النسخة.
+    for (final table in BackupDataSource.tables.reversed) {
+      await db.delete(table);
+    }
+    await backup.restore(snapshot);
+
+    expect((await db.query('purchases')).single['totalAmount'], 80.0);
+    expect((await db.query('purchase_items')).single['quantity'], 10);
+    expect((await db.query('suppliers')).single['id'], 's1');
+    expect((await db.query('supplier_payments')).single['amount'], 50.0);
+    expect((await db.query('sales_returns')).single['returnNumber'], 'RET1');
+    expect((await db.query('sales_return_items')).single['quantity'], 1);
+    expect((await db.query('stock_movements')).single['reason'], 'return');
+  });
+
+  test('a version 2 backup still opens and restores', () async {
+    await db
+        .insert('categories', {'id': 'c1', 'name': 'Food', 'iconName': 'grid'});
+    final data =
+        jsonDecode((await backup.export()).contents) as Map<String, dynamic>;
+    // نسخة قديمة: 7 جداول بس ورقم إصدار 2.
+    data['version'] = 2;
+    final rows = data['tables'] as Map<String, dynamic>;
+    for (final table in BackupDataSource.tables) {
+      if (!BackupDataSource.legacyTables.contains(table)) rows.remove(table);
+    }
+    final snapshot = backup.inspect(jsonEncode(data));
+    await backup.restore(snapshot);
+    expect((await db.query('categories')).single['id'], 'c1');
+    expect(await db.query('purchases'), isEmpty);
+  });
+
   test('invalid schema and orphaned records are rejected without changes',
       () async {
     final snapshot = await backup.export();

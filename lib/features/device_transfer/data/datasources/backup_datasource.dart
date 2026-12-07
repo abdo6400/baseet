@@ -7,7 +7,28 @@ import 'package:baseet/core/error/exceptions.dart';
 import '../../domain/entities/backup_snapshot.dart';
 
 class BackupDataSource {
+  /// كل جداول البيانات اللي بتتعامل مع Shop: الأصناف، الفواتير، المرتجعات،
+  /// حركة المخزون، الموردين والمشتريات. أي جدول جديد لازم يتضاف هنا،
+  /// وإلا النسخة الاحتياطية تطلع ناقصة من غير ما حد ياخد باله.
   static const tables = [
+    'categories',
+    'products',
+    'customers',
+    'orders',
+    'order_items',
+    'debt_transactions',
+    'sales_returns',
+    'sales_return_items',
+    'stock_movements',
+    'suppliers',
+    'purchases',
+    'purchase_items',
+    'supplier_payments',
+    'store_settings'
+  ];
+
+  /// نسخة 2 كانت بتنقل 7 جداول بس. بنقبلها عشان النسخ القديمة تفضل تفتح.
+  static const legacyTables = [
     'categories',
     'products',
     'customers',
@@ -16,6 +37,7 @@ class BackupDataSource {
     'debt_transactions',
     'store_settings'
   ];
+  static const int version = 3;
   static const maxBytes = 32 * 1024 * 1024;
   final AppDatabase database;
   final Directory documents;
@@ -52,7 +74,7 @@ class BackupDataSource {
     }
     return inspect(jsonEncode({
       'format': 'baseet',
-      'version': 2,
+      'version': version,
       'createdAt': DateTime.now().toIso8601String(),
       'tables': data,
       'attachments': attachments
@@ -63,10 +85,16 @@ class BackupDataSource {
     try {
       if (utf8.encode(contents).length > maxBytes) invalid();
       final data = jsonDecode(contents) as Map<String, dynamic>;
-      if (data['format'] != 'baseet' || data['version'] != 2) invalid();
+      // بنقبل نسخة 3 (كل الجداول) ونسخة 2 (القديمة، 7 جداول).
+      final expected = switch (data['version']) {
+        3 => tables,
+        2 => legacyTables,
+        _ => null,
+      };
+      if (data['format'] != 'baseet' || expected == null) invalid();
       final rows = data['tables'] as Map<String, dynamic>;
-      if (rows.length != tables.length ||
-          tables.any(
+      if (rows.length != expected.length ||
+          expected.any(
               (t) => rows[t] is! List || (rows[t] as List).length > 100000)) {
         invalid();
       }
@@ -77,7 +105,7 @@ class BackupDataSource {
         }
         base64Decode(entry.value as String);
       }
-      for (final table in tables) {
+      for (final table in expected) {
         final ids = <String>{};
         for (final row in rows[table] as List) {
           if (row is! Map<String, dynamic>) invalid();
@@ -119,6 +147,27 @@ class BackupDataSource {
       for (final row in rows['debt_transactions']) {
         if (!customers.contains(row['customerId'])) invalid();
       }
+      // الجداول الجديدة: بنتأكد إن كل سطر مربوط برأسه الموجود فعلًا.
+      if (expected == tables) {
+        final suppliers = {for (final row in rows['suppliers']) row['id']};
+        final purchases = {for (final row in rows['purchases']) row['id']};
+        final returns = {for (final row in rows['sales_returns']) row['id']};
+        for (final row in rows['purchases']) {
+          if (!suppliers.contains(row['supplierId'])) invalid();
+        }
+        for (final row in rows['purchase_items']) {
+          if (!purchases.contains(row['purchaseId'])) invalid();
+        }
+        for (final row in rows['supplier_payments']) {
+          if (!suppliers.contains(row['supplierId'])) invalid();
+        }
+        for (final row in rows['sales_returns']) {
+          if (!orders.contains(row['orderId'])) invalid();
+        }
+        for (final row in rows['sales_return_items']) {
+          if (!returns.contains(row['returnId'])) invalid();
+        }
+      }
       return BackupSnapshot(
           contents: contents,
           createdAt: DateTime.parse(data['createdAt'] as String),
@@ -134,6 +183,9 @@ class BackupDataSource {
     final verified = inspect(snapshot.contents);
     final data = jsonDecode(verified.contents) as Map<String, dynamic>;
     final rows = data['tables'] as Map<String, dynamic>;
+    // بنمسح ونكتب الجداول اللي في الملف نفسه، مش قايمة ثابتة، عشان نسخة
+    // قديمة (7 جداول) تترجع من غير ما نحاول نكتب جداول مش موجودة فيها.
+    final fileTables = rows.keys.toList();
     final db = await database.database;
     // Retain a recovery copy before replacing any local records.
     await documents.create(recursive: true);
@@ -151,7 +203,7 @@ class BackupDataSource {
       }
       await db.transaction((txn) async {
         // Reject unknown columns before altering the database.
-        for (final table in tables) {
+        for (final table in fileTables) {
           final columns = {
             for (final row in await txn.rawQuery('PRAGMA table_info($table)'))
               row['name']
@@ -162,10 +214,12 @@ class BackupDataSource {
             }
           }
         }
+        // بنفضّي كل جداول البيانات، حتى اللي مش في الملف، عشان النسخة
+        // القديمة متسيبش مشتريات أو مرتجعات معلّقة من غير فواتيرها.
         for (final table in tables.reversed) {
           await txn.delete(table);
         }
-        for (final table in tables) {
+        for (final table in fileTables) {
           for (final raw in rows[table]) {
             final row = Map<String, Object?>.from(raw as Map);
             if (row['receiptPath'] is String) {

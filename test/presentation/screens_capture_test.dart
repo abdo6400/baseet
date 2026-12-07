@@ -228,6 +228,10 @@ void main() {
         matching: find.byType(InkWell),
       );
       final navyIndex = AppPalettes.all.indexWhere((p) => p.id == 'navy');
+      // كارت اللوحة ممكن يكون تحت الشاشة (الإعدادات طويلة)، فبنزوّم عليه
+      // الأول وبعدين بندوس، وإلا الدوسة بتروح في الفراغ.
+      await tester.ensureVisible(palettes.at(navyIndex));
+      await settle(tester);
       await tester.tap(palettes.at(navyIndex), warnIfMissed: false);
       await settle(tester);
       await shoot('theme-settings-navy');
