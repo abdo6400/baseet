@@ -56,7 +56,6 @@ class SalesPage extends StatelessWidget {
     final wide = AppBreakpoints.isDesktop(context);
     return Scaffold(
       appBar: AppBar(
-        automaticallyImplyLeading: false,
         title: Text('simple.invoices'.lang),
         actions: [
           IconButton(
