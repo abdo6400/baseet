@@ -18,6 +18,9 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// لقطات التفعيل: سطر التجربة، شاشة التفعيل (فاضية وبخطأ)، والبانر
 /// بعد ما التجربة تخلص. الأرقام كلها من قاعدة البيانات نفسها.
+/// آخر نص اتنسخ من شاشة التفعيل.
+String? copiedText;
+
 Future<void> settle(WidgetTester tester) async {
   for (var i = 0; i < 15; i++) {
     await tester.pump(const Duration(milliseconds: 120));
@@ -44,6 +47,15 @@ void main() {
       loader.addFont(rootBundle.load(path));
     }
     await loader.load();
+    // النسخ بيتكتب في الحافظة: بنمسك النص عشان نتأكد إنه كود الجهاز
+    // نفسه، والمنصة مش موجودة في التست فبنرد على القناة بنفسنا.
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copiedText = (call.arguments as Map)['text'] as String?;
+      }
+      return null;
+    });
     final icons = FontLoader('MaterialIcons')
       ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
     await icons.load();
@@ -116,11 +128,25 @@ void main() {
           () => Future<void>.delayed(const Duration(milliseconds: 300)));
       await settle(tester);
     }
-    // ignore: avoid_print
-    print('DEVICE CODE ON SCREEN: '
-        '${find.textContaining(RegExp(r'^[0-9A-Z]{8}$')).evaluate().length}');
+    expect(
+      find.byWidgetPredicate((widget) =>
+          widget is SelectableText &&
+          RegExp(r'^[0-9A-Z]{8}$').hasMatch(widget.data ?? '')),
+      findsOneWidget,
+    );
     expect(find.textContaining('كود الجهاز'), findsWidgets);
+    // الخانة فاضية لازم توري «الصق الكود هنا» مش عنوان بس.
+    expect(find.text('الصق الكود هنا'), findsOneWidget);
     await shoot('activation');
+
+    // ٢ب) بعد النسخ: سطر صغير بيقول اتعمل إيه، بدل رسالة طايرة.
+    await tester.tap(find.text('نسخ الكود'));
+    await tester.pump();
+    await settle(tester);
+    expect(find.text('اتنسخ. ابعته في رسالة.'), findsOneWidget);
+    expect(copiedText, isNotNull, reason: 'الزر لازم ينسخ كود الجهاز');
+    expect(copiedText, matches(RegExp(r'^[0-9A-Z]{8}$')));
+    await shoot('activation-copied');
 
     // ٣) شاشة التفعيل بكود غلط: رسالة الخطأ بتقول يعمل إيه.
     await tester.enterText(find.byType(TextField), 'ZZZZ-0000-1111');
@@ -133,6 +159,18 @@ void main() {
     await settle(tester);
     expect(find.textContaining('الكود مش كامل'), findsOneWidget);
     await shoot('activation-error');
+
+    // ٣ب) كود سليم الطول والنسخة بمفتاح مش متظبط: رسالة صريحة
+    // إن التفعيل مش متظبط، مش رسالة بتلوم المحل.
+    await tester.enterText(find.byType(TextField), 'A' * 116);
+    await tester.pump();
+    await tester.tap(find.text('فعّل البرنامج'));
+    await tester.pump();
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 400)));
+    await settle(tester);
+    expect(find.textContaining('التفعيل مش متظبط'), findsOneWidget);
+    await shoot('activation-not-configured');
 
     // ٤) بعد ما التجربة تخلص: بانر واضح والبيانات زي ما هي.
     await tester.runAsync(() async {

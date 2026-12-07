@@ -1,3 +1,4 @@
+import 'package:baseet/core/common/widgets/brand_mark.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
 import 'package:flutter/services.dart';
@@ -140,16 +141,7 @@ class _RailBrand extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Row(
       children: [
-        Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: scheme.primary,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(Icons.storefront_outlined,
-              size: 22, color: scheme.onPrimary),
-        ),
+        const BrandMark(),
         const SizedBox(width: AppSpacing.s3),
         Expanded(
           child: Column(

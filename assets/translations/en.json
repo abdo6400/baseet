@@ -478,6 +478,8 @@
     "err_not_configured": "Activation is not configured in this build of the program. Contact whoever sold it to you.",
     "title": "Activate the program",
     "intro": "Send the device code below to whoever sold you the program, and they will send you an activation code.",
+    "step_device": "1 · Device code",
+    "step_code": "2 · Activation code",
     "device_code_label": "Device code",
     "copy_code": "Copy code",
     "copied": "Copied. Send it in a message.",

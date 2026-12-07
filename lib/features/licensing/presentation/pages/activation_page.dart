@@ -1,4 +1,5 @@
 import 'package:baseet/app/di/global_locator.dart';
+import 'package:baseet/core/common/widgets/brand_mark.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
 import 'package:baseet/features/licensing/domain/entities/license_status.dart';
@@ -9,8 +10,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// شاشة التفعيل: كود الجهاز فوق، وخانة كود التفعيل تحت.
-/// الكلام كله بلغة المحل، ومفيش أي كلمة تقنية.
+/// شاشة التفعيل: مهمة من خطوتين، مش نموذج.
+///
+/// الكتلة في نص الشاشة بعرض محدود: علامة البرنامج، والعنوان، وسطر شرح،
+/// وبعده الخطوتين مرقمين. كود الجهاز هو البطل في الخطوة الأولى،
+/// وكود التفعيل في التانية. الكلام كله بلغة المحل، ومفيش كلمة تقنية.
 class ActivationPage extends StatefulWidget {
   const ActivationPage({super.key});
 
@@ -25,6 +29,7 @@ class _ActivationPageState extends State<ActivationPage> {
   bool _busy = false;
   bool _done = false;
   bool _already = false;
+  bool _copied = false;
   ActivationFailure? _failure;
 
   @override
@@ -42,13 +47,23 @@ class _ActivationPageState extends State<ActivationPage> {
 
   Future<void> _load() async {
     final service = sl<LicenseService>();
-    final code = await service.deviceCode();
-    final status = await service.status();
-    if (!mounted) return;
-    setState(() {
-      _deviceCode = code;
-      _already = status.state == LicenseState.activated;
-    });
+    // قاعدة البيانات بتتفتح أول مرة، فبنحاول كذا مرة بدل ما كود الجهاز
+    // يفضل شرطة على الشاشة.
+    for (var attempt = 0; attempt < 3; attempt++) {
+      try {
+        final code = await service.deviceCode();
+        final status = await service.status();
+        if (!mounted) return;
+        setState(() {
+          _deviceCode = code;
+          _already = status.state == LicenseState.activated;
+        });
+        return;
+      } catch (_) {
+        if (attempt == 2) return;
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      }
+    }
   }
 
   Future<void> _copy() async {
@@ -56,8 +71,8 @@ class _ActivationPageState extends State<ActivationPage> {
     if (code == null) return;
     await Clipboard.setData(ClipboardData(text: code));
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text('license.copied'.lang)));
+    // بدل رسالة طايرة: سطر صغير ثابت تحت الكود بيقول اتعمل إيه.
+    setState(() => _copied = true);
   }
 
   Future<void> _submit() async {
@@ -108,119 +123,204 @@ class _ActivationPageState extends State<ActivationPage> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return Scaffold(
-      appBar: AppBar(title: Text('license.title'.lang)),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.s5),
-            children: [
-              if (_done) _successCard(context, theme),
-              if (_already && !_done) _alreadyCard(theme),
-              if (!_done && !_already) ...[
-                Text(
-                  'license.intro'.lang,
-                  style: theme.textTheme.bodyMedium
-                      ?.copyWith(color: scheme.onSurfaceVariant),
-                ),
-                const SizedBox(height: AppSpacing.s5),
-                _deviceCodeCard(theme, scheme),
-                const SizedBox(height: AppSpacing.s5),
-                TextField(
-                  controller: _controller,
-                  focusNode: _focus,
-                  textDirection: TextDirection.ltr,
-                  textAlign: TextAlign.start,
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _submit(),
-                  style: theme.textTheme.bodyLarge?.copyWith(letterSpacing: 1),
-                  decoration: InputDecoration(
-                    labelText: 'license.code_label'.lang,
-                    hintText: 'license.code_hint'.lang,
-                    errorText: _errorText,
-                    errorMaxLines: 3,
-                    border: const OutlineInputBorder(),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // على الموبايل الحواف بتضيق عشان الكتلة تاخد عرض الشاشة،
+            // وعلى الشاشة العريضة الحواف واسعة والكتلة في النص.
+            final compact = constraints.maxWidth < 600;
+            return SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Center(
+                  child: Padding(
+                    padding:
+                        EdgeInsets.all(compact ? AppSpacing.s3 : AppSpacing.s6),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 520),
+                      child: _block(theme, scheme, compact),
+                    ),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.s4),
-                SizedBox(
-                  height: 48,
-                  child: FilledButton(
-                    onPressed: _busy ? null : _submit,
-                    child: _busy
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(
-                            'license.activate_action'.lang,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: scheme.onPrimary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.s2),
-                TextButton(
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  child: Text('license.not_now'.lang),
-                ),
-              ],
-            ],
-          ),
+              ),
+            );
+          },
         ),
       ),
     );
   }
 
-  Widget _deviceCodeCard(ThemeData theme, ColorScheme scheme) {
+  Widget _block(ThemeData theme, ColorScheme scheme, bool compact) {
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.s4),
+      padding: EdgeInsets.all(compact ? AppSpacing.s6 : AppSpacing.s8),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(12),
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: scheme.outlineVariant),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          const Center(child: BrandMark(size: 48)),
+          const SizedBox(height: AppSpacing.s5),
           Text(
-            'license.device_code_label'.lang,
-            style: theme.textTheme.labelMedium
-                ?.copyWith(color: scheme.onSurfaceVariant),
+            'license.title'.lang,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.displaySmall?.copyWith(
+              color: scheme.onSurface,
+            ),
           ),
           const SizedBox(height: AppSpacing.s2),
-          Row(
-            children: [
-              Text(
-                _deviceCode ?? '—',
-                textDirection: TextDirection.ltr,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 3,
-                ),
-              ),
-              const Spacer(),
-              TextButton.icon(
-                onPressed: _deviceCode == null ? null : _copy,
-                icon: const Icon(Icons.copy_all_outlined, size: 18),
-                label: Text('license.copy_code'.lang),
+          Text(
+            'license.intro'.lang,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+              height: 1.6,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.s8),
+          if (_done)
+            _success(theme, scheme)
+          else if (_already)
+            _alreadyRow(theme, scheme)
+          else ...[
+            _stepLabel(theme, scheme, 'license.step_device'.lang),
+            const SizedBox(height: AppSpacing.s3),
+            _deviceRow(theme, scheme, compact),
+            if (_copied) ...[
+              const SizedBox(height: AppSpacing.s2),
+              Row(
+                children: [
+                  Icon(Icons.check_circle_outline,
+                      size: 16, color: scheme.onSurfaceVariant),
+                  const SizedBox(width: AppSpacing.s1),
+                  Text(
+                    'license.copied'.lang,
+                    style: theme.textTheme.labelMedium
+                        ?.copyWith(color: scheme.onSurfaceVariant),
+                  ),
+                ],
               ),
             ],
+            const SizedBox(height: AppSpacing.s6),
+            _stepLabel(theme, scheme, 'license.step_code'.lang),
+            const SizedBox(height: AppSpacing.s3),
+            TextField(
+              controller: _controller,
+              focusNode: _focus,
+              textDirection: TextDirection.ltr,
+              textAlign: TextAlign.start,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _submit(),
+              style: theme.textTheme.bodyLarge?.copyWith(letterSpacing: 1),
+              decoration: InputDecoration(
+                labelText: 'license.code_label'.lang,
+                // العنوان فوق والخانة فاضية بتوري «الصق الكود هنا»،
+                // عشان اللي يفتح الشاشة أول مرة يلاقي تعليمات مش عنوان.
+                floatingLabelBehavior: FloatingLabelBehavior.always,
+                hintText: 'license.code_hint'.lang,
+                errorText: _errorText,
+                errorMaxLines: 3,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.s5),
+            SizedBox(
+              height: 48,
+              child: FilledButton(
+                onPressed: _busy ? null : _submit,
+                child: _busy
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(
+                        'license.activate_action'.lang,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: scheme.onPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+              ),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.s3),
+          Center(
+            child: TextButton(
+              onPressed: () => Navigator.of(context).maybePop(),
+              child: Text(
+                'license.not_now'.lang,
+                style: theme.textTheme.bodyMedium
+                    ?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _successCard(BuildContext context, ThemeData theme) {
+  Widget _stepLabel(ThemeData theme, ColorScheme scheme, String text) {
+    return Text(
+      text,
+      style: theme.textTheme.titleSmall?.copyWith(
+        color: scheme.onSurface,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+  }
+
+  /// كود الجهاز هو البطل: كبير وواضح، وزر النسخ جنبه مش رابط في الطرف.
+  Widget _deviceRow(ThemeData theme, ColorScheme scheme, bool compact) {
+    final code = SelectableText(
+      _deviceCode ?? '—',
+      textDirection: TextDirection.ltr,
+      style: theme.textTheme.displaySmall?.copyWith(
+        fontSize: compact ? 24 : 28,
+        color: scheme.onSurface,
+        fontWeight: FontWeight.w700,
+        letterSpacing: compact ? 3 : 4,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    );
+    final copy = OutlinedButton.icon(
+      onPressed: _deviceCode == null ? null : _copy,
+      icon: const Icon(Icons.copy_all_outlined, size: 18),
+      label: Text('license.copy_code'.lang),
+    );
+    // لو الضيق مايسمحش إن الزر يبقى جنب الكود، بينزل تحته بدل ما يتزق.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 320) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              code,
+              const SizedBox(height: AppSpacing.s3),
+              copy,
+            ],
+          );
+        }
+        // الزر جنب الكود على طول، مش في الطرف التاني من الكتلة.
+        return Row(
+          children: [
+            Flexible(child: code),
+            const SizedBox(width: AppSpacing.s3),
+            copy,
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _success(ThemeData theme, ColorScheme scheme) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Icon(Icons.check_circle_outline,
-            size: 48, color: theme.colorScheme.primary),
+        Icon(Icons.check_circle_outline, size: 48, color: scheme.primary),
         const SizedBox(height: AppSpacing.s3),
         Text(
           'license.success'.lang,
@@ -235,7 +335,7 @@ class _ActivationPageState extends State<ActivationPage> {
             child: Text(
               'license.ok'.lang,
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onPrimary,
+                color: scheme.onPrimary,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -245,14 +345,15 @@ class _ActivationPageState extends State<ActivationPage> {
     );
   }
 
-  Widget _alreadyCard(ThemeData theme) {
+  Widget _alreadyRow(ThemeData theme, ColorScheme scheme) {
     return Row(
       children: [
-        Icon(Icons.verified_outlined, color: theme.colorScheme.primary),
+        Icon(Icons.verified_outlined, color: scheme.primary),
         const SizedBox(width: AppSpacing.s2),
         Expanded(
-          child:
-              Text('license.already'.lang, style: theme.textTheme.bodyMedium),
+          child: Text('license.already'.lang,
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(color: scheme.onSurfaceVariant)),
         ),
       ],
     );
