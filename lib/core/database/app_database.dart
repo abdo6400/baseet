@@ -425,6 +425,10 @@ class AppDatabase {
       }
     }
 
+    // اسم المتجر التجريبي: بيظهر في الهيدر وعلى الفاتورة المطبوعة.
+    batch.insert('store_settings', {'key': 'name', 'value': 'بقالة النور'},
+        conflictAlgorithm: ConflictAlgorithm.replace);
+
     await batch.commit(noResult: true);
   }
 

@@ -15,6 +15,7 @@ import 'package:baseet/core/theme/tokens/app_spacing.dart';
 import 'package:baseet/features/notifications/presentation/widgets/notifications_bell.dart';
 import '../../domain/entities/business_data.dart';
 import '../cubits/business_cubit.dart';
+import 'package:baseet/features/catalog/domain/entities/product_entity.dart';
 import 'package:baseet/core/utils/money.dart';
 
 /// الرئيسية: مهمة واحدة واضحة (بيع جديد)، بعدها أرقام اليوم، وبعدها بقية الأدوات.
@@ -595,34 +596,92 @@ class _SettingsRow extends StatelessWidget {
 
 /// رئيسية الديسكتوب: لوحة واحدة فيها أرقام اليوم وآخر العمليات والنواقص،
 /// والأدوات على جنب. مش كروت الموبايل ممدودة.
-class _DesktopHome extends StatelessWidget {
+class _DesktopHome extends StatefulWidget {
   final BusinessData data;
   final BusinessState state;
   const _DesktopHome({required this.data, required this.state});
+  @override
+  State<_DesktopHome> createState() => _DesktopHomeState();
+}
+
+enum _InvoiceFilter { all, cash, credit, unpaid }
+
+class _DesktopHomeState extends State<_DesktopHome> {
+  _InvoiceFilter filter = _InvoiceFilter.all;
+
+  bool _matches(SaleRecord sale) => switch (filter) {
+        _InvoiceFilter.all => true,
+        _InvoiceFilter.cash => sale.paymentMethod == 'cash',
+        _InvoiceFilter.credit => sale.paymentMethod != 'cash',
+        _InvoiceFilter.unpaid => sale.remaining > 0,
+      };
+
+  String _time(DateTime date) {
+    final local = date.toLocal();
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${two(local.hour)}:${two(local.minute)}';
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final data = widget.data;
+    final state = widget.state;
     final lowStockProducts =
         data.products.where((p) => p.isLowStock).toList(growable: false);
-    final recentSales = data.sales.take(6).toList(growable: false);
+    final shown = data.sales.where(_matches).take(8).toList(growable: false);
+    final shownTotal = shown.fold<double>(0, (sum, sale) => sum + sale.total);
+
+    // الأكثر مبيعًا من سطور فواتير اليوم نفسها، مش رقم محسوب بره التطبيق.
+    final sold = <String, ({int qty, double revenue})>{};
+    for (final sale in data.sales) {
+      for (final line in sale.lines) {
+        final prev = sold[line.name] ?? (qty: 0, revenue: 0.0);
+        sold[line.name] = (
+          qty: prev.qty + line.quantity,
+          revenue: prev.revenue + line.quantity * line.price,
+        );
+      }
+    }
+    final topSellers = sold.entries.toList()
+      ..sort((a, b) => b.value.qty.compareTo(a.value.qty));
+
     final money = theme.textTheme.bodyMedium?.copyWith(
       fontFeatures: [ui.FontFeature.tabularFigures()],
     );
+
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1200),
+        constraints: const BoxConstraints(maxWidth: 1320),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.s4,
-            AppSpacing.s3,
-            AppSpacing.s4,
-            AppSpacing.s4,
-          ),
+          padding: const EdgeInsets.all(AppSpacing.s4),
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(child: _StoreHeader(storeName: data.storeName)),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        data.storeName.isEmpty
+                            ? 'simple.home'.lang
+                            : data.storeName,
+                        style: theme.textTheme.headlineLarge,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        formatDate(DateTime.now()),
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 FilledButton.icon(
                   onPressed: () => context.go(AppRoutes.pos),
                   icon: AppIcon(AppIcons.cart, size: 18),
@@ -631,51 +690,55 @@ class _DesktopHome extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.s4),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: AppStatTile(
-                    label: 'simple.today_sales'.lang,
-                    value: data.todaySales.money,
-                    icon: Icons.trending_up,
+            // IntrinsicHeight + stretch: الكروت الأربعة بنفس الطول
+            // حتى لو واحد فيهم فيه سطر إضافي تحت الرقم.
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: AppStatTile(
+                      label: 'simple.today_sales'.lang,
+                      value: data.todaySales.money,
+                      icon: Icons.trending_up,
+                      hint:
+                          '${data.todayInvoices} ${'simple.invoice_count'.lang}',
+                    ),
                   ),
-                ),
-                const SizedBox(width: AppSpacing.s3),
-                Expanded(
-                  child: AppStatTile(
-                    label: 'simple.customer_debt'.lang,
-                    value: data.totalDebt.money,
-                    icon: Icons.account_balance_wallet_outlined,
-                    tone: AppStatTone.debt,
+                  const SizedBox(width: AppSpacing.s3),
+                  Expanded(
+                    child: AppStatTile(
+                      label: 'simple.customer_debt'.lang,
+                      value: data.totalDebt.money,
+                      icon: Icons.account_balance_wallet_outlined,
+                      tone: AppStatTone.debt,
+                    ),
                   ),
-                ),
-                const SizedBox(width: AppSpacing.s3),
-                Expanded(
-                  child: AppStatTile(
-                    label: 'عدد المنتجات',
-                    value: '${data.products.length}',
-                    icon: Icons.inventory_2_outlined,
-                    tone: AppStatTone.normal,
+                  const SizedBox(width: AppSpacing.s3),
+                  Expanded(
+                    child: AppStatTile(
+                      label: 'عدد المنتجات',
+                      value: '${data.products.length}',
+                      icon: Icons.inventory_2_outlined,
+                      tone: AppStatTone.normal,
+                    ),
                   ),
-                ),
-                const SizedBox(width: AppSpacing.s3),
-                Expanded(
-                  child: AppStatTile(
-                    label: 'simple.low_stock'.lang,
-                    value: '${lowStockProducts.length}',
-                    icon: Icons.warning_amber_rounded,
-                    tone: lowStockProducts.isEmpty
-                        ? AppStatTone.normal
-                        : AppStatTone.warning,
+                  const SizedBox(width: AppSpacing.s3),
+                  Expanded(
+                    child: AppStatTile(
+                      label: 'simple.low_stock'.lang,
+                      value: '${lowStockProducts.length}',
+                      icon: Icons.warning_amber_rounded,
+                      tone: lowStockProducts.isEmpty
+                          ? AppStatTone.normal
+                          : AppStatTone.warning,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             if (!state.loading && data.products.isEmpty) ...[
               const SizedBox(height: AppSpacing.s3),
-              // أول منتج: نفس البطاقة اللي على الموبايل، عشان الديسكتوب
-              // ما يبقاش فاضي من غير أي دعوة للبدء.
               _FirstProductCard(
                 onTap: () => context.push(AppRoutes.addProduct),
               ),
@@ -685,142 +748,17 @@ class _DesktopHome extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  flex: 3,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text('آخر العمليات', style: theme.textTheme.titleSmall),
-                      const SizedBox(height: AppSpacing.s2),
-                      SizedBox(
-                        // ارتفاع الجدول على قد صفوفه، ما يسيبش فراغ ميت.
-                        height: (72.0 + recentSales.length * 52)
-                            .clamp(180.0, 380.0),
-                        child: recentSales.isEmpty
-                            ? Text('simple.no_invoices'.lang)
-                            : AppDataTable(
-                                onRowTap: (_) => context.push(AppRoutes.sales),
-                                columns: const [
-                                  AppTableColumn(label: 'الفاتورة', flex: 3),
-                                  AppTableColumn(label: 'العميل', flex: 4),
-                                  AppTableColumn(
-                                    label: 'الإجمالي',
-                                    flex: 2,
-                                    align: TextAlign.end,
-                                  ),
-                                  AppTableColumn(
-                                    label: 'المتبقي',
-                                    flex: 2,
-                                    align: TextAlign.end,
-                                  ),
-                                ],
-                                rows: [
-                                  for (final sale in recentSales)
-                                    [
-                                      Text(
-                                        sale.number,
-                                        maxLines: 1,
-                                        style: money?.copyWith(
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                      Text(
-                                        sale.customer ??
-                                            'simple.cash_customer'.lang,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      Text(
-                                        sale.total.money,
-                                        maxLines: 1,
-                                        style: money,
-                                      ),
-                                      Text(
-                                        sale.remaining.money,
-                                        maxLines: 1,
-                                        style: money?.copyWith(
-                                          color: sale.remaining > 0
-                                              ? theme.colorScheme.secondary
-                                              : theme
-                                                  .colorScheme.onSurfaceVariant,
-                                        ),
-                                      ),
-                                    ],
-                                ],
-                              ),
-                      ),
-                    ],
-                  ),
-                ),
+                    flex: 3,
+                    child: _invoicesCard(context, shown, shownTotal, money)),
                 const SizedBox(width: AppSpacing.s4),
                 Expanded(
                   flex: 2,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('simple.low_stock'.lang,
-                          style: theme.textTheme.titleSmall),
-                      const SizedBox(height: AppSpacing.s2),
-                      if (lowStockProducts.isEmpty)
-                        Text(
-                          'كل المنتجات كمياتها كويسة.',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        )
-                      else
-                        for (final product in lowStockProducts)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: AppSpacing.s1,
-                            ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Icon(
-                                  Icons.warning_amber_rounded,
-                                  size: 16,
-                                  color: theme.colorScheme.tertiary,
-                                ),
-                                const SizedBox(width: AppSpacing.s1),
-                                Expanded(
-                                  // الاسم فوق والعدد تحته، عشان ما يتزاحموش
-                                  // في عمود ضيق.
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        product.name,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                          vertical: 2,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: theme.colorScheme.tertiary
-                                              .withValues(alpha: 0.12),
-                                          borderRadius:
-                                              BorderRadius.circular(999),
-                                        ),
-                                        child: Text(
-                                          'المتبقي ${product.stockQuantity}',
-                                          style: theme.textTheme.bodySmall
-                                              ?.copyWith(
-                                            color: theme.colorScheme.tertiary,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                      _lowStockCard(context, lowStockProducts),
+                      const SizedBox(height: AppSpacing.s4),
+                      _topSellersCard(context, topSellers, money),
                     ],
                   ),
                 ),
@@ -830,5 +768,261 @@ class _DesktopHome extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// كارت أبيض بحد رفيع، من غير ظل.
+  Widget _card(BuildContext context, List<Widget> children) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.s4),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    );
+  }
+
+  Widget _invoicesCard(BuildContext context, List<SaleRecord> shown,
+      double shownTotal, TextStyle? money) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return _card(context, [
+      Row(
+        children: [
+          Text('أحدث الفواتير', style: theme.textTheme.headlineSmall),
+          const Spacer(),
+          Text(
+            'اليوم: ${widget.data.todayInvoices} ${'simple.invoice_count'.lang}',
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: AppSpacing.s3),
+      Wrap(
+        spacing: AppSpacing.s2,
+        runSpacing: AppSpacing.s1,
+        children: [
+          for (final (value, label) in [
+            (_InvoiceFilter.all, 'الكل'),
+            (_InvoiceFilter.cash, 'نقدي'),
+            (_InvoiceFilter.credit, 'آجل'),
+            (_InvoiceFilter.unpaid, 'غير مسددة'),
+          ])
+            ChoiceChip(
+              label: Text(label),
+              selected: filter == value,
+              onSelected: (_) => setState(() => filter = value),
+            ),
+        ],
+      ),
+      const SizedBox(height: AppSpacing.s2),
+      if (shown.isEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
+          child: Text(
+            'simple.no_invoices'.lang,
+            style: theme.textTheme.bodyMedium
+                ?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+        )
+      else
+        AppDataTable(
+          fillHeight: false,
+          dense: true,
+          onRowTap: (_) => context.push(AppRoutes.sales),
+          columns: const [
+            AppTableColumn(label: 'الفاتورة', flex: 4),
+            AppTableColumn(label: 'العميل', flex: 4),
+            AppTableColumn(label: 'أصناف', flex: 2, align: TextAlign.center),
+            AppTableColumn(label: 'الدفع', flex: 2),
+            AppTableColumn(label: 'الإجمالي', flex: 3, align: TextAlign.end),
+            AppTableColumn(label: 'الحالة', flex: 4),
+            AppTableColumn(label: 'الوقت', flex: 3),
+          ],
+          rows: [
+            for (final sale in shown)
+              [
+                Text(
+                  sale.number,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: money?.copyWith(fontWeight: FontWeight.w600),
+                ),
+                Text(
+                  // اسم قصير في الجدول: العميل لو موجود، وإلا بدون اسم.
+                  sale.customer ?? 'بدون اسم',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text('${sale.lines.length}', style: money),
+                Text(sale.paymentMethod == 'cash' ? 'نقدي' : 'آجل'),
+                Text(
+                  sale.total.money,
+                  maxLines: 1,
+                  style: money?.copyWith(fontWeight: FontWeight.w600),
+                ),
+                // الحالة بلون: أخضر مكتملة، برتقالي لسه عليها فلوس.
+                Text(
+                  sale.remaining > 0 ? 'غير مسددة' : 'مكتملة',
+                  maxLines: 1,
+                  style: money?.copyWith(
+                    color:
+                        sale.remaining > 0 ? scheme.tertiary : scheme.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  _time(sale.date),
+                  maxLines: 1,
+                  style: money?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+              ],
+          ],
+        ),
+      const SizedBox(height: AppSpacing.s2),
+      Row(
+        children: [
+          Text(
+            'إجمالي المعروض: ${shownTotal.money}',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+              fontFeatures: [ui.FontFeature.tabularFigures()],
+            ),
+          ),
+          const Spacer(),
+          Text(
+            'عرض أحدث ${shown.length} فواتير',
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    ]);
+  }
+
+  Widget _lowStockCard(BuildContext context, List<ProductEntity> products) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return _card(context, [
+      Row(
+        children: [
+          Text('تنبيهات المخزون', style: theme.textTheme.headlineSmall),
+          const Spacer(),
+          if (products.isNotEmpty)
+            Text(
+              '${products.length}',
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: scheme.tertiary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+        ],
+      ),
+      const SizedBox(height: AppSpacing.s2),
+      if (products.isEmpty)
+        Text(
+          'كل المنتجات كمياتها كويسة.',
+          style: theme.textTheme.bodyMedium
+              ?.copyWith(color: scheme.onSurfaceVariant),
+        )
+      else
+        for (final product in products.take(5))
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.s1),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        product.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'المتبقي ${product.stockQuantity}',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: scheme.tertiary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => context.go(AppRoutes.inventory),
+                  child: const Text('اطلب'),
+                ),
+              ],
+            ),
+          ),
+    ]);
+  }
+
+  Widget _topSellersCard(
+      BuildContext context,
+      List<MapEntry<String, ({int qty, double revenue})>> sellers,
+      TextStyle? money) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return _card(context, [
+      Text('الأكثر مبيعًا اليوم', style: theme.textTheme.headlineSmall),
+      const SizedBox(height: AppSpacing.s2),
+      if (sellers.isEmpty)
+        Text(
+          'لسه مفيش مبيعات النهاردة.',
+          style: theme.textTheme.bodyMedium
+              ?.copyWith(color: scheme.onSurfaceVariant),
+        )
+      else
+        for (final (index, entry) in sellers.take(4).indexed)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.s1),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 20,
+                  child: Text(
+                    '${index + 1}',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        entry.key,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${entry.value.qty} ${'simple.sold_units'.lang}',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(entry.value.revenue.money, style: money),
+              ],
+            ),
+          ),
+    ]);
   }
 }

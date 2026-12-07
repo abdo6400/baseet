@@ -1,7 +1,6 @@
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:baseet/core/theme/tokens/app_radius.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
 
 enum AppStatTone { normal, money, debt, warning }
@@ -15,6 +14,10 @@ class AppStatTile extends StatelessWidget {
   final AppStatTone tone;
   final String? hint;
 
+  /// true: الرقم بحجم أصغر. للعدادات (عدد المنتجات مثلًا) عشان الفلوس
+  /// تفضل هي أكبر حاجة في الشاشة.
+  final bool compactValue;
+
   const AppStatTile({
     super.key,
     required this.label,
@@ -22,16 +25,18 @@ class AppStatTile extends StatelessWidget {
     required this.icon,
     this.tone = AppStatTone.money,
     this.hint,
+    this.compactValue = false,
   });
 
+  // اللون دور مش ذوق: الأحمر للفلوس اللي علينا، والبرتقالي للتحذير،
+  // والباقي نص عادي. الأخضر محجوز للأكشن الأساسي والهوية.
   Color _valueColor(ColorScheme scheme) {
     switch (tone) {
       case AppStatTone.debt:
-        return scheme.secondary;
+        return scheme.error;
       case AppStatTone.warning:
         return scheme.tertiary;
       case AppStatTone.money:
-        return scheme.primary;
       case AppStatTone.normal:
         return scheme.onSurface;
     }
@@ -44,34 +49,28 @@ class AppStatTile extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.s4),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        boxShadow: [
-          BoxShadow(
-            color: theme.colorScheme.primary.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        // من غير ظل: حدود رفيعة على خلفية فاتحة هي اللغة.
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: theme.colorScheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
+          // التسمية صغيرة وهادية فوق، والرقم هو أكبر حاجة في الكارت.
           Row(
             children: [
-              Icon(icon, size: 16, color: theme.colorScheme.onSurfaceVariant),
-              const SizedBox(width: AppSpacing.s1),
               Expanded(
                 child: Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
+                  style: theme.textTheme.labelMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
+              Icon(icon, size: 16, color: theme.colorScheme.onSurfaceVariant),
             ],
           ),
           const SizedBox(height: AppSpacing.s2),
@@ -79,11 +78,13 @@ class AppStatTile extends StatelessWidget {
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.displaySmall?.copyWith(
-              fontSize: 22,
-              height: 1.25,
+            style: (compactValue
+                    ? theme.textTheme.headlineLarge
+                    : theme.textTheme.displaySmall)
+                ?.copyWith(
+              height: 1.2,
               color: _valueColor(theme.colorScheme),
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               letterSpacing: 0,
               fontFeatures: [ui.FontFeature.tabularFigures()],
             ),
@@ -94,7 +95,7 @@ class AppStatTile extends StatelessWidget {
               hint!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(
+              style: theme.textTheme.labelMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
