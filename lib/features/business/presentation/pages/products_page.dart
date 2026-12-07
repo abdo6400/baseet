@@ -133,10 +133,22 @@ class _Header extends StatelessWidget {
       ),
       onChanged: onQuery,
     );
-    final filter = FilterChip(
-      label: Text('simple.low_stock'.lang),
-      selected: lowOnly,
-      onSelected: onLowOnly,
+    // شيبسين زي الرئيسية: «الكل» هو الافتراضي، وجنبه فلتر النواقص.
+    final filter = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _FilterPill(
+          label: 'الكل',
+          selected: !lowOnly,
+          onTap: () => onLowOnly(false),
+        ),
+        const SizedBox(width: AppSpacing.s2),
+        _FilterPill(
+          label: 'simple.low_stock'.lang,
+          selected: lowOnly,
+          onTap: () => onLowOnly(true),
+        ),
+      ],
     );
     // العربي بيفرّق بين الواحد والجمع، فمفيش «٦ المنتجات».
     final productsLabel = count == 0
@@ -416,6 +428,54 @@ class _EmptyProducts extends StatelessWidget {
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// شيبس فلتر محايد: المختار تعبئة خضراء فاتحة، زي شيبس الفواتير.
+class _FilterPill extends StatelessWidget {
+  const _FilterPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Material(
+      color: selected ? scheme.primary.withValues(alpha: 0.10) : scheme.surface,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s3,
+            vertical: 6,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: selected
+                  ? scheme.primary.withValues(alpha: 0.45)
+                  : scheme.outlineVariant,
+            ),
+          ),
+          child: Text(
+            label,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: selected ? scheme.primary : scheme.onSurface,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+            ),
+          ),
         ),
       ),
     );

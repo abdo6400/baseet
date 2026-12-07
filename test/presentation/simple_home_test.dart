@@ -180,6 +180,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.tap(find.byType(FilledButton));
     expect(added, isFalse);
-    expect(find.textContaining('12.75'), findsOneWidget);
+    // الفلوس بتتكتب بالأرقام العربية-الهندية.
+    expect(find.textContaining('١٢٫٧٥'), findsOneWidget);
   });
 }
