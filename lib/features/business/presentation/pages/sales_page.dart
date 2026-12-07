@@ -37,6 +37,7 @@ class SalesPage extends StatelessWidget {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => PrintPreviewPage(
+          orderId: sale.id,
           document: InvoiceDocument.fromSale(
             sale,
             storeName: data.storeName,

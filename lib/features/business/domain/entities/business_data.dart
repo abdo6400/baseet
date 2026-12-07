@@ -36,9 +36,10 @@ class SaleLine extends Equatable {
   final String name;
   final int quantity;
   final double price;
-  const SaleLine(this.name, this.quantity, this.price);
+  final String productId;
+  const SaleLine(this.name, this.quantity, this.price, {this.productId = ''});
   @override
-  List<Object?> get props => [name, quantity, price];
+  List<Object?> get props => [name, quantity, price, productId];
 }
 
 class BusinessData extends Equatable {

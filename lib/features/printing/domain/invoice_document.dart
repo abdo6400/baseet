@@ -5,12 +5,14 @@ import 'package:baseet/features/pos/domain/entities/order_entity.dart';
 /// صنف واحد في الفاتورة، بأرقام جاهزة للعرض.
 class InvoiceLine {
   const InvoiceLine({
+    this.productId = '',
     required this.name,
     required this.quantity,
     required this.price,
     required this.total,
   });
 
+  final String productId;
   final String name;
   final int quantity;
   final double price;
@@ -75,6 +77,7 @@ class InvoiceDocument {
       lines: [
         for (final item in order.items)
           InvoiceLine(
+            productId: item.product.id,
             name: item.product.name,
             quantity: item.quantity,
             price: item.product.sellPrice,
@@ -105,6 +108,7 @@ class InvoiceDocument {
       lines: [
         for (final line in sale.lines)
           InvoiceLine(
+            productId: line.productId,
             name: line.name,
             quantity: line.quantity,
             price: line.price,

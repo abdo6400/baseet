@@ -14,6 +14,11 @@ import 'package:baseet/features/printing/services/invoice_pdf_service.dart';
 import 'package:baseet/features/printing/services/printer_settings.dart';
 import 'package:baseet/features/printing/services/receipt_raster_service.dart';
 import 'package:baseet/features/printing/services/thermal_printer.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:baseet/features/business/presentation/cubits/business_cubit.dart';
+import 'package:baseet/features/returns/presentation/cubits/returns_cubit.dart';
+import 'package:baseet/features/returns/presentation/pages/return_page.dart';
+import 'package:baseet/app/di/global_locator.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:printing/printing.dart';
 
@@ -21,9 +26,12 @@ import 'package:printing/printing.dart';
 /// بنفس اللي بيتطبع (نفس الرسم اللي بيتحول لبايتات ESC/POS)، وقبله
 /// زرار الطباعة وزرار حفظ PDF.
 class PrintPreviewPage extends StatefulWidget {
-  const PrintPreviewPage({super.key, required this.document});
+  const PrintPreviewPage({super.key, required this.document, this.orderId});
 
   final InvoiceDocument document;
+
+  /// معرّف الفاتورة المحفوظة، وبيظهر بيه زرار المرتجع.
+  final String? orderId;
 
   @override
   State<PrintPreviewPage> createState() => _PrintPreviewPageState();
@@ -153,6 +161,24 @@ class _PrintPreviewPageState extends State<PrintPreviewPage> {
     }
   }
 
+  /// بيفتح شاشة المرتجع، وبعد ما ترجع بيحدّث بيانات المحل.
+  Future<void> _openReturn(BuildContext context) async {
+    final saved = await Navigator.of(context).push(
+      MaterialPageRoute<Object?>(
+        builder: (_) => BlocProvider<ReturnsCubit>(
+          create: (_) => sl<ReturnsCubit>(),
+          child:
+              ReturnPage(document: widget.document, orderId: widget.orderId!),
+        ),
+      ),
+    );
+    if (!context.mounted) return;
+    if (saved != null) {
+      await context.read<BusinessCubit>().load();
+      if (context.mounted) Navigator.of(context).maybePop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -174,6 +200,11 @@ class _PrintPreviewPageState extends State<PrintPreviewPage> {
           ],
         ),
         actions: [
+          if (widget.orderId != null)
+            TextButton(
+              onPressed: () => _openReturn(context),
+              child: Text('simple.return_title'.lang),
+            ),
           IconButton(
             tooltip: 'simple.close'.lang,
             onPressed: () => Navigator.of(context).maybePop(),

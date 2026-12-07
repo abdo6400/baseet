@@ -46,7 +46,8 @@ class BusinessLocalDataSource {
                 .map((item) => SaleLine(
                     item['productName'] as String,
                     item['quantity'] as int,
-                    (item['customPrice'] as num).toDouble()))
+                    (item['customPrice'] as num).toDouble(),
+                    productId: item['productId'] as String))
                 .toList()));
       }
       final now = clock.now();

@@ -352,7 +352,14 @@
     "notifications_empty": "No notifications right now",
     "notifications_mark_all": "Mark all as read",
     "store_phone": "Shop phone",
-    "store_address": "Shop address"
+    "store_address": "Shop address",
+    "return_title": "Invoice return",
+    "return_hint": "Set how many came back. Stock is restored automatically.",
+    "return_reason": "Return reason (optional)",
+    "return_total": "Return total",
+    "return_confirm": "Return selected",
+    "void_invoice": "Void the whole invoice",
+    "void_warning": "Everything on the invoice goes back to stock and the customer balance is corrected. The invoice is closed and stops counting in sales."
   },
   "simple.theme_title": "App colors",
   "simple.theme_hint": "Pick how the app looks. Changes apply instantly and are saved.",
