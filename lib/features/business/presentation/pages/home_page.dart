@@ -40,11 +40,7 @@ class HomePage extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(
                   AppSpacing.s4, AppSpacing.s2, AppSpacing.s4, AppSpacing.s8),
               children: [
-                _StoreHeader(
-                  storeName: data.storeName.isEmpty
-                      ? 'app_name'.lang
-                      : data.storeName,
-                ),
+                _StoreHeader(storeName: data.storeName),
                 const SizedBox(height: AppSpacing.s4),
                 _PrimaryAction(
                   title: 'simple.sell'.lang,
@@ -132,15 +128,18 @@ class _StoreHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          storeName,
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w700,
+        // اسم المحل لو المستخدم كتبه؛ لو مش مكتوب منكررش اسم التطبيق اللي فوق.
+        if (storeName.isNotEmpty) ...[
+          Text(
+            storeName,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        const SizedBox(height: AppSpacing.s1),
+          const SizedBox(height: AppSpacing.s1),
+        ],
         Text(
           'simple.home_hint'.lang,
           style: theme.textTheme.bodyMedium?.copyWith(
