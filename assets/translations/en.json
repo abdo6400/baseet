@@ -229,7 +229,7 @@
     "customers": "Customers & debts",
     "customers_hint": "See balances and record payments.",
     "invoices": "Sales history",
-    "invoices_hint": "Your latest 200 sales. Tap a sale to see its invoice.",
+    "invoices_hint": "Last 200 sales. Tap any invoice to preview it, print it or save a PDF.",
     "reports": "Reports",
     "reports_hint": "Sales and estimated profit.",
     "transfer": "Backup & device transfer",
