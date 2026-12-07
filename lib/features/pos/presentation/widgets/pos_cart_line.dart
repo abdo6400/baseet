@@ -8,10 +8,19 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// سطر في جدول السلة: الكمية والسعر خانات بتتكتب، مش أزرار زيادة ونقص.
+/// عرض أعمدة جدول السلة: الكمية والسعر والإجمالي.
+class PosCartColumns {
+  static const double quantity = 52;
+  static const double price = 88;
+  static const double total = 76;
+  static const double remove = 32;
+  static const double gap = AppSpacing.s2;
+}
+
+/// سطر في جدول السلة: الكمية والسعر خانات بتتكتب، والإجمالي عمود لوحده.
 ///
-/// الأرقام جوه الخانات لاتينية لأنها بتتكتب من الكيبورد، وكل رقم بيتعرض
-/// كلام (الإجمالي وسطر السطر) بيفضل عربي-هندي زي باقي البرنامج.
+/// والخانة بتكتب لاتيني وهي متحددة عليها (عشان الكتابة من الكيبورد
+/// عادية)، وبترجع عربي-هندي لما تسيبها، فالسطر كله بيقرا بأرقام واحدة.
 class PosCartLine extends StatefulWidget {
   const PosCartLine({super.key, required this.item});
 
@@ -22,15 +31,37 @@ class PosCartLine extends StatefulWidget {
 }
 
 class _PosCartLineState extends State<PosCartLine> {
-  late final _quantity = TextEditingController(text: '${widget.item.quantity}');
-  late final _price =
-      TextEditingController(text: _plain(widget.item.customPrice));
+  static const _western = '0123456789';
+  static const _eastern = '٠١٢٣٤٥٦٧٨٩';
+
+  late final _quantity = TextEditingController(text: _easternOf(_plainQty));
+  late final _price = TextEditingController(text: _easternOf(_plainPrice));
   final _quantityFocus = FocusNode(debugLabel: 'cart-qty');
   final _priceFocus = FocusNode(debugLabel: 'cart-price');
 
-  static String _plain(double value) {
-    final whole = value == value.roundToDouble();
-    return whole ? value.toStringAsFixed(0) : value.toStringAsFixed(2);
+  String get _plainQty => '${widget.item.quantity}';
+
+  String get _plainPrice {
+    final value = widget.item.customPrice;
+    return value == value.roundToDouble()
+        ? value.toStringAsFixed(0)
+        : value.toStringAsFixed(2);
+  }
+
+  static String _easternOf(String text) {
+    var out = text;
+    for (var i = 0; i < 10; i++) {
+      out = out.replaceAll(_western[i], _eastern[i]);
+    }
+    return out.replaceAll('.', '٫');
+  }
+
+  static String _westernOf(String text) {
+    var out = text;
+    for (var i = 0; i < 10; i++) {
+      out = out.replaceAll(_eastern[i], _western[i]);
+    }
+    return out.replaceAll('٫', '.').replaceAll('٬', '');
   }
 
   @override
@@ -39,22 +70,42 @@ class _PosCartLineState extends State<PosCartLine> {
     // الخانة بتتحفظ لما تسيبها، مش مع كل حرف، عشان السطر مايتقفلش
     // وإنت لسه بتكتب.
     _quantityFocus.addListener(() {
-      if (!_quantityFocus.hasFocus) _commitQuantity();
+      if (_quantityFocus.hasFocus) {
+        _toTyping(_quantity);
+      } else {
+        _commitQuantity();
+      }
     });
     _priceFocus.addListener(() {
-      if (!_priceFocus.hasFocus) _commitPrice();
+      if (_priceFocus.hasFocus) {
+        _toTyping(_price);
+      } else {
+        _commitPrice();
+      }
     });
+  }
+
+  void _toTyping(TextEditingController controller) {
+    final latin = _westernOf(controller.text);
+    controller.value = TextEditingValue(
+      text: latin,
+      selection: TextSelection(baseOffset: 0, extentOffset: latin.length),
+    );
+  }
+
+  void _toRest(TextEditingController controller) {
+    controller.text = _easternOf(_westernOf(controller.text));
   }
 
   @override
   void didUpdateWidget(covariant PosCartLine oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!_quantityFocus.hasFocus) {
-      final text = '${widget.item.quantity}';
+      final text = _easternOf(_plainQty);
       if (_quantity.text != text) _quantity.text = text;
     }
     if (!_priceFocus.hasFocus) {
-      final text = _plain(widget.item.customPrice);
+      final text = _easternOf(_plainPrice);
       if (_price.text != text) _price.text = text;
     }
   }
@@ -69,11 +120,12 @@ class _PosCartLineState extends State<PosCartLine> {
   }
 
   void _commitQuantity() {
-    final value = int.tryParse(_quantity.text.trim());
+    final value = int.tryParse(_westernOf(_quantity.text).trim());
     if (value == null || value <= 0) {
-      _quantity.text = '${widget.item.quantity}';
+      _quantity.text = _easternOf(_plainQty);
       return;
     }
+    _toRest(_quantity);
     if (value == widget.item.quantity) return;
     context
         .read<CartBloc>()
@@ -81,11 +133,12 @@ class _PosCartLineState extends State<PosCartLine> {
   }
 
   void _commitPrice() {
-    final value = double.tryParse(_price.text.trim());
+    final value = double.tryParse(_westernOf(_price.text).trim());
     if (value == null || !value.isFinite || value < 0) {
-      _price.text = _plain(widget.item.customPrice);
+      _price.text = _easternOf(_plainPrice);
       return;
     }
+    _toRest(_price);
     final rounded = Money.round(value);
     if (rounded == widget.item.customPrice) return;
     context
@@ -96,58 +149,59 @@ class _PosCartLineState extends State<PosCartLine> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final item = widget.item;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                item.product.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodyMedium,
-              ),
-              Text(
-                item.subtotal.money,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ],
+          child: Text(
+            item.product.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodyMedium,
           ),
         ),
-        const SizedBox(width: AppSpacing.s2),
+        const SizedBox(width: PosCartColumns.gap),
         _box(
           theme: theme,
           controller: _quantity,
           focus: _quantityFocus,
-          width: 52,
-          tooltip: 'simple.quantity'.lang,
+          width: PosCartColumns.quantity,
           allowDecimal: false,
           onSubmitted: (_) => _commitQuantity(),
         ),
-        const SizedBox(width: AppSpacing.s2),
+        const SizedBox(width: PosCartColumns.gap),
         _box(
           theme: theme,
           controller: _price,
           focus: _priceFocus,
-          width: 88,
-          tooltip: 'pos_currency'.lang,
+          width: PosCartColumns.price,
           allowDecimal: true,
           onSubmitted: (_) => _commitPrice(),
         ),
-        IconButton(
-          iconSize: 18,
-          tooltip: 'simple.remove_line'.lang,
-          onPressed: () => context
-              .read<CartBloc>()
-              .add(RemoveProductFromCartEvent(item.product.id)),
-          icon: const Icon(Icons.close),
+        const SizedBox(width: PosCartColumns.gap),
+        SizedBox(
+          width: PosCartColumns.total,
+          child: Text(
+            item.subtotal.money,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+        SizedBox(
+          width: PosCartColumns.remove,
+          child: IconButton(
+            iconSize: 18,
+            tooltip: 'simple.remove_line'.lang,
+            onPressed: () => context
+                .read<CartBloc>()
+                .add(RemoveProductFromCartEvent(item.product.id)),
+            icon: const Icon(Icons.close),
+          ),
         ),
       ],
     );
@@ -158,7 +212,6 @@ class _PosCartLineState extends State<PosCartLine> {
     required TextEditingController controller,
     required FocusNode focus,
     required double width,
-    required String tooltip,
     required bool allowDecimal,
     required ValueChanged<String> onSubmitted,
   }) {
@@ -170,7 +223,6 @@ class _PosCartLineState extends State<PosCartLine> {
         controller: controller,
         focusNode: focus,
         textAlign: TextAlign.center,
-        textDirection: TextDirection.ltr,
         keyboardType: TextInputType.numberWithOptions(decimal: allowDecimal),
         textInputAction: TextInputAction.done,
         onSubmitted: onSubmitted,
@@ -184,10 +236,7 @@ class _PosCartLineState extends State<PosCartLine> {
         decoration: InputDecoration(
           isDense: true,
           contentPadding:
-              const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-          hintText: tooltip,
-          hintStyle: theme.textTheme.labelSmall
-              ?.copyWith(color: scheme.onSurfaceVariant),
+              const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(6),
             borderSide: BorderSide(color: scheme.outlineVariant),

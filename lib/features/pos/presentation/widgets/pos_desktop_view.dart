@@ -22,6 +22,7 @@ import 'package:baseet/features/pos/presentation/blocs/cart/cart_state.dart';
 import 'package:baseet/features/pos/presentation/blocs/catalog/pos_catalog_bloc.dart';
 import 'package:baseet/features/pos/presentation/blocs/catalog/pos_catalog_event.dart';
 import 'package:baseet/features/pos/presentation/blocs/catalog/pos_catalog_state.dart';
+import 'package:baseet/features/pos/presentation/widgets/pos_backup_line.dart';
 import 'package:baseet/features/pos/presentation/widgets/pos_cart_line.dart';
 import 'package:baseet/core/utils/money.dart';
 
@@ -118,7 +119,7 @@ class _PosDesktopViewState extends State<PosDesktopView> {
                 ),
               ),
               const SizedBox(width: AppSpacing.s4),
-              SizedBox(width: 420, child: _CartPanel()),
+              SizedBox(width: 460, child: _CartPanel()),
             ],
           ),
         ),
@@ -647,6 +648,56 @@ class _CartPanel extends StatelessWidget {
                 ),
               ),
               Divider(height: 1, color: theme.colorScheme.outlineVariant),
+              // رأس الأعمدة: هو اللي بيخلي السلة تقرا جدول مش خانات طايرة.
+              if (cart.items.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.s3,
+                    vertical: AppSpacing.s1,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'simple.pos_col_item'.lang,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant),
+                        ),
+                      ),
+                      const SizedBox(width: PosCartColumns.gap),
+                      SizedBox(
+                        width: PosCartColumns.quantity,
+                        child: Text(
+                          'simple.pos_col_qty'.lang,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant),
+                        ),
+                      ),
+                      const SizedBox(width: PosCartColumns.gap),
+                      SizedBox(
+                        width: PosCartColumns.price,
+                        child: Text(
+                          'simple.pos_col_price'.lang,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant),
+                        ),
+                      ),
+                      const SizedBox(width: PosCartColumns.gap),
+                      SizedBox(
+                        width: PosCartColumns.total,
+                        child: Text(
+                          'simple.total'.lang,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant),
+                        ),
+                      ),
+                      SizedBox(width: PosCartColumns.remove),
+                    ],
+                  ),
+                ),
               Expanded(
                 child: cart.items.isEmpty
                     ? Center(
@@ -701,6 +752,7 @@ class _CartPanel extends StatelessWidget {
                         },
                       ),
               ),
+              const PosBackupLine(),
               // الإجمالي في شريط غامق لوحده، عشان العين تروح له الأول.
               Container(
                 padding: const EdgeInsets.fromLTRB(
@@ -750,6 +802,12 @@ class _CartPanel extends StatelessWidget {
                         style: FilledButton.styleFrom(
                           backgroundColor: theme.colorScheme.onPrimary,
                           foregroundColor: theme.colorScheme.primary,
+                          // المقفول مايكونش أخضر على أخضر: أبيض شفاف
+                          // ونصه أبيض باهت، فيفضل مقروء إنه زرار مش متاح.
+                          disabledBackgroundColor: theme.colorScheme.onPrimary
+                              .withValues(alpha: 0.18),
+                          disabledForegroundColor: theme.colorScheme.onPrimary
+                              .withValues(alpha: 0.65),
                         ),
                         onPressed: cart.items.isEmpty
                             ? null
