@@ -65,7 +65,8 @@ class InvoiceDocument {
       storeAddress: storeAddress,
       invoiceNumber: order.invoiceNumber,
       createdAt: order.createdAt,
-      customerName: order.customerName ?? 'بيع نقدي',
+      // نفس صيغة جدول المبيعات: العميل مش طريقة الدفع.
+      customerName: order.customerName ?? 'بيع بدون اسم عميل',
       paymentLabel: switch (order.paymentMethod) {
         PaymentMethod.cash => 'نقدي',
         PaymentMethod.debt => 'آجل',
@@ -99,7 +100,7 @@ class InvoiceDocument {
       storeAddress: storeAddress,
       invoiceNumber: sale.number,
       createdAt: sale.date,
-      customerName: sale.customer ?? 'بيع نقدي',
+      customerName: sale.customer ?? 'بيع بدون اسم عميل',
       paymentLabel: _paymentLabel(sale.paymentMethod),
       lines: [
         for (final line in sale.lines)
