@@ -385,6 +385,7 @@
   "simple.printer_test_ok": "تم الاتصال بالطابعة بنجاح.",
   "customer_type_return": "مرتجع",
   "purchases": {
+    "choose_supplier": "اختر المورد",
     "title": "المشتريات والموردين",
     "suppliers": "الموردين",
     "purchases": "فواتير الشراء",
@@ -404,7 +405,7 @@
     "remaining": "الباقي",
     "date": "التاريخ",
     "cash": "كاش",
-    "credit": "دفعنا",
+    "credit": "آجل",
     "cost": "سعر الشراء",
     "stock": "المخزون",
     "search_product": "دور على صنف",

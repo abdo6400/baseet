@@ -7,7 +7,10 @@ abstract class Money {
 
 /// صيغة الفلوس واحدة في البرنامج كله: الرقم وبعده العملة.
 extension MoneyDisplay on num {
-  String get money => '${toStringAsFixed(2)} ${'pos_currency'.lang}';
+  /// الرقم وبعده العملة، محصورين بين علامتي عزل (LRI/PDI) عشان
+  /// الترتيب يفضل واحد في الجدول وفي الحوار مهما كان النص حواليهم.
+  String get money =>
+      '\u2066${toStringAsFixed(2)} ${'pos_currency'.lang}\u2069';
 }
 
 /// التاريخ زي ما بنكتبه: سنة/شهر/يوم، من غير وقت.

@@ -242,6 +242,12 @@ class _LinesPanel extends StatelessWidget {
         Row(
           children: [
             SegmentedButton<String>(
+              // الأحمر عندنا معناه خطر (مديونية متأخرة/مخزون قليل)،
+              // فالمختار هنا بلون التطبيق الأساسي.
+              style: SegmentedButton.styleFrom(
+                selectedBackgroundColor: theme.colorScheme.primary,
+                selectedForegroundColor: theme.colorScheme.onPrimary,
+              ),
               segments: [
                 ButtonSegment(
                     value: 'cash', label: Text('purchases.cash'.lang)),
@@ -302,6 +308,7 @@ class _SupplierField extends StatelessWidget {
       isExpanded: true,
       decoration: InputDecoration(
         labelText: 'purchases.supplier'.lang,
+        hintText: 'purchases.choose_supplier'.lang,
         border: const OutlineInputBorder(),
       ),
       items: [
@@ -441,24 +448,40 @@ class _ProductPickerState extends State<_ProductPicker> {
                       ),
                     ),
                   )
-                : ListView.builder(
-                    itemCount: products.length,
-                    itemBuilder: (context, index) {
-                      final ProductEntity product = products[index];
-                      // Material لوحده عشان ضغطة الصنف تبان (الخلفية جوه Container)،
-                      // والطول ثابت عشان آخر سطر مايتقطعش نصه.
-                      return SizedBox(
-                        height: 72,
-                        child: Material(
-                          type: MaterialType.transparency,
-                          child: ListTile(
-                            dense: true,
-                            title: Text(product.name),
-                            subtitle: Text(
-                                '${'purchases.stock'.lang}: ${product.stockQuantity}'
-                                ' • ${product.buyPrice.money}'),
-                            trailing: const Icon(Icons.add, size: 18),
-                            onTap: () => cubit.addProduct(product),
+                // ارتفاع القايمة على قد سطور كاملة، فمافيش سطر
+                // بيتقطع نصه عند حد السكرول.
+                : LayoutBuilder(
+                    builder: (context, constraints) {
+                      const row = 72.0;
+                      final rows =
+                          (constraints.maxHeight / row).floor().clamp(1, 99);
+                      return Align(
+                        alignment: AlignmentDirectional.topCenter,
+                        child: SizedBox(
+                          height: rows * row,
+                          child: ListView.builder(
+                            itemExtent: row,
+                            itemCount: products.length,
+                            itemBuilder: (context, index) {
+                              final ProductEntity product = products[index];
+                              // Material لوحده عشان ضغطة الصنف تبان (الخلفية جوه Container)،
+                              // والطول ثابت عشان آخر سطر مايتقطعش نصه.
+                              return SizedBox(
+                                height: 72,
+                                child: Material(
+                                  type: MaterialType.transparency,
+                                  child: ListTile(
+                                    dense: true,
+                                    title: Text(product.name),
+                                    subtitle: Text(
+                                        '${'purchases.stock'.lang}: ${product.stockQuantity}'
+                                        ' • ${product.buyPrice.money}'),
+                                    trailing: const Icon(Icons.add, size: 18),
+                                    onTap: () => cubit.addProduct(product),
+                                  ),
+                                ),
+                              );
+                            },
                           ),
                         ),
                       );

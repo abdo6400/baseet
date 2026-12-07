@@ -385,6 +385,7 @@
   "simple.printer_test_ok": "Printer connected successfully.",
   "customer_type_return": "Return",
   "purchases": {
+    "choose_supplier": "Choose supplier",
     "title": "Purchases & suppliers",
     "suppliers": "Suppliers",
     "purchases": "Purchase invoices",
