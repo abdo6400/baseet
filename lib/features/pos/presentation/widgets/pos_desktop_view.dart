@@ -464,7 +464,8 @@ class _ProductCardState extends State<_ProductCard> {
                 const Spacer(),
                 // السعر أهم رقم في الكارت: 20، أسود، أرقام بعرض واحد.
                 Text(
-                  product.sellPrice.money,
+                  // أرقام صحيحة على الكروت، والكسر بس لو فيه كسر فعلاً.
+                  product.sellPrice.price,
                   maxLines: 1,
                   style: theme.textTheme.headlineLarge?.copyWith(
                     fontWeight: FontWeight.w700,

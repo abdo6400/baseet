@@ -13,6 +13,16 @@ extension MoneyDisplay on num {
   /// الأرقام عربية-هندية، وبفاصلة آلاف، وكسر رقمين دايمًا.
   String get money =>
       '\u2066${_arabicAmount(this)} ${'pos_currency'.lang}\u2069';
+
+  /// السعر على الكروت والشبكة: من غير «٫٠٠» لما السعر يبقى صحيح،
+  /// والكسر بيظهر بس لما يكون فيه كسر فعلاً.
+  String get price {
+    final value = Money.round(toDouble());
+    final text = value == value.roundToDouble()
+        ? _arabicAmount(value).replaceFirst(RegExp(r'[.٫][٠-٩]+$'), '')
+        : _arabicAmount(value);
+    return '\u2066$text ${'pos_currency'.lang}\u2069';
+  }
 }
 
 /// 12480.5 -> ١٢٬٤٨٠٫٥٠
