@@ -338,6 +338,7 @@
     "showing_latest_invoices": "عرض أحدث {} فواتير",
     "shown_total": "إجمالي المعروض: {}",
     "remaining_qty": "المتبقي: {}",
+    "low_stock_count": "منتجات قرّبت تخلص: {}",
     "sold_units_count": "{} قطعة مباعة",
     "top_products": "أكتر المنتجات مبيعًا",
     "sold_units": "قطعة مباعة",

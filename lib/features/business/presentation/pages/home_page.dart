@@ -378,7 +378,7 @@ class _LowStockBanner extends StatelessWidget {
               const SizedBox(width: AppSpacing.s2),
               Expanded(
                 child: Text(
-                  '${'simple.low_stock'.lang}: $count',
+                  'simple.low_stock_count'.trArgs(args: ['$count']),
                   style: theme.textTheme.bodyMedium,
                 ),
               ),

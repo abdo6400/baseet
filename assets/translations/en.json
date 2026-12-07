@@ -338,6 +338,7 @@
     "showing_latest_invoices": "Showing the latest {} invoices",
     "shown_total": "Shown total: {}",
     "remaining_qty": "Left: {}",
+    "low_stock_count": "Low stock products: {}",
     "sold_units_count": "{} units sold",
     "top_products": "Most sold products",
     "sold_units": "units sold",
