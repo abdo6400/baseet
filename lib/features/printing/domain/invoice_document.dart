@@ -1,4 +1,5 @@
 import 'package:baseet/core/enums/enums.dart';
+import 'package:baseet/features/business/domain/entities/business_data.dart';
 import 'package:baseet/features/pos/domain/entities/order_entity.dart';
 
 /// صنف واحد في الفاتورة، بأرقام جاهزة للعرض.
@@ -59,7 +60,7 @@ class InvoiceDocument {
     String storeAddress = '',
   }) {
     return InvoiceDocument(
-      storeName: storeName.isEmpty ? 'فاتورة بيع' : storeName,
+      storeName: storeName,
       storePhone: storePhone,
       storeAddress: storeAddress,
       invoiceNumber: order.invoiceNumber,
@@ -84,6 +85,44 @@ class InvoiceDocument {
       remaining: order.remainingAmount,
     );
   }
+
+  /// فاتورة من سجل بيع محفوظ (شاشة المبيعات السابقة).
+  factory InvoiceDocument.fromSale(
+    SaleRecord sale, {
+    String storeName = '',
+    String storePhone = '',
+    String storeAddress = '',
+  }) {
+    return InvoiceDocument(
+      storeName: storeName,
+      storePhone: storePhone,
+      storeAddress: storeAddress,
+      invoiceNumber: sale.number,
+      createdAt: sale.date,
+      customerName: sale.customer ?? 'بيع نقدي',
+      paymentLabel: _paymentLabel(sale.paymentMethod),
+      lines: [
+        for (final line in sale.lines)
+          InvoiceLine(
+            name: line.name,
+            quantity: line.quantity,
+            price: line.price,
+            total: line.price * line.quantity,
+          ),
+      ],
+      total: sale.total,
+      paid: sale.paid,
+      remaining: sale.remaining,
+    );
+  }
+
+  /// سجل البيع بيحفظ اسم طريقة الدفع بالإنجليزي، والفاتورة بتتطبع بالعربي.
+  static String _paymentLabel(String method) => switch (method) {
+        'cash' => 'نقدي',
+        'debt' => 'آجل',
+        'card' => 'بطاقة',
+        _ => method,
+      };
 
   static String _two(int value) => value.toString().padLeft(2, '0');
 }

@@ -10,6 +10,8 @@ import 'package:baseet/core/common/widgets/icon/app_icon.dart';
 import 'package:baseet/core/common/widgets/layout/page_header.dart';
 import 'package:baseet/core/enums/enums.dart';
 import 'package:baseet/core/common/widgets/app_success_overlay.dart';
+import 'package:baseet/features/printing/domain/invoice_document.dart';
+import 'package:baseet/features/printing/presentation/print_preview_page.dart';
 import 'package:baseet/core/extensions/state_handle_extension.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/core/theme/tokens/app_tokens.dart';
@@ -61,10 +63,28 @@ class _CheckoutPageState extends State<CheckoutPage> {
             context.read<CartBloc>().add(ClearCartEvent());
             context.read<PosCatalogBloc>().add(const LoadPosCatalogEvent());
             final pageContext = context;
+            // الفاتورة اللي اتسجلت للتو: بنعرضها في المعاينة بعد علامة
+            // النجاح، فالكاشير يقدر يطبعها على طول أو يقفل.
+            final order = state.completedOrder;
+            final storeName =
+                pageContext.read<BusinessCubit>().state.data.storeName;
             showAppSuccessOverlay(
               pageContext,
               StringsManager.checkoutSuccess.lang,
-            ).then((_) {
+            ).then((_) async {
+              if (!pageContext.mounted) return;
+              if (order != null) {
+                await Navigator.of(pageContext).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => PrintPreviewPage(
+                      document: InvoiceDocument.fromOrder(
+                        order,
+                        storeName: storeName,
+                      ),
+                    ),
+                  ),
+                );
+              }
               if (pageContext.mounted) pageContext.pop();
             });
           },

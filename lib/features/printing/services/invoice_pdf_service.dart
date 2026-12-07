@@ -77,16 +77,18 @@ class InvoicePdfService {
             child: pw.Column(
               children: [
                 pw.Text(
-                  doc.storeName,
+                  doc.storeName.isEmpty ? 'فاتورة بيع' : doc.storeName,
                   style: pw.TextStyle(
-                    fontSize: 22,
+                    fontSize: doc.storeName.isEmpty ? 18 : 22,
                     fontWeight: pw.FontWeight.bold,
                     color: brand,
                   ),
                 ),
-                pw.SizedBox(height: 4),
-                pw.Text('فاتورة بيع',
-                    style: pw.TextStyle(fontSize: 11, color: muted)),
+                if (doc.storeName.isNotEmpty) ...[
+                  pw.SizedBox(height: 4),
+                  pw.Text('فاتورة بيع',
+                      style: pw.TextStyle(fontSize: 11, color: muted)),
+                ],
                 pw.SizedBox(height: 10),
                 pw.Row(
                   mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,

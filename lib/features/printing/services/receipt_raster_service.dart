@@ -181,9 +181,18 @@ class ReceiptRasterService {
 
     // الهيدر: اسم المحل كبير في النص.
     if (pageIndex == 0) {
-      full(doc.storeName,
-          size: 32, weight: FontWeight.w700, align: TextAlign.center, gap: 4);
-      full('فاتورة بيع', size: 20, align: TextAlign.center, gap: 10);
+      if (doc.storeName.isEmpty) {
+        // مفيش اسم محل متسجل: نكتب نوع المستند لوحده بدل ما يتكرر مرتين.
+        full('فاتورة بيع',
+            size: 30,
+            weight: FontWeight.w700,
+            align: TextAlign.center,
+            gap: 10);
+      } else {
+        full(doc.storeName,
+            size: 32, weight: FontWeight.w700, align: TextAlign.center, gap: 4);
+        full('فاتورة بيع', size: 20, align: TextAlign.center, gap: 10);
+      }
     } else {
       full('فاتورة ${doc.invoiceNumber} — تابع',
           size: 22, weight: FontWeight.w700, align: TextAlign.center, gap: 4);

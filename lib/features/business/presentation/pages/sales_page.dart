@@ -2,7 +2,6 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:baseet/core/common/widgets/app_states.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:baseet/core/common/widgets/app_data_table.dart';
 import 'package:baseet/core/common/widgets/icon/app_icon.dart';
@@ -10,6 +9,8 @@ import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/core/utils/app_icons.dart';
 import 'package:baseet/core/theme/tokens/app_radius.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
+import 'package:baseet/features/printing/domain/invoice_document.dart';
+import 'package:baseet/features/printing/presentation/print_preview_page.dart';
 import '../../domain/entities/business_data.dart';
 import '../cubits/business_cubit.dart';
 
@@ -29,25 +30,15 @@ class SalesPage extends StatelessWidget {
         '${'simple.remaining'.lang}: ${sale.remaining.toStringAsFixed(2)}',
       ].join('\n');
 
+  /// بيفتح معاينة الطباعة للفاتورة: نفس الورقة اللي الطابعة هتطلعها،
+  /// ومعاها زرار الطباعة الحرارية وحفظ PDF.
   void _showInvoice(BuildContext context, SaleRecord sale) {
-    showDialog<void>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text('${'simple.invoice'.lang} ${sale.number}'),
-        content: SingleChildScrollView(child: SelectableText(receipt(sale))),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Clipboard.setData(ClipboardData(text: receipt(sale)));
-              Navigator.pop(dialog);
-            },
-            child: Text('simple.copy_invoice'.lang),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialog),
-            child: Text('simple.close'.lang),
-          ),
-        ],
+    final storeName = context.read<BusinessCubit>().state.data.storeName;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PrintPreviewPage(
+          document: InvoiceDocument.fromSale(sale, storeName: storeName),
+        ),
       ),
     );
   }
