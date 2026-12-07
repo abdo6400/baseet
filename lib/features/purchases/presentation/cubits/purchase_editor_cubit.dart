@@ -100,9 +100,13 @@ class PurchaseEditorCubit extends Cubit<PurchaseEditorState> {
     final suppliers = await getSuppliers();
     final business = await loadBusiness();
     if (isClosed) return;
+    final loadedSuppliers = suppliers.getOrElse(() => state.suppliers);
     emit(state.copyWith(
-      suppliers: suppliers.getOrElse(() => state.suppliers),
+      suppliers: loadedSuppliers,
       products: business.fold((_) => state.products, (data) => data.products),
+      // لو فيه مورد واحد بس، بنختاره لوحده: المحل مش محتاج يدوس عليه كل فاتورة.
+      supplierId: state.supplierId ??
+          (loadedSuppliers.length == 1 ? loadedSuppliers.single.id : null),
       loading: false,
     ));
   }

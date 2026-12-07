@@ -64,7 +64,9 @@ class _PurchaseEditorPageState extends State<PurchaseEditorPage> {
                         // على الموبايل: المورد الأول، بعدين الأصناف، بعدين الحساب.
                         _SupplierField(state: state),
                         const SizedBox(height: AppSpacing.s3),
-                        SizedBox(height: 300, child: picker),
+                        SizedBox(
+                            height: _pickerHeight(state.products.length),
+                            child: picker),
                         const SizedBox(height: AppSpacing.s3),
                         _LinesPanel(
                             state: state, paid: _paid, showSupplier: false),
@@ -76,6 +78,16 @@ class _PurchaseEditorPageState extends State<PurchaseEditorPage> {
       ),
     );
   }
+}
+
+/// طول قايمة الأصناف على الموبايل: بقت على قد سطور كاملة،
+/// عشان مفيش سطر بيتقطع نصه في الآخر.
+double _pickerHeight(int products) {
+  const search = 84.0;
+  const row = 64.0;
+  const maxRows = 3;
+  final rows = products < maxRows ? products : maxRows;
+  return search + row * rows;
 }
 
 class _LinesPanel extends StatelessWidget {
