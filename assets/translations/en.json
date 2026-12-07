@@ -367,7 +367,10 @@
     "return_total": "Return total",
     "return_confirm": "Return selected",
     "void_invoice": "Void the whole invoice",
-    "void_warning": "Everything on the invoice goes back to stock and the customer balance is corrected. The invoice is closed and stops counting in sales."
+    "void_warning": "Everything on the invoice goes back to stock and the customer balance is corrected. The invoice is closed and stops counting in sales.",
+    "movements": "Stock movements",
+    "returns_total": "Returns",
+    "net_sales": "Net sales"
   },
   "simple.theme_title": "App colors",
   "simple.theme_hint": "Pick how the app looks. Changes apply instantly and are saved.",
@@ -429,6 +432,5 @@
     "reason_purchase": "Purchase",
     "empty": "No stock movements yet. Your first sale or purchase will show up here.",
     "loading": "Loading movements…"
-  },
-  "simple.movements": "Stock movements"
+  }
 }

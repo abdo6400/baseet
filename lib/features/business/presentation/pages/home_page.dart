@@ -831,6 +831,18 @@ class _DesktopHome extends StatelessWidget {
                       ),
                       const SizedBox(height: AppSpacing.s2),
                       _ToolTile(
+                        label: 'purchases.title'.lang,
+                        icon: Icons.local_shipping_outlined,
+                        onTap: () => context.push(AppRoutes.purchases),
+                      ),
+                      const SizedBox(height: AppSpacing.s2),
+                      _ToolTile(
+                        label: 'simple.movements'.lang,
+                        icon: Icons.swap_vert,
+                        onTap: () => context.push(AppRoutes.stockMovements),
+                      ),
+                      const SizedBox(height: AppSpacing.s2),
+                      _ToolTile(
                         label: 'simple.reports'.lang,
                         icon: Icons.bar_chart_outlined,
                         onTap: () => context.go(AppRoutes.reports),

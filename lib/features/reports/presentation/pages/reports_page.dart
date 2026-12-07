@@ -165,6 +165,12 @@ class _Stats extends StatelessWidget {
         icon: Icons.point_of_sale_outlined,
       ),
       AppStatTile(
+        label: 'simple.returns_total'.lang,
+        value: '${summary.returnsTotal.toStringAsFixed(2)} $currency',
+        icon: Icons.assignment_return_outlined,
+        tone: AppStatTone.debt,
+      ),
+      AppStatTile(
         label: 'simple.cash_sales'.lang,
         value: '${summary.cashSales.toStringAsFixed(2)} $currency',
         icon: Icons.payments_outlined,

@@ -11,6 +11,7 @@ import 'package:baseet/features/pos/domain/usecases/process_checkout_usecase.dar
 import 'package:baseet/features/purchases/data/datasources/purchases_local_datasource.dart';
 import 'package:baseet/features/purchases/domain/entities/purchase.dart';
 import 'package:baseet/core/enums/enums.dart';
+import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/core/services/operation_context.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/services.dart';
@@ -119,6 +120,12 @@ void main() {
       ),
     );
     await settle(tester);
+
+    // مربع السجل على الرئيسية لازم يظهر بالعربي مش بالمفتاح.
+    expect('simple.movements'.lang, 'حركة المخزون');
+    await pumpUntilGone(tester, find.byType(CircularProgressIndicator));
+    await settle(tester, rounds: 12);
+    await capture(tester, boundary, 'home-movements-tile-1280');
 
     final ctx = tester.element(find.byType(Scaffold).first);
     GoRouter.of(ctx).push(AppRoutes.stockMovements);

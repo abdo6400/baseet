@@ -17,6 +17,9 @@ class TopProductStat extends Equatable {
 
 class ReportSummaryEntity extends Equatable {
   final double totalSales;
+
+  /// المرتجعات في الفترة — بتتخصم من المبيعات والربح.
+  final double returnsTotal;
   final double netProfit;
   final double cashSales;
   final double debtSales;
@@ -25,6 +28,7 @@ class ReportSummaryEntity extends Equatable {
 
   const ReportSummaryEntity({
     required this.totalSales,
+    required this.returnsTotal,
     required this.netProfit,
     required this.cashSales,
     required this.debtSales,
@@ -35,6 +39,7 @@ class ReportSummaryEntity extends Equatable {
   @override
   List<Object?> get props => [
         totalSales,
+        returnsTotal,
         netProfit,
         cashSales,
         debtSales,

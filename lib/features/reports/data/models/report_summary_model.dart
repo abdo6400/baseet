@@ -27,6 +27,7 @@ class TopProductStatModel extends TopProductStat {
 class ReportSummaryModel extends ReportSummaryEntity {
   const ReportSummaryModel({
     required super.totalSales,
+    required super.returnsTotal,
     required super.netProfit,
     required super.cashSales,
     required super.debtSales,
@@ -37,6 +38,7 @@ class ReportSummaryModel extends ReportSummaryEntity {
   factory ReportSummaryModel.fromEntity(ReportSummaryEntity entity) {
     return ReportSummaryModel(
       totalSales: entity.totalSales,
+      returnsTotal: entity.returnsTotal,
       netProfit: entity.netProfit,
       cashSales: entity.cashSales,
       debtSales: entity.debtSales,

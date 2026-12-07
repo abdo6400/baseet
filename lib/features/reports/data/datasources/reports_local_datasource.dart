@@ -27,7 +27,7 @@ class ReportsLocalDataSourceImpl implements ReportsLocalDataSource {
     final salesResult = await db.rawQuery('''
       SELECT SUM(totalAmount) as totalSales, COUNT(*) as invoiceCount
       FROM orders
-      WHERE createdAt >= ? AND createdAt < ?
+      WHERE COALESCE(status, '') <> 'void' AND createdAt >= ? AND createdAt < ?
     ''', [startStr, endStr]);
 
     // 2. Net Profit calculation
@@ -35,21 +35,24 @@ class ReportsLocalDataSourceImpl implements ReportsLocalDataSource {
       SELECT SUM((order_items.customPrice - order_items.buyPrice) * order_items.quantity) as profit
       FROM order_items
       INNER JOIN orders ON order_items.orderId = orders.id
-      WHERE orders.createdAt >= ? AND orders.createdAt < ?
+      WHERE COALESCE(orders.status, '') <> 'void'
+        AND orders.createdAt >= ? AND orders.createdAt < ?
     ''', [startStr, endStr]);
 
     // 3. Cash Sales
     final cashResult = await db.rawQuery('''
       SELECT SUM(totalAmount) as cashSales
       FROM orders
-      WHERE paymentMethod = 'cash' AND createdAt >= ? AND createdAt < ?
+      WHERE paymentMethod = 'cash' AND COALESCE(status, '') <> 'void'
+        AND createdAt >= ? AND createdAt < ?
     ''', [startStr, endStr]);
 
     // 4. Debt Sales
     final debtResult = await db.rawQuery('''
       SELECT SUM(totalAmount) as debtSales
       FROM orders
-      WHERE paymentMethod = 'debt' AND createdAt >= ? AND createdAt < ?
+      WHERE paymentMethod = 'debt' AND COALESCE(status, '') <> 'void'
+        AND createdAt >= ? AND createdAt < ?
     ''', [startStr, endStr]);
 
     // 5. Top Products
@@ -60,10 +63,31 @@ class ReportsLocalDataSourceImpl implements ReportsLocalDataSource {
         SUM(order_items.customPrice * order_items.quantity) as totalRevenue
       FROM order_items
       INNER JOIN orders ON order_items.orderId = orders.id
-      WHERE orders.createdAt >= ? AND orders.createdAt < ?
+      WHERE COALESCE(orders.status, '') <> 'void'
+        AND orders.createdAt >= ? AND orders.createdAt < ?
       GROUP BY order_items.productName
       ORDER BY soldQuantity DESC
       LIMIT 6
+    ''', [startStr, endStr]);
+
+    // 6. المرتجعات: بتقلل المبيعات والربح، والفلوس اللي رجعت للعميل.
+    final returnsResult = await db.rawQuery('''
+      SELECT SUM(totalAmount) as returnsTotal, SUM(cashRefund) as cashRefunds,
+             SUM(debtReduction) as debtReductions
+      FROM sales_returns
+      WHERE isVoid = 0 AND createdAt >= ? AND createdAt < ?
+    ''', [startStr, endStr]);
+
+    // ربح السطور اللي رجعت، بنفس تكلفتها وقت البيع.
+    final returnedProfitResult = await db.rawQuery('''
+      SELECT SUM((ri.unitPrice - oi.buyPrice) * ri.quantity) as profit
+      FROM sales_return_items ri
+      INNER JOIN sales_returns r ON r.id = ri.returnId
+      INNER JOIN order_items oi
+        ON oi.orderId = r.orderId AND oi.productId = ri.productId
+      INNER JOIN orders o ON o.id = r.orderId
+      WHERE r.isVoid = 0 AND COALESCE(o.status, '') <> 'void'
+        AND r.createdAt >= ? AND r.createdAt < ?
     ''', [startStr, endStr]);
 
     final double totalSales =
@@ -76,20 +100,20 @@ class ReportsLocalDataSourceImpl implements ReportsLocalDataSource {
             ? (salesResult.first['invoiceCount'] as int)
             : 0;
 
+    double sumOf(List<Map<String, Object?>> rows, String key) =>
+        rows.isNotEmpty && rows.first[key] != null
+            ? (rows.first[key] as num).toDouble()
+            : 0;
+
+    final double returnsTotal = sumOf(returnsResult, 'returnsTotal');
+    final double cashRefunds = sumOf(returnsResult, 'cashRefunds');
+    final double debtReductions = sumOf(returnsResult, 'debtReductions');
     final double netProfit =
-        (profitResult.isNotEmpty && profitResult.first['profit'] != null)
-            ? (profitResult.first['profit'] as num).toDouble()
-            : 0;
+        sumOf(profitResult, 'profit') - sumOf(returnedProfitResult, 'profit');
 
-    final double cashSales =
-        (cashResult.isNotEmpty && cashResult.first['cashSales'] != null)
-            ? (cashResult.first['cashSales'] as num).toDouble()
-            : 0;
+    final double cashSales = sumOf(cashResult, 'cashSales') - cashRefunds;
 
-    final double debtSales =
-        (debtResult.isNotEmpty && debtResult.first['debtSales'] != null)
-            ? (debtResult.first['debtSales'] as num).toDouble()
-            : 0;
+    final double debtSales = sumOf(debtResult, 'debtSales') - debtReductions;
 
     List<TopProductStat> topProducts = topResult.map((m) {
       return TopProductStatModel.fromMap(m);
@@ -97,6 +121,7 @@ class ReportsLocalDataSourceImpl implements ReportsLocalDataSource {
 
     return ReportSummaryModel(
       totalSales: totalSales,
+      returnsTotal: returnsTotal,
       netProfit: netProfit,
       cashSales: cashSales,
       debtSales: debtSales,
