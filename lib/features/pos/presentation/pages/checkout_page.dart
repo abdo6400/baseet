@@ -9,6 +9,7 @@ import 'package:baseet/core/common/widgets/form/receipt_attachment_field.dart';
 import 'package:baseet/core/common/widgets/icon/app_icon.dart';
 import 'package:baseet/core/common/widgets/layout/page_header.dart';
 import 'package:baseet/core/enums/enums.dart';
+import 'package:baseet/core/common/widgets/app_success_overlay.dart';
 import 'package:baseet/core/extensions/state_handle_extension.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/core/theme/tokens/app_tokens.dart';
@@ -53,12 +54,19 @@ class _CheckoutPageState extends State<CheckoutPage> {
           isError: state.status == CheckoutStatus.error,
           isSuccess: state.status == CheckoutStatus.success,
           errorMessage: state.errorMessage,
-          successMessage: StringsManager.checkoutSuccess.lang,
+          // علامة النجاح بتظهر الأول، وبعدها الشاشة تقفل، عشان الكاشير
+          // يشوف إن الفاتورة اتسجلت فعلًا.
           onSuccess: () {
             context.read<BusinessCubit>().load();
             context.read<CartBloc>().add(ClearCartEvent());
             context.read<PosCatalogBloc>().add(const LoadPosCatalogEvent());
-            context.pop();
+            final pageContext = context;
+            showAppSuccessOverlay(
+              pageContext,
+              StringsManager.checkoutSuccess.lang,
+            ).then((_) {
+              if (pageContext.mounted) pageContext.pop();
+            });
           },
         );
       },

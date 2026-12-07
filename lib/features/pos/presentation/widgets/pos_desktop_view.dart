@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -5,7 +6,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:baseet/app/router/app_routes.dart';
+import 'package:baseet/core/common/motion/fade_slide_in.dart';
+import 'package:baseet/core/common/motion/pulse_on_change.dart';
 import 'package:baseet/core/common/widgets/icon/app_icon.dart';
+import 'package:baseet/core/theme/app_motion.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/core/theme/tokens/app_radius.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
@@ -258,7 +262,6 @@ class _ProductGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     if (products.isEmpty) {
       return Center(child: Text('simple.no_products'.lang));
     }
@@ -273,69 +276,134 @@ class _ProductGrid extends StatelessWidget {
       itemCount: products.length,
       itemBuilder: (context, index) {
         final product = products[index];
-        final soldOut = product.stockQuantity <= 0;
-        return Material(
-          color: theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            hoverColor: theme.colorScheme.primary.withValues(alpha: 0.06),
-            onTap: soldOut ? null : () => onAdd(product),
-            child: Container(
-              padding: const EdgeInsets.all(AppSpacing.s3),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                border: Border.all(color: theme.colorScheme.outlineVariant),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // مساحة الاسم ثابتة على سطرين عشان كل الكروت تبقى بنفس الارتفاع.
-                  SizedBox(
-                    height: 38,
-                    child: Text(
-                      product.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        height: 1.3,
-                        color: soldOut
-                            ? theme.colorScheme.onSurfaceVariant
-                            : theme.colorScheme.onSurface,
-                      ),
-                    ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    '${product.sellPrice.toStringAsFixed(2)} ${'pos_currency'.lang}',
-                    maxLines: 1,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: theme.colorScheme.primary,
-                      fontFeatures: [ui.FontFeature.tabularFigures()],
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    soldOut
-                        ? 'خلص'
-                        : '${'simple.quantity'.lang}: ${product.stockQuantity}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: soldOut || product.isLowStock
-                          ? theme.colorScheme.tertiary
-                          : theme.colorScheme.onSurfaceVariant,
-                      fontWeight: soldOut ? FontWeight.w700 : FontWeight.w400,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+        return _ProductCard(
+          key: ValueKey(product.id),
+          product: product,
+          onAdd: onAdd,
         );
       },
+    );
+  }
+}
+
+/// كارت صنف في شبكة الكاشير. الضغطة بتصغّر الكارت لحظة وبعدين بتلمّع
+/// الحدود بلون البراند ~0.4 ثانية، فالكاشير يشوف إن الصنف دخل السلة.
+class _ProductCard extends StatefulWidget {
+  const _ProductCard({super.key, required this.product, required this.onAdd});
+
+  final ProductEntity product;
+  final ValueChanged<ProductEntity> onAdd;
+
+  @override
+  State<_ProductCard> createState() => _ProductCardState();
+}
+
+class _ProductCardState extends State<_ProductCard> {
+  bool _pressed = false;
+  bool _justAdded = false;
+  Timer? _resetTimer;
+
+  @override
+  void dispose() {
+    _resetTimer?.cancel();
+    super.dispose();
+  }
+
+  void _handleTap() {
+    if (widget.product.stockQuantity <= 0) return;
+    HapticFeedback.selectionClick();
+    widget.onAdd(widget.product);
+    setState(() => _justAdded = true);
+    _resetTimer?.cancel();
+    _resetTimer = Timer(const Duration(milliseconds: 420), () {
+      if (mounted) setState(() => _justAdded = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final product = widget.product;
+    final soldOut = product.stockQuantity <= 0;
+
+    return AnimatedScale(
+      scale: _pressed ? 0.96 : (_justAdded ? 1.015 : 1),
+      duration: AppMotion.fast,
+      curve: AppMotion.ease,
+      child: Material(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          hoverColor: theme.colorScheme.primary.withValues(alpha: 0.06),
+          onTap: soldOut ? null : _handleTap,
+          onTapDown: soldOut ? null : (_) => setState(() => _pressed = true),
+          onTapUp: soldOut ? null : (_) => setState(() => _pressed = false),
+          onTapCancel: soldOut ? null : () => setState(() => _pressed = false),
+          child: AnimatedContainer(
+            duration: AppMotion.fast,
+            curve: AppMotion.ease,
+            padding: const EdgeInsets.all(AppSpacing.s3),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              color: _justAdded
+                  ? theme.colorScheme.primary.withValues(alpha: 0.06)
+                  : null,
+              border: Border.all(
+                color: _justAdded
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.outlineVariant,
+                width: _justAdded ? 1.6 : 1,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // مساحة الاسم ثابتة على سطرين عشان كل الكروت تبقى بنفس الارتفاع.
+                SizedBox(
+                  height: 38,
+                  child: Text(
+                    product.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      height: 1.3,
+                      color: soldOut
+                          ? theme.colorScheme.onSurfaceVariant
+                          : theme.colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  '${product.sellPrice.toStringAsFixed(2)} ${'pos_currency'.lang}',
+                  maxLines: 1,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: theme.colorScheme.primary,
+                    fontFeatures: [ui.FontFeature.tabularFigures()],
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  soldOut
+                      ? 'خلص'
+                      : '${'simple.quantity'.lang}: ${product.stockQuantity}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: soldOut || product.isLowStock
+                        ? theme.colorScheme.tertiary
+                        : theme.colorScheme.onSurfaceVariant,
+                    fontWeight: soldOut ? FontWeight.w700 : FontWeight.w400,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -457,10 +525,13 @@ class _CartPanel extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: AppSpacing.s2),
-                    Text(
-                      '${cart.totalItemCount}',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                    PulseOnChange(
+                      value: cart.totalItemCount,
+                      child: Text(
+                        '${cart.totalItemCount}',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
                     const Spacer(),
@@ -495,56 +566,60 @@ class _CartPanel extends StatelessWidget {
                         ),
                         itemBuilder: (context, index) {
                           final item = cart.items[index];
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: AppSpacing.s2,
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        item.product.name,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: theme.textTheme.bodyMedium,
-                                      ),
-                                      Text(
-                                        item.subtotal.toStringAsFixed(2),
-                                        style:
-                                            theme.textTheme.bodySmall?.copyWith(
-                                          color: theme
-                                              .colorScheme.onSurfaceVariant,
+                          return FadeSlideIn(
+                            key: ValueKey(item.product.id),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: AppSpacing.s2,
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          item.product.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: theme.textTheme.bodyMedium,
                                         ),
-                                      ),
-                                    ],
+                                        Text(
+                                          item.subtotal.toStringAsFixed(2),
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                            color: theme
+                                                .colorScheme.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                                IconButton(
-                                  iconSize: 18,
-                                  onPressed: () => context
-                                      .read<CartBloc>()
-                                      .add(UpdateItemQuantityEvent(
-                                        item.product.id,
-                                        item.quantity - 1,
-                                      )),
-                                  icon: const Icon(Icons.remove_circle_outline),
-                                ),
-                                Text('${item.quantity}'),
-                                IconButton(
-                                  iconSize: 18,
-                                  onPressed: () => context
-                                      .read<CartBloc>()
-                                      .add(UpdateItemQuantityEvent(
-                                        item.product.id,
-                                        item.quantity + 1,
-                                      )),
-                                  icon: const Icon(Icons.add_circle_outline),
-                                ),
-                              ],
+                                  IconButton(
+                                    iconSize: 18,
+                                    onPressed: () => context
+                                        .read<CartBloc>()
+                                        .add(UpdateItemQuantityEvent(
+                                          item.product.id,
+                                          item.quantity - 1,
+                                        )),
+                                    icon:
+                                        const Icon(Icons.remove_circle_outline),
+                                  ),
+                                  Text('${item.quantity}'),
+                                  IconButton(
+                                    iconSize: 18,
+                                    onPressed: () => context
+                                        .read<CartBloc>()
+                                        .add(UpdateItemQuantityEvent(
+                                          item.product.id,
+                                          item.quantity + 1,
+                                        )),
+                                    icon: const Icon(Icons.add_circle_outline),
+                                  ),
+                                ],
+                              ),
                             ),
                           );
                         },
@@ -561,12 +636,16 @@ class _CartPanel extends StatelessWidget {
                         Text('simple.total'.lang,
                             style: theme.textTheme.bodyMedium),
                         const Spacer(),
-                        Text(
-                          '${cart.totalPrice.toStringAsFixed(2)} ${'pos_currency'.lang}',
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: theme.colorScheme.primary,
-                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                        PulseOnChange(
+                          value: cart.totalPrice,
+                          scale: 1.06,
+                          child: Text(
+                            '${cart.totalPrice.toStringAsFixed(2)} ${'pos_currency'.lang}',
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: theme.colorScheme.primary,
+                              fontFeatures: [ui.FontFeature.tabularFigures()],
+                            ),
                           ),
                         ),
                       ],

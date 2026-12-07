@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:baseet/core/common/motion/pulse_on_change.dart';
 import 'package:baseet/core/common/widgets/icon/app_icon.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/core/theme/tokens/app_tokens.dart';
@@ -50,12 +51,15 @@ class PosFloatingCartBar extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
-                child: Text(
-                  '$itemCount',
-                  style: const TextStyle(
-                    color: AppPrimitiveTokens.slate900,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14,
+                child: PulseOnChange(
+                  value: itemCount,
+                  child: Text(
+                    '$itemCount',
+                    style: const TextStyle(
+                      color: AppPrimitiveTokens.slate900,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14,
+                    ),
                   ),
                 ),
               ),
@@ -72,12 +76,16 @@ class PosFloatingCartBar extends StatelessWidget {
                       fontWeight: FontWeight.w500,
                     ),
                   ),
-                  Text(
-                    '${totalPrice.toStringAsFixed(2)} ${StringsManager.posCurrency.lang}',
-                    style: const TextStyle(
-                      fontSize: 15,
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
+                  PulseOnChange(
+                    value: totalPrice,
+                    scale: 1.08,
+                    child: Text(
+                      '${totalPrice.toStringAsFixed(2)} ${StringsManager.posCurrency.lang}',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                 ],

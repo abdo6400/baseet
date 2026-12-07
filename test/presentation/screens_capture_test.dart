@@ -35,10 +35,36 @@ void main() {
     databaseFactory = databaseFactoryFfi;
     SharedPreferences.setMockInitialValues({});
     await initLocator();
-    final font = FontLoader('IBM Plex Sans Arabic')
-      ..addFont(rootBundle.load(
-          'assets/fonts/IBM_Plex_Sans_Arabic/IBMPlexSansArabic-Regular.ttf'));
-    await font.load();
+    // بنحمّل خطوط كل اللوحات عشان المقارنة تبان بخطها الحقيقي.
+    for (final (family, paths) in [
+      (
+        'IBM Plex Sans Arabic',
+        [
+          'assets/fonts/IBM_Plex_Sans_Arabic/IBMPlexSansArabic-Regular.ttf',
+          'assets/fonts/IBM_Plex_Sans_Arabic/IBMPlexSansArabic-Bold.ttf',
+        ]
+      ),
+      (
+        'Almarai',
+        [
+          'assets/fonts/almarai/Almarai-Regular.ttf',
+          'assets/fonts/almarai/Almarai-Bold.ttf',
+        ]
+      ),
+      (
+        'Tajawal',
+        [
+          'assets/fonts/tajawal/Tajawal-Regular.ttf',
+          'assets/fonts/tajawal/Tajawal-Bold.ttf',
+        ]
+      ),
+    ]) {
+      final loader = FontLoader(family);
+      for (final path in paths) {
+        loader.addFont(rootBundle.load(path));
+      }
+      await loader.load();
+    }
     final icons = FontLoader('MaterialIcons')
       ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
     await icons.load();
@@ -78,6 +104,24 @@ void main() {
 
       final capture = Platform.environment['BASEET_CAPTURE_DIR'];
       final tag = width.toInt();
+
+      // بنصوّر نفس الـ RepaintBoundary اللي حوالين التطبيق.
+      Future<void> shoot(String name) async {
+        if (capture == null) return;
+        await tester.runAsync(() async {
+          final image = await (boundary.currentContext!.findRenderObject()!
+                  as RenderRepaintBoundary)
+              .toImage(pixelRatio: 1);
+          final bytes =
+              (await image.toByteData(format: ui.ImageByteFormat.png))!
+                  .buffer
+                  .asUint8List();
+          await Directory(capture).create(recursive: true);
+          await File('$capture/$name-$tag.png').writeAsBytes(bytes);
+          image.dispose();
+        });
+      }
+
       for (final (name, path) in screens) {
         // التنقل وقراءة الداتا من قاعدة البيانات شغل حقيقي، فبنسيبه يخلص
         // بره زمن الاختبار الوهمي وبعدها بنرسم.
@@ -95,19 +139,19 @@ void main() {
           await settle(tester);
         }
         expect(tester.takeException(), isNull, reason: 'screen $name');
-        if (capture == null) continue;
-        await tester.runAsync(() async {
-          final image = await (boundary.currentContext!.findRenderObject()!
-                  as RenderRepaintBoundary)
-              .toImage(pixelRatio: 1);
-          final bytes =
-              (await image.toByteData(format: ui.ImageByteFormat.png))!
-                  .buffer
-                  .asUint8List();
-          await Directory(capture).create(recursive: true);
-          await File('$capture/$name-$tag.png').writeAsBytes(bytes);
-          image.dispose();
-        });
+        await shoot(name);
+
+        // لقطات متتابعة لحركة إضافة صنف للسلة على مقاس ويندوز،
+        // بتتجمع بعدين في GIF قصير.
+        if (name == 'pos' && width > 700 && capture != null) {
+          final card = find.text('زيت عافية ذرة 800 مل').first;
+          await tester.tap(card, warnIfMissed: false);
+          for (var i = 0; i < 10; i++) {
+            await tester.pump(const Duration(milliseconds: 70));
+            await shoot('pos-anim-$i');
+          }
+          await settle(tester);
+        }
       }
     });
   }

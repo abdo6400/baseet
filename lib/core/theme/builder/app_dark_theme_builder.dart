@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:baseet/core/theme/app_page_transitions.dart';
 import 'package:baseet/core/theme/tokens/app_tokens.dart';
 import 'package:baseet/core/theme/builder/app_input_theme_builder.dart';
 import 'package:baseet/core/theme/builder/app_text_theme_builder.dart';
@@ -12,6 +13,16 @@ ThemeData buildAppDarkTheme({String? fontFamily, Locale? locale}) {
   );
 
   return ThemeData(
+    // نفس انتقال الشاشات في كل مكان: ظهور ناعم مع رفعة صغيرة.
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: AppPageTransitionsBuilder(),
+        TargetPlatform.iOS: AppPageTransitionsBuilder(),
+        TargetPlatform.windows: AppPageTransitionsBuilder(),
+        TargetPlatform.macOS: AppPageTransitionsBuilder(),
+        TargetPlatform.linux: AppPageTransitionsBuilder(),
+      },
+    ),
     useMaterial3: true,
     brightness: Brightness.dark,
     fontFamily: fontFamily ??
