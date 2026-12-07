@@ -6,6 +6,7 @@ import 'package:baseet/features/catalog/domain/entities/product_entity.dart';
 import 'package:baseet/features/pos/domain/entities/cart_item_entity.dart';
 import 'package:baseet/features/pos/domain/entities/order_entity.dart';
 import 'package:baseet/core/enums/enums.dart';
+import 'package:baseet/features/printing/domain/invoice_document.dart';
 import 'package:baseet/features/printing/services/esc_pos_raster.dart';
 import 'package:baseet/features/printing/services/invoice_pdf_service.dart';
 import 'package:baseet/features/printing/services/receipt_raster_service.dart';
@@ -54,23 +55,59 @@ void main() {
   );
 
   test('pdf و إيصال حراري بالعربي', () async {
+    final doc = InvoiceDocument.fromOrder(
+      order,
+      storeName: 'بقالة النور',
+      storePhone: '0100 123 4567',
+      storeAddress: 'شارع الهرم، الجيزة',
+    );
+
     // ١) PDF بخط مدمج
-    final pdf = await const InvoicePdfService()
-        .build(order: order, storeName: 'بقالة النور');
+    final pdf = await const InvoicePdfService().build(doc);
     await File('/downloads/invoice-real.pdf').writeAsBytes(pdf);
 
-    // ٢) الإيصال كصورة (نفس اللي هيتطبع على الحرارية)
-    final image = await const ReceiptRasterService()
-        .render(order: order, storeName: 'بقالة النور');
-    final png = await const ReceiptRasterService().toPng(image);
-    await File('/downloads/receipt-raster.png').writeAsBytes(png);
+    // ٢) الإيصال الحراري كصور (ورقة لكل مجموعة أصناف)
+    final pages = await const ReceiptRasterService().renderPages(doc);
+    for (var i = 0; i < pages.length; i++) {
+      final png = await const ReceiptRasterService().toPng(pages[i]);
+      await File('/downloads/receipt-raster-${i + 1}.png').writeAsBytes(png);
+    }
 
-    // ٣) نفس الصورة كبيانات ESC/POS زي اللي بتوصل للطابعة
-    final bytes = await const EscPosRaster().encode(image);
+    // ٣) نفس أول ورقة كبيانات ESC/POS زي اللي بتوصل للطابعة
+    final bytes = await const EscPosRaster().encode(pages.first);
     await File('/downloads/receipt-escpos.bin').writeAsBytes(bytes);
+
+    // ٤) فاتورة طويلة (20 صنف) للتأكد إن الترقيم بيكمل على أكتر من ورقة
+    final longDoc = InvoiceDocument(
+      storeName: doc.storeName,
+      storePhone: doc.storePhone,
+      storeAddress: doc.storeAddress,
+      invoiceNumber: doc.invoiceNumber,
+      createdAt: doc.createdAt,
+      customerName: doc.customerName,
+      paymentLabel: doc.paymentLabel,
+      lines: [
+        for (var i = 0; i < 20; i++)
+          InvoiceLine(
+            name: 'صنف تجريبي رقم ${i + 1} عشان نتأكد من الترقيم',
+            quantity: i + 1,
+            price: 12.5 + i,
+            total: (12.5 + i) * (i + 1),
+          ),
+      ],
+      total: 5000,
+      paid: 3000,
+      remaining: 2000,
+    );
+    final longPages = await const ReceiptRasterService().renderPages(longDoc);
+    expect(longPages.length, greaterThan(1));
+    for (var i = 0; i < longPages.length; i++) {
+      final png = await const ReceiptRasterService().toPng(longPages[i]);
+      await File('/downloads/receipt-long-${i + 1}.png').writeAsBytes(png);
+    }
 
     expect(pdf.length, greaterThan(1000));
     expect(bytes.length, greaterThan(1000));
-    expect(image.width, ReceiptRasterService.paperWidth.round());
+    expect(pages.first.width, ReceiptRasterService.paperWidth.round());
   });
 }

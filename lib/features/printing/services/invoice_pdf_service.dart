@@ -1,11 +1,15 @@
+import 'dart:typed_data';
+
 import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:baseet/features/pos/domain/entities/order_entity.dart';
+import 'package:baseet/core/theme/tokens/app_semantic_tokens.dart';
+import 'package:baseet/features/printing/domain/invoice_document.dart';
 
 /// فاتورة PDF بالعربي.
 /// خط عربي واحد مدمج في التطبيق (IBM Plex Sans Arabic) بيتحمّل جوه الملف،
 /// فمفيش اعتماد على خطوط الجهاز، والحروف بتوصل والتشكيل بيطلع صح.
+/// الشكل: هيدر بلون العلامة بهدوء، جدول أعمدة واضح، إجمالي بارز، وفوتر بالبيانات.
 class InvoicePdfService {
   static const String regularFontPath =
       'assets/fonts/IBM_Plex_Sans_Arabic/IBMPlexSansArabic-Regular.ttf';
@@ -17,112 +21,237 @@ class InvoicePdfService {
   Future<pw.Font> _font(String path) async =>
       pw.Font.ttf(await rootBundle.load(path));
 
-  Future<Uint8List> build({
-    required OrderEntity order,
-    required String storeName,
-  }) async {
+  Future<Uint8List> build(InvoiceDocument doc) async {
     final regular = await _font(regularFontPath);
     final bold = await _font(boldFontPath);
-    final doc = pw.Document(
+    final brand = PdfColor.fromInt(AppLightSemanticTokens.primary.toARGB32());
+    // الـ PDF مفيهاش شفافية، فبنعمل لون فاتح ثابت بمزج البراند مع الأبيض.
+    final brandSoft = PdfColor.fromInt(_tint(
+      AppLightSemanticTokens.primary.toARGB32(),
+      0.88,
+    ));
+    final ink = PdfColor.fromInt(AppLightSemanticTokens.onSurface.toARGB32());
+    final muted =
+        PdfColor.fromInt(AppLightSemanticTokens.onSurfaceVariant.toARGB32());
+
+    final pdf = pw.Document(
       theme: pw.ThemeData.withFont(base: regular, bold: bold),
-      title: 'فاتورة ${order.invoiceNumber}',
+      title: 'فاتورة ${doc.invoiceNumber}',
     );
 
-    final date = order.createdAt;
-    // التاريخ والوقت بيتكتبوا كـ Text منفصلين، لأن أي كتلة أرقام جوه
-    // نص عربي واحد ممكن الترتيب بتاعها يتقلب.
-    final dateText = '${date.year}/${_two(date.month)}/${_two(date.day)}';
-    final timeText = '${_two(date.hour)}:${_two(date.minute)}';
-
-    doc.addPage(
-      pw.Page(
+    pdf.addPage(
+      pw.MultiPage(
         pageFormat: PdfPageFormat.a5,
         textDirection: pw.TextDirection.rtl,
-        margin: const pw.EdgeInsets.all(24),
-        build: (context) => pw.Column(
-          crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-          children: [
-            pw.Text(
-              storeName.isEmpty ? 'فاتورة بيع' : storeName,
-              textAlign: pw.TextAlign.center,
-              style: pw.TextStyle(
-                fontSize: 18,
-                fontWeight: pw.FontWeight.bold,
+        margin: const pw.EdgeInsets.all(20),
+        header: (context) => context.pageNumber == 1
+            ? pw.SizedBox()
+            : pw.Padding(
+                padding: const pw.EdgeInsets.only(bottom: 8),
+                child: pw.Text(
+                  'فاتورة ${doc.invoiceNumber} — تابع',
+                  style: pw.TextStyle(fontSize: 9, color: muted),
+                ),
               ),
+        footer: (context) => pw.Column(
+          children: [
+            pw.Divider(color: PdfColors.grey400, height: 12),
+            pw.Text('شكرًا لتعاملكم معنا',
+                style: pw.TextStyle(fontSize: 10, color: muted)),
+            if (doc.storePhone.isNotEmpty || doc.storeAddress.isNotEmpty)
+              pw.Text(
+                [doc.storePhone, doc.storeAddress]
+                    .where((e) => e.isNotEmpty)
+                    .join(' — '),
+                style: pw.TextStyle(fontSize: 9, color: muted),
+              ),
+          ],
+        ),
+        build: (context) => [
+          pw.Container(
+            width: double.infinity,
+            padding:
+                const pw.EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+            decoration: pw.BoxDecoration(
+              color: brandSoft,
+              borderRadius: pw.BorderRadius.circular(6),
             ),
-            pw.SizedBox(height: 4),
-            pw.Text('فاتورة بيع',
-                textAlign: pw.TextAlign.center,
-                style: const pw.TextStyle(fontSize: 12)),
-            pw.SizedBox(height: 10),
-            pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            child: pw.Column(
               children: [
-                pw.Text('رقم الفاتورة: ${order.invoiceNumber}'),
+                pw.Text(
+                  doc.storeName,
+                  style: pw.TextStyle(
+                    fontSize: 22,
+                    fontWeight: pw.FontWeight.bold,
+                    color: brand,
+                  ),
+                ),
+                pw.SizedBox(height: 4),
+                pw.Text('فاتورة بيع',
+                    style: pw.TextStyle(fontSize: 11, color: muted)),
+                pw.SizedBox(height: 10),
+                pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  children: [
+                    _meta('رقم الفاتورة', doc.invoiceNumber, ink, muted),
+                    _meta('التاريخ', doc.dateText, ink, muted),
+                    _meta('الوقت', doc.timeText, ink, muted),
+                    _meta('الدفع', doc.paymentLabel, ink, muted),
+                  ],
+                ),
+                pw.SizedBox(height: 6),
                 pw.Row(
                   children: [
-                    pw.Text('التاريخ: '),
-                    pw.Text(dateText),
-                    pw.Text(' - '),
-                    pw.Text(timeText),
+                    pw.Text('العميل: ',
+                        style: pw.TextStyle(fontSize: 11, color: muted)),
+                    pw.Text(doc.customerName,
+                        style: pw.TextStyle(
+                            fontSize: 11,
+                            fontWeight: pw.FontWeight.bold,
+                            color: ink)),
                   ],
                 ),
               ],
             ),
-            pw.Text('العميل: ${order.customerName ?? 'بيع نقدي'}'),
-            pw.SizedBox(height: 8),
-            pw.TableHelper.fromTextArray(
-              headers: const ['الصنف', 'الكمية', 'السعر', 'الإجمالي'],
-              headerStyle:
-                  pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
-              cellStyle: const pw.TextStyle(fontSize: 11),
-              headerDecoration:
-                  const pw.BoxDecoration(color: PdfColors.grey300),
-              cellAlignments: {
-                0: pw.Alignment.centerRight,
-                1: pw.Alignment.center,
-                2: pw.Alignment.center,
-                3: pw.Alignment.centerLeft,
-              },
-              data: [
-                for (final item in order.items)
-                  [
-                    item.product.name,
-                    '${item.quantity}',
-                    item.product.sellPrice.toStringAsFixed(2),
-                    item.subtotal.toStringAsFixed(2),
+          ),
+          pw.SizedBox(height: 14),
+          pw.Table(
+            columnWidths: {
+              0: const pw.FlexColumnWidth(5),
+              1: const pw.FixedColumnWidth(42),
+              2: const pw.FixedColumnWidth(62),
+              3: const pw.FixedColumnWidth(74),
+            },
+            children: [
+              pw.TableRow(
+                decoration: pw.BoxDecoration(color: brandSoft),
+                children: [
+                  _cell('الصنف', bold: true, color: brand),
+                  _cell('الكمية', bold: true, color: brand, center: true),
+                  _cell('السعر', bold: true, color: brand, center: true),
+                  _cell('الإجمالي', bold: true, color: brand, center: true),
+                ],
+              ),
+              for (final line in doc.lines)
+                pw.TableRow(
+                  decoration: const pw.BoxDecoration(
+                    border: pw.Border(
+                      bottom:
+                          pw.BorderSide(color: PdfColors.grey300, width: .5),
+                    ),
+                  ),
+                  children: [
+                    _cell(line.name, color: ink),
+                    _cell('${line.quantity}', color: ink, center: true),
+                    _cell(line.price.toStringAsFixed(2),
+                        color: ink, center: true),
+                    _cell(line.total.toStringAsFixed(2),
+                        color: ink, center: true),
                   ],
-              ],
+                ),
+            ],
+          ),
+          pw.SizedBox(height: 12),
+          pw.Container(
+            padding: const pw.EdgeInsets.all(10),
+            decoration: pw.BoxDecoration(
+              border: pw.Border.all(color: PdfColors.grey400, width: .6),
+              borderRadius: pw.BorderRadius.circular(6),
             ),
-            pw.SizedBox(height: 10),
-            pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            child: pw.Column(
               children: [
-                pw.Text('الإجمالي',
-                    style: pw.TextStyle(
-                        fontSize: 13, fontWeight: pw.FontWeight.bold)),
-                pw.Text('${order.totalAmount.toStringAsFixed(2)} ج.م',
-                    style: pw.TextStyle(
-                        fontSize: 13, fontWeight: pw.FontWeight.bold)),
+                pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  children: [
+                    pw.Text('الإجمالي',
+                        style: pw.TextStyle(
+                            fontSize: 14,
+                            fontWeight: pw.FontWeight.bold,
+                            color: ink)),
+                    pw.Text('${doc.total.toStringAsFixed(2)} ج.م',
+                        style: pw.TextStyle(
+                            fontSize: 16,
+                            fontWeight: pw.FontWeight.bold,
+                            color: brand)),
+                  ],
+                ),
+                pw.SizedBox(height: 6),
+                pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  children: [
+                    pw.Text('المدفوع',
+                        style: pw.TextStyle(fontSize: 11, color: muted)),
+                    pw.Text('${doc.paid.toStringAsFixed(2)} ج.م',
+                        style: pw.TextStyle(fontSize: 11, color: ink)),
+                  ],
+                ),
+                if (doc.isCredit) ...[
+                  pw.SizedBox(height: 4),
+                  pw.Row(
+                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                    children: [
+                      pw.Text('المتبقي (آجل)',
+                          style: pw.TextStyle(
+                              fontSize: 11,
+                              fontWeight: pw.FontWeight.bold,
+                              color: ink)),
+                      pw.Text('${doc.remaining.toStringAsFixed(2)} ج.م',
+                          style: pw.TextStyle(
+                              fontSize: 12,
+                              fontWeight: pw.FontWeight.bold,
+                              color: ink)),
+                    ],
+                  ),
+                ],
               ],
             ),
-            pw.SizedBox(height: 2),
-            pw.Text('المدفوع: ${order.paidAmount.toStringAsFixed(2)} ج.م'),
-            if (order.remainingAmount > 0)
-              pw.Text(
-                  'المتبقي: ${order.remainingAmount.toStringAsFixed(2)} ج.م'),
-            pw.Spacer(),
-            pw.Divider(),
-            pw.Text('شكرًا لتعاملكم معنا',
-                textAlign: pw.TextAlign.center,
-                style: const pw.TextStyle(fontSize: 11)),
-          ],
-        ),
+          ),
+        ],
       ),
     );
 
-    return doc.save();
+    return pdf.save();
   }
 
-  static String _two(int value) => value.toString().padLeft(2, '0');
+  /// مزج لون مع الأبيض بنسبة [amount] عشان نطلع خلفية فاتحة.
+  static int _tint(int argb, double amount) {
+    final a = (argb >> 24) & 0xFF;
+    final r = (argb >> 16) & 0xFF;
+    final g = (argb >> 8) & 0xFF;
+    final b = argb & 0xFF;
+    int mix(int channel) =>
+        (channel + (255 - channel) * amount).round().clamp(0, 255);
+    return (a << 24) | (mix(r) << 16) | (mix(g) << 8) | mix(b);
+  }
+
+  pw.Widget _meta(String label, String value, PdfColor ink, PdfColor muted) =>
+      pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text(label, style: pw.TextStyle(fontSize: 8, color: muted)),
+          pw.SizedBox(height: 2),
+          pw.Text(value,
+              style: pw.TextStyle(
+                  fontSize: 10, fontWeight: pw.FontWeight.bold, color: ink)),
+        ],
+      );
+
+  pw.Widget _cell(
+    String text, {
+    bool bold = false,
+    required PdfColor color,
+    bool center = false,
+  }) =>
+      pw.Padding(
+        padding: const pw.EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+        child: pw.Text(
+          text,
+          textAlign: center ? pw.TextAlign.center : pw.TextAlign.right,
+          style: pw.TextStyle(
+            fontSize: 10,
+            fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+            color: color,
+          ),
+        ),
+      );
 }
