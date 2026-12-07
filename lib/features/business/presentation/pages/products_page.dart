@@ -138,8 +138,16 @@ class _Header extends StatelessWidget {
       selected: lowOnly,
       onSelected: onLowOnly,
     );
+    // العربي بيفرّق بين الواحد والجمع، فمفيش «٦ المنتجات».
+    final productsLabel = count == 0
+        ? 'مفيش منتجات'
+        : count == 1
+            ? 'صنف واحد'
+            : count <= 10
+                ? '${arabicNumber(count)} أصناف'
+                : '${arabicNumber(count)} صنف';
     final countText = Text(
-      '$count ${'simple.products'.lang}',
+      productsLabel,
       style: theme.textTheme.bodySmall?.copyWith(
         color: theme.colorScheme.onSurfaceVariant,
       ),
@@ -195,6 +203,7 @@ class _ProductsTable extends StatelessWidget {
       fontFeatures: [ui.FontFeature.tabularFigures()],
     );
     return AppDataTable(
+      dense: true,
       onRowTap: (index) =>
           openProductEditor(context, productId: products[index].id),
       columns: const [
@@ -224,7 +233,8 @@ class _ProductsTable extends StatelessWidget {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-            Text('${product.stockQuantity}', maxLines: 1, style: money),
+            Text(arabicNumber(product.stockQuantity),
+                maxLines: 1, style: money),
             Text(
               product.buyPrice.money,
               maxLines: 1,
@@ -256,14 +266,21 @@ class _ProductsTable extends StatelessWidget {
                 ),
               ],
             ),
+            // الحالة بلون: أحمر خلص، برتقالي قرب يخلص، رمادي متوفر.
             Text(
-              product.isLowStock ? 'قرب يخلص' : 'متوفر',
+              product.stockQuantity <= 0
+                  ? 'خلص'
+                  : product.isLowStock
+                      ? 'قرب يخلص'
+                      : 'متوفر',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: product.isLowStock
-                    ? theme.colorScheme.tertiary
-                    : theme.colorScheme.onSurfaceVariant,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: product.stockQuantity <= 0
+                    ? theme.colorScheme.error
+                    : product.isLowStock
+                        ? theme.colorScheme.tertiary
+                        : theme.colorScheme.onSurfaceVariant,
                 fontWeight: FontWeight.w600,
               ),
             ),
