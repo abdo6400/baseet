@@ -1,6 +1,7 @@
 import 'package:baseet/core/common/breakpoints.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:baseet/features/licensing/presentation/license_gate.dart';
 import 'package:go_router/go_router.dart';
 import 'package:baseet/app/router/app_routes.dart';
 import 'package:baseet/core/common/widgets/feedback/empty_state_widget.dart';
@@ -244,7 +245,9 @@ class _PosPageState extends State<PosPage> {
                       return PosFloatingCartBar(
                         itemCount: cartState.totalItemCount,
                         totalPrice: cartState.totalPrice,
-                        onCheckout: () {
+                        onCheckout: () async {
+                          if (!await allowNewRecord(context)) return;
+                          if (!context.mounted) return;
                           context.push(AppRoutes.checkout);
                         },
                       );

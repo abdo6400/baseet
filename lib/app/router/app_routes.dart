@@ -6,6 +6,9 @@ abstract class AppRoutes {
       '/inventory/edit/${Uri.encodeComponent(id)}';
   static const String splash = '/splash';
 
+  // تفعيل البرنامج
+  static const String activation = '/activation';
+
   // POS
   static const String pos = '/pos';
   static const String checkout = '/pos/checkout';

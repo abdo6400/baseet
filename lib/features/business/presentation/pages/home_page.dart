@@ -17,6 +17,7 @@ import '../../domain/entities/business_data.dart';
 import '../cubits/business_cubit.dart';
 import 'package:baseet/features/catalog/domain/entities/product_entity.dart';
 import 'package:baseet/core/utils/money.dart';
+import 'package:baseet/features/licensing/presentation/widgets/trial_strip.dart';
 
 /// الرئيسية: مهمة واحدة واضحة (بيع جديد)، بعدها أرقام اليوم، وبعدها بقية الأدوات.
 /// الترتيب مقصود: الكاشير بيدخل يعمل بيعة، مش يتفرج على شبكة أيقونات متساوية.
@@ -65,6 +66,7 @@ class HomePage extends StatelessWidget {
                     120,
                   ),
                   children: [
+                    const TrialStrip(),
                     _StoreHeader(storeName: data.storeName),
                     const SizedBox(height: AppSpacing.s4),
                     _PrimaryAction(
@@ -672,6 +674,7 @@ class _DesktopHomeState extends State<_DesktopHome> {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.s4),
           children: [
+            const TrialStrip(),
             // شريط علوي واحد: العنوان والتاريخ، البحث، وبيع جديد.
             Row(
               children: [

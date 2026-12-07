@@ -1,5 +1,6 @@
 import 'package:baseet/features/business/presentation/cubits/business_cubit.dart';
 import 'package:baseet/app/presentation/cubits/process_lookups_cubit.dart';
+import 'package:baseet/features/licensing/presentation/cubits/license_cubit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -114,6 +115,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   ),
                 );
               }
+              // الفاتورة اتسجلت، فعدّاد التجربة لازم يتحدّث على الرئيسية.
+              sl<LicenseCubit>().refresh();
               if (pageContext.mounted) pageContext.pop();
             });
           },

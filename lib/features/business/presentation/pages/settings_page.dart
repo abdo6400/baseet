@@ -12,6 +12,7 @@ import 'package:baseet/features/more_settings/presentation/blocs/data_management
 import '../cubits/business_cubit.dart';
 import '../widgets/theme_picker.dart';
 import 'package:baseet/features/printing/presentation/printer_settings_section.dart';
+import 'package:baseet/features/licensing/presentation/widgets/license_settings_tile.dart';
 import '../cubits/store_settings_cubit.dart';
 import '../widgets/tax_settings_section.dart';
 
@@ -161,6 +162,7 @@ class _SettingsPageState extends State<SettingsPage> {
                             const Divider(height: 40),
                             const PrinterSettingsSection(),
                             const Divider(height: 40),
+                            const LicenseSettingsTile(),
                             ListTile(
                                 contentPadding: EdgeInsets.zero,
                                 leading: const Icon(Icons.qr_code_2),

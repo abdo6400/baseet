@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:baseet/features/licensing/presentation/license_gate.dart';
 import 'package:go_router/go_router.dart';
 import 'package:baseet/app/router/app_routes.dart';
 import 'package:baseet/core/common/motion/fade_slide_in.dart';
@@ -85,10 +86,11 @@ class _PosDesktopViewState extends State<PosDesktopView> {
       child: Actions(
         actions: {
           _CheckoutIntent: CallbackAction<_CheckoutIntent>(
-            onInvoke: (_) {
-              if (context.read<CartBloc>().state.items.isNotEmpty) {
-                context.push(AppRoutes.checkout);
-              }
+            onInvoke: (_) async {
+              if (context.read<CartBloc>().state.items.isEmpty) return null;
+              if (!await allowNewRecord(context)) return null;
+              if (!context.mounted) return null;
+              context.push(AppRoutes.checkout);
               return null;
             },
           ),
@@ -774,7 +776,11 @@ class _CartPanel extends StatelessWidget {
                         ),
                         onPressed: cart.items.isEmpty
                             ? null
-                            : () => context.push(AppRoutes.checkout),
+                            : () async {
+                                if (!await allowNewRecord(context)) return;
+                                if (!context.mounted) return;
+                                context.push(AppRoutes.checkout);
+                              },
                         // اللون على النص نفسه، مش على ستايل الزرار: لو
                         // الستايل فيه لون بيغلب foregroundColor.
                         child: Text(

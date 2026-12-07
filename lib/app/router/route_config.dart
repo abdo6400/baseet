@@ -41,6 +41,7 @@ import 'package:baseet/features/reports/presentation/pages/tax_report_page.dart'
 import 'package:baseet/features/reports/presentation/cubits/tax_report_cubit.dart';
 import 'package:baseet/features/splash/presentation/pages/splash_page.dart';
 import 'package:baseet/app/router/app_routes.dart';
+import 'package:baseet/features/licensing/presentation/pages/activation_page.dart';
 
 class AppRouter {
   final GoRouter router = GoRouter(
@@ -51,6 +52,11 @@ class AppRouter {
         path: AppRoutes.splash,
         parentNavigatorKey: ConstantsManager.rootNavigatorKey,
         builder: (context, state) => const SplashPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.activation,
+        parentNavigatorKey: ConstantsManager.rootNavigatorKey,
+        builder: (context, state) => const ActivationPage(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {

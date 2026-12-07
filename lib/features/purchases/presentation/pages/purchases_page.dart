@@ -2,6 +2,7 @@ import 'purchase_editor_page.dart';
 import 'package:baseet/core/common/breakpoints.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:baseet/features/licensing/presentation/license_gate.dart';
 import 'package:go_router/go_router.dart';
 import 'package:baseet/app/router/app_routes.dart';
 import 'package:baseet/core/common/widgets/app_data_table.dart';
@@ -27,6 +28,8 @@ class PurchasesPage extends StatelessWidget {
           TextButton.icon(
             // بعد ما الفاتورة تتسجل، القايمة والمديونية لازم يتحدثوا.
             onPressed: () async {
+              if (!await allowNewRecord(context)) return;
+              if (!context.mounted) return;
               final created = await openPurchaseEditor(context);
               if (created == true && context.mounted) {
                 context.read<PurchasesCubit>().load();

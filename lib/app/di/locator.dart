@@ -13,6 +13,7 @@ import 'package:baseet/app/di/reports_locator.dart';
 import 'package:baseet/app/di/notifications_locator.dart';
 import 'package:baseet/app/di/purchases_locator.dart';
 import 'package:baseet/app/di/returns_locator.dart';
+import 'package:baseet/app/di/license_locator.dart';
 
 Future<void> initLocator() async {
   final sl = GetIt.instance;
@@ -29,5 +30,6 @@ Future<void> initLocator() async {
   initNotificationsLocator(sl);
   initReturnsLocator(sl);
   initPurchasesLocator(sl);
+  initLicenseLocator(sl);
   await initBusinessLocator(sl);
 }

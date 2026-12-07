@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:path/path.dart' as p;
 import 'package:baseet/core/database/app_database.dart';
 import 'package:baseet/core/error/exceptions.dart';
+import 'package:baseet/features/licensing/data/datasources/license_local_datasource.dart';
 import '../../domain/entities/backup_snapshot.dart';
 
 class BackupDataSource {
@@ -49,7 +50,13 @@ class BackupDataSource {
     final data = await db.transaction((txn) async {
       final rows = <String, dynamic>{};
       for (final table in tables) {
-        rows[table] = (await txn.query(table))
+        // مفاتيح التفعيل مابتطلعش في النسخة: التفعيل لكل جهاز لوحده.
+        final where = table == 'store_settings'
+            ? 'key NOT IN (${List.filled(LicenseLocalDataSource.keys.length, '?').join(',')})'
+            : null;
+        rows[table] = (await txn.query(table,
+                where: where,
+                whereArgs: where == null ? null : LicenseLocalDataSource.keys))
             .map((row) => Map<String, Object?>.from(row))
             .toList();
       }
@@ -217,7 +224,15 @@ class BackupDataSource {
         // بنفضّي كل جداول البيانات، حتى اللي مش في الملف، عشان النسخة
         // القديمة متسيبش مشتريات أو مرتجعات معلّقة من غير فواتيرها.
         for (final table in tables.reversed) {
-          await txn.delete(table);
+          // بنمسح البيانات كلها، ومفاتيح التفعيل بس هي اللي بتفضل على الجهاز.
+          if (table == 'store_settings') {
+            await txn.delete(table,
+                where:
+                    'key NOT IN (${List.filled(LicenseLocalDataSource.keys.length, '?').join(',')})',
+                whereArgs: LicenseLocalDataSource.keys);
+          } else {
+            await txn.delete(table);
+          }
         }
         for (final table in fileTables) {
           for (final raw in rows[table]) {

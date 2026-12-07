@@ -5,6 +5,8 @@ import 'dart:convert';
 import 'dart:ui' as ui;
 import 'package:baseet/app/di/global_locator.dart';
 import 'package:baseet/app/router/route_config.dart';
+import 'package:baseet/features/licensing/domain/entities/license_status.dart';
+import 'package:baseet/features/licensing/presentation/cubits/license_cubit.dart';
 import 'package:baseet/core/error/failures.dart';
 import 'package:baseet/core/theme/app_theme.dart';
 import 'package:baseet/features/business/domain/entities/business_data.dart';
@@ -88,6 +90,10 @@ void main() {
       appRouter.router.go('/home');
       addTearDown(appRouter.router.dispose);
       addTearDown(cubit.close);
+      // حالة تفعيل معروفة بدل ما التست يحتاج قاعدة بيانات.
+      final licenseCubit = LicenseCubit(() async => const LicenseStatus(
+          state: LicenseState.trial, invoicesUsed: 3, daysUsed: 0));
+      addTearDown(licenseCubit.close);
       final boundary = GlobalKey();
       await tester.pumpWidget(EasyLocalization(
         supportedLocales: const [Locale('ar'), Locale('en')],
@@ -96,8 +102,12 @@ void main() {
         path: 'assets/translations',
         assetLoader: const FixtureAssetLoader(),
         child: Builder(
-            builder: (context) => BlocProvider.value(
-                  value: cubit,
+            builder: (context) => MultiBlocProvider(
+                  providers: [
+                    BlocProvider.value(value: cubit),
+                    // شريط التفعيل بيقرا حالته من الكيوبت ده.
+                    BlocProvider.value(value: licenseCubit),
+                  ],
                   child: RepaintBoundary(
                       key: boundary,
                       child: MaterialApp.router(
