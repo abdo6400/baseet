@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/entities/backup_snapshot.dart';
 import '../../domain/usecases/transfer_usecases.dart';
 import '../../domain/repositories/transfer_repository.dart';
+import '../../services/backup_stamp.dart';
 
 class TransferState {
   final bool busy, restored;
@@ -58,11 +59,15 @@ class TransferCubit extends Cubit<TransferState> {
     await repository.stop();
     emit(const TransferState(busy: true));
     final result = await SaveBackupUseCase(repository)();
+    String? error;
+    var saved = false;
+    result.fold((f) => error = f.message, (ok) => saved = ok);
+    // بنسجّل وقت آخر نسخة عشان الشاشة تفكّر صاحب المحل لو بقاله كتير.
+    if (saved) await BackupStamp.markSaved();
     if (!isClosed) {
-      result.fold(
-          (f) => emit(TransferState(error: f.message)),
-          (saved) => emit(
-              TransferState(message: saved ? 'simple.backup_saved' : null)));
+      emit(error != null
+          ? TransferState(error: error)
+          : TransferState(message: saved ? 'simple.backup_saved' : null));
     }
   }
 

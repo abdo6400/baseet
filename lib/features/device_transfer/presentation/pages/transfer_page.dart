@@ -4,9 +4,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
+import 'package:baseet/core/utils/money.dart';
 import 'package:baseet/core/common/widgets/scanner/barcode_scanner_modal.dart';
 import 'package:baseet/app/presentation/refresh_business.dart';
 import '../cubits/transfer_cubit.dart';
+import '../../services/backup_stamp.dart';
 
 class TransferPage extends StatefulWidget {
   const TransferPage({super.key});
@@ -18,9 +20,35 @@ class _TransferPageState extends State<TransferPage>
     with WidgetsBindingObserver {
   final code = TextEditingController();
   Timer? timer;
+  DateTime? lastBackup;
+
+  Future<void> loadStamp() async {
+    final last = await BackupStamp.lastSaved();
+    if (mounted) setState(() => lastBackup = last);
+  }
+
+  /// سطر بيقول لصاحب المحل آخر نسخة كانت امتى، وبيحذّره لو بقاله كتير.
+  Widget lastBackupLine(BuildContext context) {
+    final theme = Theme.of(context);
+    final last = lastBackup;
+    if (last == null) {
+      return Text('simple.backup_never'.lang,
+          style: theme.textTheme.bodySmall
+              ?.copyWith(color: theme.colorScheme.error));
+    }
+    final due = BackupStamp.due(last, DateTime.now());
+    return Text(
+        due
+            ? 'simple.backup_due'.lang
+            : '${'simple.backup_last'.lang} ${formatDate(last)}',
+        style: theme.textTheme.bodySmall
+            ?.copyWith(color: due ? theme.colorScheme.error : null));
+  }
+
   @override
   void initState() {
     super.initState();
+    loadStamp();
     WidgetsBinding.instance.addObserver(this);
     timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
@@ -62,6 +90,7 @@ class _TransferPageState extends State<TransferPage>
           TransferState>(
       listener: (context, state) {
         if (state.restored) refreshBusiness(context, clearCart: true);
+        if (state.message == 'simple.backup_saved') loadStamp();
       },
       builder: (context, state) => Scaffold(
           appBar: AppBar(title: Text('simple.transfer'.lang)),
@@ -185,6 +214,8 @@ class _TransferPageState extends State<TransferPage>
                     Text('simple.backup'.lang,
                         style: Theme.of(context).textTheme.titleLarge),
                     const SizedBox(height: 12),
+                    lastBackupLine(context),
+                    const SizedBox(height: 8),
                     OutlinedButton.icon(
                         onPressed: state.busy
                             ? null
