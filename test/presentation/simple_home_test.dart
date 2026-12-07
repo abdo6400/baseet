@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:baseet/core/utils/localization_delegates.dart';
 import 'dart:convert';
 import 'dart:ui' as ui;
 import 'package:baseet/app/di/global_locator.dart';
@@ -83,10 +84,7 @@ void main() {
                         locale: context.locale,
                         // نصوص Material لازم تيجي من material_ui نفسه، مش من flutter_localizations،
               // وإلا الشاشات بترمي "No MaterialLocalizations found".
-              localizationsDelegates: [
-                ...GlobalMaterialLocalizations.delegates,
-                EasyLocalization.of(context)!.delegates.first,
-              ],
+              localizationsDelegates: appLocalizationDelegates(context),
                         supportedLocales: context.supportedLocales,
                         theme: AppTheme.buildLight(locale: const Locale('ar')),
                         routerConfig: appRouter.router,

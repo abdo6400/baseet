@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:baseet/core/utils/localization_delegates.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:baseet/features/business/presentation/cubits/business_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -40,10 +41,7 @@ class BaseetApp extends StatelessWidget {
               debugShowCheckedModeBanner: false,
               // نصوص Material لازم تيجي من material_ui نفسه، مش من flutter_localizations،
               // وإلا الشاشات بترمي "No MaterialLocalizations found".
-              localizationsDelegates: [
-                ...GlobalMaterialLocalizations.delegates,
-                EasyLocalization.of(context)!.delegates.first,
-              ],
+              localizationsDelegates: appLocalizationDelegates(context),
               supportedLocales: context.supportedLocales,
               locale: context.locale,
               themeMode: themeState.mode,
