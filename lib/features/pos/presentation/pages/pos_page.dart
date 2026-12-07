@@ -7,7 +7,6 @@ import 'package:baseet/core/common/widgets/form/app_search_field.dart';
 import 'package:baseet/core/common/widgets/icon/app_icon.dart';
 import 'package:baseet/core/common/widgets/scanner/barcode_scanner_modal.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
-import 'package:baseet/core/theme/tokens/app_tokens.dart';
 import 'package:baseet/core/utils/app_icons.dart';
 import 'package:baseet/core/utils/strings_manager.dart';
 import 'package:baseet/features/pos/presentation/blocs/cart/cart_bloc.dart';
