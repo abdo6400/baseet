@@ -55,5 +55,8 @@ baseet-release.p12
 android/build/
 android/.kotlin/
 
+# بناء تطبيق توليد الأكواد
+/activation_app/build/
+
 # مفتاح التفعيل السري - مابيتعملوش commit أبدًا
 tool/activation_private.key

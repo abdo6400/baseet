@@ -1,0 +1,46 @@
+name: Activation app APK
+
+# تطبيق توليد أكواد التفعيل (activation_app) بيتحلل ويتتبني لوحده،
+# عشان مايخلطش مع بسيط نفسه.
+#
+# بيشتغل: يدوي من صفحة Actions، وأي دفع بيلمس activation_app،
+# وأي وسم إصدار v* (لو الوسم نفسه لمس المجلد ده).
+on:
+  workflow_dispatch:
+  push:
+    branches: ['**']
+    tags: ['v*']
+    paths: ['activation_app/**']
+
+permissions:
+  contents: read
+
+jobs:
+  activation-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: activation_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.2'
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      # من غير keystore: بيتوقّع بمفتاح الديباج، وده كفاية للتحميل
+      # على موبايل صاحب البرنامج نفسه.
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Baseet-Activation-APK
+          path: activation_app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 90
