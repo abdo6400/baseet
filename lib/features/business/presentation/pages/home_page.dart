@@ -791,7 +791,8 @@ class _DesktopHomeState extends State<_DesktopHome> {
           Text('أحدث الفواتير', style: theme.textTheme.headlineSmall),
           const Spacer(),
           Text(
-            'اليوم: ${widget.data.todayInvoices} ${'simple.invoice_count'.lang}',
+            'simple.invoice_count_today'
+                .trArgs(args: ['${widget.data.todayInvoices}']),
             style: theme.textTheme.labelMedium?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
@@ -884,7 +885,7 @@ class _DesktopHomeState extends State<_DesktopHome> {
       Row(
         children: [
           Text(
-            'إجمالي المعروض: ${shownTotal.money}',
+            'simple.shown_total'.trArgs(args: [shownTotal.money]),
             style: theme.textTheme.bodyMedium?.copyWith(
               fontWeight: FontWeight.w600,
               fontFeatures: [ui.FontFeature.tabularFigures()],
@@ -892,7 +893,7 @@ class _DesktopHomeState extends State<_DesktopHome> {
           ),
           const Spacer(),
           Text(
-            'عرض أحدث ${shown.length} فواتير',
+            'simple.showing_latest_invoices'.trArgs(args: ['${shown.length}']),
             style: theme.textTheme.labelMedium?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
@@ -957,7 +958,8 @@ class _DesktopHomeState extends State<_DesktopHome> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'المتبقي ${product.stockQuantity}',
+                        'simple.remaining_qty'
+                            .trArgs(args: ['${product.stockQuantity}']),
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: scheme.tertiary,
                           fontWeight: FontWeight.w600,
@@ -1018,7 +1020,8 @@ class _DesktopHomeState extends State<_DesktopHome> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${entry.value.qty} ${'simple.sold_units'.lang}',
+                        'simple.sold_units_count'
+                            .trArgs(args: ['${entry.value.qty}']),
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
