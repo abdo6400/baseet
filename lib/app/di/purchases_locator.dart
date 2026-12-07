@@ -1,0 +1,17 @@
+import 'package:get_it/get_it.dart';
+import 'package:baseet/features/purchases/data/datasources/purchases_local_datasource.dart';
+import 'package:baseet/features/purchases/data/repositories/purchases_repository_impl.dart';
+import 'package:baseet/features/purchases/domain/repositories/purchases_repository.dart';
+import 'package:baseet/features/purchases/domain/usecases/purchases_usecases.dart';
+
+void initPurchasesLocator(GetIt sl) {
+  sl.registerLazySingleton(() => PurchasesLocalDataSource(sl(), sl()));
+  sl.registerLazySingleton<PurchasesRepository>(
+      () => PurchasesRepositoryImpl(sl()));
+  sl.registerLazySingleton(() => GetSuppliersUseCase(sl()));
+  sl.registerLazySingleton(() => SaveSupplierUseCase(sl()));
+  sl.registerLazySingleton(() => GetPurchasesUseCase(sl()));
+  sl.registerLazySingleton(() => CreatePurchaseUseCase(sl()));
+  sl.registerLazySingleton(() => PaySupplierUseCase(sl()));
+  sl.registerLazySingleton(() => TotalSupplierDebtUseCase(sl()));
+}

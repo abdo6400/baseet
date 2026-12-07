@@ -220,7 +220,15 @@
     "return_empty": "Pick at least one item to return.",
     "order_missing": "Invoice not found.",
     "order_voided": "This invoice is already void.",
-    "order_empty": "This invoice has no items."
+    "order_empty": "This invoice has no items.",
+    "invalid_supplier": "Enter the supplier name.",
+    "supplier_missing": "The supplier no longer exists.",
+    "purchase_empty": "Add at least one item to the purchase.",
+    "purchase_bad_quantity": "Quantity must be greater than zero.",
+    "purchase_bad_cost": "Unit cost is not valid.",
+    "purchase_invalid_payment": "Paid amount is not valid. A cash purchase must be paid in full.",
+    "supplier_payment_too_much": "That is more than you owe this supplier.",
+    "product_missing": "The product no longer exists."
   },
   "simple": {
     "home": "Home",

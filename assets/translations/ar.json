@@ -220,7 +220,15 @@
     "return_empty": "اختار صنف واحد على الأقل للترجيع.",
     "order_missing": "الفاتورة مش موجودة.",
     "order_voided": "الفاتورة دي ملغية بالفعل.",
-    "order_empty": "الفاتورة مفيهاش أصناف."
+    "order_empty": "الفاتورة مفيهاش أصناف.",
+    "invalid_supplier": "اكتب اسم المورد.",
+    "supplier_missing": "المورد مش موجود.",
+    "purchase_empty": "ضيف صنف واحد على الأقل للفاتورة.",
+    "purchase_bad_quantity": "الكمية لازم تكون أكبر من صفر.",
+    "purchase_bad_cost": "سعر الشراء مش صح.",
+    "purchase_invalid_payment": "المبلغ المدفوع مش صح. الدفع كاش لازم يساوي الإجمالي.",
+    "supplier_payment_too_much": "المبلغ أكبر من اللي عليك للمورد.",
+    "product_missing": "الصنف مش موجود."
   },
   "simple": {
     "home": "الرئيسية",

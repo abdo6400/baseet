@@ -24,7 +24,7 @@ class AppDatabase {
 
     final db = await openDatabase(
       path,
-      version: 4,
+      version: 5,
       onUpgrade: upgradeSchema,
       onCreate: (db, version) async {
         await createSchema(db);
@@ -59,6 +59,9 @@ class AppDatabase {
     if (oldVersion < 4) {
       await db.execute(_returnsTables);
       await _addOrderStatusColumn(db);
+    }
+    if (oldVersion < 5) {
+      await db.execute(_purchasesTables);
     }
   }
 
@@ -98,6 +101,48 @@ class AppDatabase {
         productName TEXT NOT NULL,
         quantity INTEGER NOT NULL,
         unitPrice REAL NOT NULL
+      )
+    ''';
+
+  /// المشتريات والموردين: مورد، فاتورة شراء برأس وسطور، ودفعات الموردين.
+  static const String _purchasesTables = '''
+      CREATE TABLE IF NOT EXISTS suppliers (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        phone TEXT,
+        notes TEXT,
+        totalDebt REAL NOT NULL DEFAULT 0.0,
+        createdAt TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS purchases (
+        id TEXT PRIMARY KEY,
+        purchaseNumber TEXT NOT NULL UNIQUE,
+        supplierId TEXT NOT NULL,
+        supplierName TEXT NOT NULL,
+        totalAmount REAL NOT NULL,
+        paidAmount REAL NOT NULL,
+        remainingAmount REAL NOT NULL,
+        paymentMethod TEXT NOT NULL,
+        createdAt TEXT NOT NULL,
+        notes TEXT
+      );
+
+      CREATE TABLE IF NOT EXISTS purchase_items (
+        id TEXT PRIMARY KEY,
+        purchaseId TEXT NOT NULL,
+        productId TEXT NOT NULL,
+        productName TEXT NOT NULL,
+        quantity INTEGER NOT NULL,
+        unitCost REAL NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS supplier_payments (
+        id TEXT PRIMARY KEY,
+        supplierId TEXT NOT NULL,
+        amount REAL NOT NULL,
+        date TEXT NOT NULL,
+        notes TEXT
       )
     ''';
 
@@ -188,6 +233,7 @@ class AppDatabase {
     ''');
 
     await db.execute(_returnsTables);
+    await db.execute(_purchasesTables);
 
     // 6. Order Items
     await db.execute('''
