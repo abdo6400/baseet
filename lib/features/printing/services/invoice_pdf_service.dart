@@ -119,20 +119,23 @@ class InvoicePdfService {
               verticalInside:
                   pw.BorderSide(color: PdfColors.grey400, width: .5),
             ),
+            // مكتبة الـ PDF بترص الأعمدة من الشمال لليمين دايمًا،
+            // فبنبعتهم بالعكس عشان النتيجة النهائية تبقى RTL:
+            // الإجمالي (شمال) ← السعر ← الكمية ← الصنف (يمين وأوسع عمود).
             columnWidths: {
-              0: const pw.FlexColumnWidth(5),
-              1: const pw.FixedColumnWidth(42),
-              2: const pw.FixedColumnWidth(62),
-              3: const pw.FixedColumnWidth(74),
+              0: const pw.FixedColumnWidth(74),
+              1: const pw.FixedColumnWidth(62),
+              2: const pw.FixedColumnWidth(42),
+              3: const pw.FlexColumnWidth(5),
             },
             children: [
               pw.TableRow(
                 decoration: pw.BoxDecoration(color: brandSoft),
                 children: [
-                  _cell('الصنف', bold: true, color: brand),
-                  _cell('الكمية', bold: true, color: brand, center: true),
-                  _cell('السعر', bold: true, color: brand, center: true),
                   _cell('الإجمالي', bold: true, color: brand, center: true),
+                  _cell('السعر', bold: true, color: brand, center: true),
+                  _cell('الكمية', bold: true, color: brand, center: true),
+                  _cell('الصنف', bold: true, color: brand),
                 ],
               ),
               for (final line in doc.lines)
@@ -144,12 +147,12 @@ class InvoicePdfService {
                     ),
                   ),
                   children: [
-                    _cell(line.name, color: ink),
-                    _cell('${line.quantity}', color: ink, center: true),
-                    _cell(line.price.toStringAsFixed(2),
-                        color: ink, center: true),
                     _cell(line.total.toStringAsFixed(2),
                         color: ink, center: true),
+                    _cell(line.price.toStringAsFixed(2),
+                        color: ink, center: true),
+                    _cell('${line.quantity}', color: ink, center: true),
+                    _cell(line.name, color: ink),
                   ],
                 ),
             ],
