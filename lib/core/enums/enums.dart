@@ -34,7 +34,8 @@ enum DebtStatus {
 
 enum TransactionType {
   saleCredit,
-  paymentVoucher;
+  paymentVoucher,
+  saleReturn;
 
   String get key {
     switch (this) {
@@ -42,6 +43,8 @@ enum TransactionType {
         return 'customer_type_sale';
       case TransactionType.paymentVoucher:
         return 'customer_type_payment';
+      case TransactionType.saleReturn:
+        return 'customer_type_return';
     }
   }
 }

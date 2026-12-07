@@ -24,7 +24,7 @@ class AppDatabase {
 
     final db = await openDatabase(
       path,
-      version: 3,
+      version: 4,
       onUpgrade: upgradeSchema,
       onCreate: (db, version) async {
         await createSchema(db);
@@ -56,6 +56,10 @@ class AppDatabase {
     if (oldVersion < 3) {
       await db.execute(_notificationsTable);
     }
+    if (oldVersion < 4) {
+      await db.execute(_returnsTables);
+      await _addOrderStatusColumn(db);
+    }
   }
 
   /// إشعارات التطبيق: كل إشعار ليه مفتاح فريد عشان ميتكررش.
@@ -71,6 +75,40 @@ class AppDatabase {
         readAt TEXT
       )
     ''';
+
+  /// مرتجعات الفواتير: مستند مرتجع برأس وسطور، مربوط بالفاتورة الأصلية.
+  static const String _returnsTables = '''
+      CREATE TABLE IF NOT EXISTS sales_returns (
+        id TEXT PRIMARY KEY,
+        returnNumber TEXT NOT NULL UNIQUE,
+        orderId TEXT NOT NULL,
+        invoiceNumber TEXT NOT NULL,
+        createdAt TEXT NOT NULL,
+        totalAmount REAL NOT NULL,
+        cashRefund REAL NOT NULL DEFAULT 0,
+        debtReduction REAL NOT NULL DEFAULT 0,
+        reason TEXT,
+        isVoid INTEGER NOT NULL DEFAULT 0
+      );
+
+      CREATE TABLE IF NOT EXISTS sales_return_items (
+        id TEXT PRIMARY KEY,
+        returnId TEXT NOT NULL,
+        productId TEXT NOT NULL,
+        productName TEXT NOT NULL,
+        quantity INTEGER NOT NULL,
+        unitPrice REAL NOT NULL
+      )
+    ''';
+
+  static Future<void> _addOrderStatusColumn(Database db) async {
+    final columns = await db.rawQuery('PRAGMA table_info(orders)');
+    final hasStatus = columns.any((column) => column['name'] == 'status');
+    if (!hasStatus) {
+      await db.execute(
+          "ALTER TABLE orders ADD COLUMN status TEXT NOT NULL DEFAULT 'completed'");
+    }
+  }
 
   static Future<void> createSchema(Database db) async {
     await db.execute(
@@ -144,9 +182,12 @@ class AppDatabase {
         customerName TEXT,
         createdAt TEXT NOT NULL,
         notes TEXT,
-        receiptPath TEXT
+        receiptPath TEXT,
+        status TEXT NOT NULL DEFAULT 'completed'
       )
     ''');
+
+    await db.execute(_returnsTables);
 
     // 6. Order Items
     await db.execute('''

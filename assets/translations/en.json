@@ -215,7 +215,12 @@
     "category_required": "Select a category.",
     "duplicate_record": "A record with these details already exists.",
     "storage_error": "Unable to save or load data. Please try again.",
-    "invalid_store_info": "Phone or address is too long."
+    "invalid_store_info": "Phone or address is too long.",
+    "return_too_many": "Returned quantity is more than what was sold.",
+    "return_empty": "Pick at least one item to return.",
+    "order_missing": "Invoice not found.",
+    "order_voided": "This invoice is already void.",
+    "order_empty": "This invoice has no items."
   },
   "simple": {
     "home": "Home",
@@ -356,5 +361,6 @@
   "simple.printer_ip": "Printer IP",
   "simple.printer_port": "Port",
   "simple.printer_test": "Test connection",
-  "simple.printer_test_ok": "Printer connected successfully."
+  "simple.printer_test_ok": "Printer connected successfully.",
+  "customer_type_return": "Return"
 }

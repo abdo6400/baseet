@@ -215,7 +215,12 @@
     "category_required": "اختر تصنيفًا.",
     "duplicate_record": "يوجد سجل بهذه البيانات بالفعل.",
     "storage_error": "تعذر حفظ أو تحميل البيانات. حاول مرة أخرى.",
-    "invalid_store_info": "رقم التليفون أو العنوان طويل أوي."
+    "invalid_store_info": "رقم التليفون أو العنوان طويل أوي.",
+    "return_too_many": "الكمية المرتجعة أكبر من اللي اتباع.",
+    "return_empty": "اختار صنف واحد على الأقل للترجيع.",
+    "order_missing": "الفاتورة مش موجودة.",
+    "order_voided": "الفاتورة دي ملغية بالفعل.",
+    "order_empty": "الفاتورة مفيهاش أصناف."
   },
   "simple": {
     "home": "الرئيسية",
@@ -356,5 +361,6 @@
   "simple.printer_ip": "عنوان الطابعة (IP)",
   "simple.printer_port": "البورت",
   "simple.printer_test": "اختبار الاتصال",
-  "simple.printer_test_ok": "تم الاتصال بالطابعة بنجاح."
+  "simple.printer_test_ok": "تم الاتصال بالطابعة بنجاح.",
+  "customer_type_return": "مرتجع"
 }

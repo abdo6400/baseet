@@ -11,6 +11,7 @@ import 'package:baseet/app/di/inventory_locator.dart';
 import 'package:baseet/app/di/pos_locator.dart';
 import 'package:baseet/app/di/reports_locator.dart';
 import 'package:baseet/app/di/notifications_locator.dart';
+import 'package:baseet/app/di/returns_locator.dart';
 
 Future<void> initLocator() async {
   final sl = GetIt.instance;
@@ -25,5 +26,6 @@ Future<void> initLocator() async {
   initReportsLocator(sl);
   initSettingsLocator(sl);
   initNotificationsLocator(sl);
+  initReturnsLocator(sl);
   await initBusinessLocator(sl);
 }
