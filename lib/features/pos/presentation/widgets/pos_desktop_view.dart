@@ -115,7 +115,7 @@ class _PosDesktopViewState extends State<PosDesktopView> {
                 ),
               ),
               const SizedBox(width: AppSpacing.s4),
-              SizedBox(width: 320, child: _CartPanel()),
+              SizedBox(width: 340, child: _CartPanel()),
             ],
           ),
         ),
@@ -169,7 +169,25 @@ class _ProductsPanel extends StatelessWidget {
                     onChanged: (q) => context
                         .read<PosCatalogBloc>()
                         .add(SearchCatalogEvent(q)),
+                    style: theme.textTheme.bodyMedium,
                     decoration: InputDecoration(
+                      // نفس لغة الديسكتوب: خلفية بيضا، حد رفيع، ركن 10.
+                      filled: true,
+                      fillColor: theme.colorScheme.surface,
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                        vertical: 12,
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide:
+                            BorderSide(color: theme.colorScheme.outlineVariant),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide:
+                            BorderSide(color: theme.colorScheme.primary),
+                      ),
                       prefixIcon: const Padding(
                         padding: EdgeInsets.symmetric(
                           horizontal: AppSpacing.s3,
@@ -196,7 +214,10 @@ class _ProductsPanel extends StatelessWidget {
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.s3,
-                        vertical: 18,
+                        vertical: 12,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
                       ),
                     ),
                     child: Icon(
@@ -210,14 +231,14 @@ class _ProductsPanel extends StatelessWidget {
             const SizedBox(height: AppSpacing.s1),
             Text(
               'Enter يضيف · F2 دفع · F4 بحث',
-              style: theme.textTheme.bodySmall?.copyWith(
+              style: theme.textTheme.labelMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: AppSpacing.s2),
             if (state.categories.isNotEmpty)
               SizedBox(
-                height: 40,
+                height: 36,
                 child: ListView(
                   scrollDirection: Axis.horizontal,
                   children: [
@@ -226,10 +247,10 @@ class _ProductsPanel extends StatelessWidget {
                         padding: const EdgeInsetsDirectional.only(
                           end: AppSpacing.s2,
                         ),
-                        child: ChoiceChip(
-                          label: Text(category.name),
+                        child: _CategoryChip(
+                          label: category.name,
                           selected: state.selectedCategoryId == category.id,
-                          onSelected: (_) => context
+                          onTap: () => context
                               .read<PosCatalogBloc>()
                               .add(SelectCategoryEvent(category.id)),
                         ),
@@ -254,6 +275,55 @@ class _ProductsPanel extends StatelessWidget {
   }
 }
 
+/// شيبس فلتر بشكل محايد: المختار رمادي هادي، والأخضر محجوز للأكشن الأساسي.
+class _CategoryChip extends StatelessWidget {
+  const _CategoryChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Material(
+      color:
+          selected ? scheme.onSurface.withValues(alpha: 0.10) : scheme.surface,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s3,
+            vertical: AppSpacing.s2,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: selected
+                  ? scheme.onSurface.withValues(alpha: 0.35)
+                  : scheme.outlineVariant,
+            ),
+          ),
+          child: Text(
+            label,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurface,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// شبكة كروت مضغوطة: الاسم، السعر، والكمية في لمحة.
 /// عدد الأعمدة بيتحدد من عرض الشاشة (حوالي 5-6 على ويندوز).
 class _ProductGrid extends StatelessWidget {
@@ -271,8 +341,8 @@ class _ProductGrid extends StatelessWidget {
       // على 1280 ده بيطلع ٤ أعمدة عرض ١٧٠ بكسل بدل ٥ أعمدة ضيقة،
       // فالاسم العربي بياخد سطر واحد أكتر والضغط بالإصبع أسهل.
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 200,
-        mainAxisExtent: 132,
+        maxCrossAxisExtent: 210,
+        mainAxisExtent: 108,
         crossAxisSpacing: AppSpacing.s2,
         mainAxisSpacing: AppSpacing.s2,
       ),
@@ -335,9 +405,9 @@ class _ProductCardState extends State<_ProductCard> {
       curve: AppMotion.ease,
       child: Material(
         color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        borderRadius: BorderRadius.circular(10),
         child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderRadius: BorderRadius.circular(10),
           hoverColor: theme.colorScheme.primary.withValues(alpha: 0.06),
           onTap: soldOut ? null : _handleTap,
           onTapDown: soldOut ? null : (_) => setState(() => _pressed = true),
@@ -348,7 +418,7 @@ class _ProductCardState extends State<_ProductCard> {
             curve: AppMotion.ease,
             padding: const EdgeInsets.all(AppSpacing.s3),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppRadius.lg),
+              borderRadius: BorderRadius.circular(10),
               color: _justAdded
                   ? theme.colorScheme.primary.withValues(alpha: 0.06)
                   : null,
@@ -364,7 +434,7 @@ class _ProductCardState extends State<_ProductCard> {
               children: [
                 // مساحة الاسم ثابتة على سطرين عشان كل الكروت تبقى بنفس الارتفاع.
                 SizedBox(
-                  height: 38,
+                  height: 34,
                   child: Text(
                     product.name,
                     maxLines: 2,
@@ -379,12 +449,16 @@ class _ProductCardState extends State<_ProductCard> {
                   ),
                 ),
                 const Spacer(),
+                // السعر أهم رقم في الكارت: 20، أسود، أرقام بعرض واحد.
                 Text(
                   product.sellPrice.money,
                   maxLines: 1,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: theme.colorScheme.primary,
+                  style: theme.textTheme.headlineLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    height: 1.15,
+                    color: soldOut
+                        ? theme.colorScheme.onSurfaceVariant
+                        : theme.colorScheme.onSurface,
                     fontFeatures: [ui.FontFeature.tabularFigures()],
                   ),
                 ),
@@ -395,10 +469,13 @@ class _ProductCardState extends State<_ProductCard> {
                       : '${'simple.quantity'.lang}: ${product.stockQuantity}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: soldOut || product.isLowStock
-                        ? theme.colorScheme.tertiary
-                        : theme.colorScheme.onSurfaceVariant,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    // الأحمر للخطر (خلص)، والبرتقالي للتحذير (قرب يخلص).
+                    color: soldOut
+                        ? theme.colorScheme.error
+                        : product.isLowStock
+                            ? theme.colorScheme.tertiary
+                            : theme.colorScheme.onSurfaceVariant,
                     fontWeight: soldOut ? FontWeight.w700 : FontWeight.w400,
                   ),
                 ),
@@ -523,7 +600,7 @@ class _CartPanel extends StatelessWidget {
                     const SizedBox(width: AppSpacing.s1),
                     Text(
                       'simple.cart'.lang,
-                      style: theme.textTheme.titleMedium?.copyWith(
+                      style: theme.textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -551,10 +628,31 @@ class _CartPanel extends StatelessWidget {
               Expanded(
                 child: cart.items.isEmpty
                     ? Center(
-                        child: Text(
-                          'simple.cart_empty'.lang,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              AppIcon(AppIcons.cart,
+                                  size: 24,
+                                  color: theme.colorScheme.onSurfaceVariant),
+                              const SizedBox(height: AppSpacing.s2),
+                              Text(
+                                'simple.cart_empty'.lang,
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.s1),
+                              Text(
+                                'دوس على صنف يتحط في السلة',
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       )
@@ -644,9 +742,11 @@ class _CartPanel extends StatelessWidget {
                           scale: 1.06,
                           child: Text(
                             cart.totalPrice.money,
-                            style: theme.textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: theme.colorScheme.primary,
+                            // الإجمالي أكبر رقم في الشاشة: 28.
+                            style: theme.textTheme.displaySmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              height: 1.2,
+                              color: theme.colorScheme.onSurface,
                               fontFeatures: [ui.FontFeature.tabularFigures()],
                             ),
                           ),
@@ -654,11 +754,20 @@ class _CartPanel extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: AppSpacing.s3),
-                    FilledButton(
-                      onPressed: cart.items.isEmpty
-                          ? null
-                          : () => context.push(AppRoutes.checkout),
-                      child: Text('simple.checkout'.lang),
+                    SizedBox(
+                      height: 48,
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          foregroundColor: theme.colorScheme.onPrimary,
+                          textStyle: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        onPressed: cart.items.isEmpty
+                            ? null
+                            : () => context.push(AppRoutes.checkout),
+                        child: Text('simple.checkout'.lang),
+                      ),
                     ),
                   ],
                 ),
