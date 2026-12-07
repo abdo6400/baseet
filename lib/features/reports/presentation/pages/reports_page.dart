@@ -1,11 +1,18 @@
+import 'dart:ui' as ui;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:baseet/core/common/widgets/app_data_table.dart';
+import 'package:baseet/core/common/widgets/app_stat_tile.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
+import 'package:baseet/core/theme/tokens/app_spacing.dart';
 import 'package:baseet/features/reports/domain/entities/report_period.dart';
 import '../blocs/reports/reports_bloc.dart';
 import '../blocs/reports/reports_event.dart';
 import '../blocs/reports/reports_state.dart';
 
+/// التقارير: فترة في الهيدر، والأرقام الأساسية فوق، وأكثر المنتجات مبيعًا تحت.
+/// على الديسكتوب الأرقام بتقف جنب بعض والتفاصيل في عمودين.
 class ReportsPage extends StatefulWidget {
   const ReportsPage({super.key});
   @override
@@ -20,72 +27,293 @@ class _ReportsPageState extends State<ReportsPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-      appBar: AppBar(title: Text('simple.reports'.lang)),
-      body: BlocBuilder<ReportsBloc, ReportsState>(builder: (context, state) {
-        final summary = state.summary;
-        return ListView(padding: const EdgeInsets.all(20), children: [
-          Wrap(
-              spacing: 8,
-              children: ReportPeriod.values
-                  .map((period) => ChoiceChip(
-                      label: Text('simple.period_${period.name}'.lang),
-                      selected: period == state.period,
-                      onSelected: (_) => context
-                          .read<ReportsBloc>()
-                          .add(LoadReportsSummaryEvent(period: period))))
-                  .toList()),
-          const SizedBox(height: 16),
-          if (state.status == ReportsStatus.loading)
-            const LinearProgressIndicator(),
-          if (state.errorMessage != null) Text(state.errorMessage!.lang),
-          if (summary != null) ...[
-            _Total('simple.total_sales', summary.totalSales),
-            _Total('simple.cash_sales', summary.cashSales),
-            _Total('simple.credit_sales', summary.debtSales),
-            _Total('simple.estimated_profit', summary.netProfit),
-            Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text('simple.profit_hint'.lang)),
-            ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text('simple.invoice_count'.lang),
-                trailing: Text('${summary.totalInvoicesCount}')),
-            const Divider(height: 32),
-            Text('simple.top_products'.lang,
-                style: Theme.of(context).textTheme.titleLarge),
-            if (summary.topProducts.isEmpty)
-              Padding(
-                  padding: const EdgeInsets.only(top: 16),
-                  child: Text('simple.no_invoices'.lang)),
-            ...summary.topProducts.map((product) => ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(product.productName),
-                subtitle:
-                    Text('${product.soldQuantity} ${'simple.sold_units'.lang}'),
-                trailing: Text(
-                    '${product.totalRevenue.toStringAsFixed(2)} ${'pos_currency'.lang}'))),
-          ],
-        ]);
-      }));
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final wide = MediaQuery.sizeOf(context).width >= 1000;
+    return Scaffold(
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        title: Text('simple.reports'.lang),
+        actions: [
+          IconButton(
+            tooltip: 'simple.refresh'.lang,
+            onPressed: () => context
+                .read<ReportsBloc>()
+                .add(const LoadReportsSummaryEvent()),
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      body: BlocBuilder<ReportsBloc, ReportsState>(
+        builder: (context, state) {
+          final summary = state.summary;
+          return Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: wide ? 1200 : 960),
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.s4,
+                  AppSpacing.s3,
+                  AppSpacing.s4,
+                  wide ? AppSpacing.s4 : 96,
+                ),
+                children: [
+                  Row(
+                    children: [
+                      for (final period in ReportPeriod.values) ...[
+                        ChoiceChip(
+                          label: Text('simple.period_${period.name}'.lang),
+                          selected: period == state.period,
+                          onSelected: (_) => context.read<ReportsBloc>().add(
+                                LoadReportsSummaryEvent(period: period),
+                              ),
+                        ),
+                        const SizedBox(width: AppSpacing.s2),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.s3),
+                  if (state.status == ReportsStatus.loading)
+                    const LinearProgressIndicator(),
+                  if (state.errorMessage != null)
+                    Text(
+                      state.errorMessage!.lang,
+                      style: TextStyle(color: theme.colorScheme.error),
+                    ),
+                  if (summary != null) ...[
+                    _Stats(summary: summary, wide: wide),
+                    const SizedBox(height: AppSpacing.s4),
+                    if (wide)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            flex: 3,
+                            child: _TopProducts(
+                              summary: summary,
+                              wide: true,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.s4),
+                          Expanded(
+                            flex: 2,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _InfoRow(
+                                  label: 'simple.invoice_count'.lang,
+                                  value: '${summary.totalInvoicesCount}',
+                                ),
+                                const SizedBox(height: AppSpacing.s2),
+                                Text(
+                                  'simple.profit_hint'.lang,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      )
+                    else ...[
+                      _TopProducts(summary: summary, wide: false),
+                      const SizedBox(height: AppSpacing.s3),
+                      _InfoRow(
+                        label: 'simple.invoice_count'.lang,
+                        value: '${summary.totalInvoicesCount}',
+                      ),
+                      const SizedBox(height: AppSpacing.s2),
+                      Text(
+                        'simple.profit_hint'.lang,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
 }
 
-class _Total extends StatelessWidget {
-  final String label;
-  final double value;
-  const _Total(this.label, this.value);
+class _Stats extends StatelessWidget {
+  final dynamic summary;
+  final bool wide;
+  const _Stats({required this.summary, required this.wide});
+
   @override
-  Widget build(BuildContext context) => Card(
-      child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              spacing: 16,
-              runSpacing: 8,
-              children: [
-                Text(label.lang,
-                    style: Theme.of(context).textTheme.titleMedium),
-                Text('${value.toStringAsFixed(2)} ${'pos_currency'.lang}',
-                    style: Theme.of(context).textTheme.titleLarge)
-              ])));
+  Widget build(BuildContext context) {
+    final currency = 'pos_currency'.lang;
+    final tiles = [
+      AppStatTile(
+        label: 'simple.total_sales'.lang,
+        value: '${summary.totalSales.toStringAsFixed(2)} $currency',
+        icon: Icons.point_of_sale_outlined,
+      ),
+      AppStatTile(
+        label: 'simple.cash_sales'.lang,
+        value: '${summary.cashSales.toStringAsFixed(2)} $currency',
+        icon: Icons.payments_outlined,
+        tone: AppStatTone.normal,
+      ),
+      AppStatTile(
+        label: 'simple.credit_sales'.lang,
+        value: '${summary.debtSales.toStringAsFixed(2)} $currency',
+        icon: Icons.account_balance_wallet_outlined,
+        tone: AppStatTone.debt,
+      ),
+      AppStatTile(
+        label: 'simple.estimated_profit'.lang,
+        value: '${summary.netProfit.toStringAsFixed(2)} $currency',
+        icon: Icons.trending_up,
+      ),
+    ];
+    if (!wide) {
+      return Column(
+        children: [
+          for (final tile in tiles) ...[
+            tile,
+            const SizedBox(height: AppSpacing.s2),
+          ],
+        ],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < tiles.length; i++) ...[
+          if (i > 0) const SizedBox(width: AppSpacing.s3),
+          Expanded(child: tiles[i]),
+        ],
+      ],
+    );
+  }
+}
+
+class _TopProducts extends StatelessWidget {
+  final dynamic summary;
+  final bool wide;
+  const _TopProducts({required this.summary, required this.wide});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final products = summary.topProducts as List<dynamic>;
+    if (products.isEmpty) {
+      return Text('simple.no_invoices'.lang);
+    }
+    if (!wide) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('simple.top_products'.lang, style: theme.textTheme.titleSmall),
+          const SizedBox(height: AppSpacing.s2),
+          for (final product in products)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.s2),
+              child: Row(
+                children: [
+                  Expanded(child: Text(product.productName as String)),
+                  Text(
+                    '${product.soldQuantity} ${'simple.sold_units'.lang}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.s3),
+                  Text(
+                    (product.totalRevenue as double).toStringAsFixed(2),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: [ui.FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      );
+    }
+    return SizedBox(
+      height: 320,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('simple.top_products'.lang, style: theme.textTheme.titleSmall),
+          const SizedBox(height: AppSpacing.s2),
+          Expanded(
+            child: AppDataTable(
+              columns: const [
+                AppTableColumn(label: 'المنتج', flex: 5),
+                AppTableColumn(label: 'الكمية', flex: 2, align: TextAlign.end),
+                AppTableColumn(label: 'الإيراد', flex: 2, align: TextAlign.end),
+              ],
+              rows: [
+                for (final product in products)
+                  [
+                    Text(
+                      product.productName as String,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      product.soldQuantity.toString(),
+                      maxLines: 1,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    Text(
+                      (product.totalRevenue as double).toStringAsFixed(2),
+                      maxLines: 1,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  final String label;
+  final String value;
+  const _InfoRow({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.s4),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
+          Text(
+            value,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+              fontFeatures: [ui.FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

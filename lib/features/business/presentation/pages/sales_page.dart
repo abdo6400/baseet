@@ -1,12 +1,20 @@
+import 'dart:ui' as ui;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:baseet/core/common/widgets/app_data_table.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
+import 'package:baseet/core/theme/tokens/app_radius.dart';
+import 'package:baseet/core/theme/tokens/app_spacing.dart';
 import '../../domain/entities/business_data.dart';
 import '../cubits/business_cubit.dart';
 
+/// المبيعات السابقة: فاتورة فاتورة، وبالضغط عليها يبان نص الفاتورة اللي
+/// بيتطبع أو يتنسخ. على الديسكتوب جدول، وعلى الموبايل كروت.
 class SalesPage extends StatelessWidget {
   const SalesPage({super.key});
+
   String receipt(SaleRecord sale) => [
         '${'simple.invoice'.lang} ${sale.number}',
         sale.date.toLocal().toString(),
@@ -17,61 +25,255 @@ class SalesPage extends StatelessWidget {
         '${'simple.paid'.lang}: ${sale.paid.toStringAsFixed(2)}',
         '${'simple.remaining'.lang}: ${sale.remaining.toStringAsFixed(2)}',
       ].join('\n');
+
+  void _showInvoice(BuildContext context, SaleRecord sale) {
+    showDialog<void>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text('${'simple.invoice'.lang} ${sale.number}'),
+        content: SingleChildScrollView(child: SelectableText(receipt(sale))),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: receipt(sale)));
+              Navigator.pop(dialog);
+            },
+            child: Text('simple.copy_invoice'.lang),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog),
+            child: Text('simple.close'.lang),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-      appBar: AppBar(title: Text('simple.invoices'.lang)),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final wide = MediaQuery.sizeOf(context).width >= 1000;
+    return Scaffold(
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        title: Text('simple.invoices'.lang),
+        actions: [
+          IconButton(
+            tooltip: 'simple.refresh'.lang,
+            onPressed: () => context.read<BusinessCubit>().load(),
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
       body: BlocBuilder<BusinessCubit, BusinessState>(
-          builder: (context, state) =>
-              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text('simple.invoices_hint'.lang)),
-                if (state.loading) const LinearProgressIndicator(),
-                if (state.error != null) Text(state.error!.lang),
-                Expanded(
-                    child: state.data.sales.isEmpty
-                        ? Center(child: Text('simple.no_invoices'.lang))
-                        : ListView.separated(
-                            itemCount: state.data.sales.length,
-                            separatorBuilder: (_, __) =>
-                                const Divider(height: 1),
-                            itemBuilder: (context, index) {
-                              final sale = state.data.sales[index];
-                              return ListTile(
-                                  leading:
-                                      const Icon(Icons.receipt_long_outlined),
-                                  title: Text(sale.customer ??
-                                      'simple.cash_customer'.lang),
-                                  subtitle: Text(
-                                      '${sale.date.toLocal().toString().substring(0, 16)} · ${sale.lines.length} ${'simple.items'.lang}'),
-                                  trailing: Text(
-                                      '${sale.total.toStringAsFixed(2)} ${'pos_currency'.lang}'),
-                                  onTap: () => showDialog<void>(
-                                      context: context,
-                                      builder: (dialog) => AlertDialog(
-                                              title:
-                                                  Text('simple.invoice'.lang),
-                                              content: SingleChildScrollView(
-                                                  child: SelectableText(
-                                                      receipt(sale))),
-                                              actions: [
-                                                TextButton(
-                                                    onPressed: () {
-                                                      Clipboard.setData(
-                                                          ClipboardData(
-                                                              text: receipt(
-                                                                  sale)));
-                                                      Navigator.pop(dialog);
-                                                    },
-                                                    child: Text(
-                                                        'simple.copy_invoice'
-                                                            .lang)),
-                                                TextButton(
-                                                    onPressed: () =>
-                                                        Navigator.pop(dialog),
-                                                    child: Text(
-                                                        'simple.close'.lang))
-                                              ])));
-                            })),
-              ])));
+        builder: (context, state) {
+          final sales = state.data.sales;
+          return Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: wide ? 1200 : 960),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.s4,
+                  AppSpacing.s3,
+                  AppSpacing.s4,
+                  wide ? AppSpacing.s4 : 96,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'simple.invoices_hint'.lang,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          '${sales.length} ${'simple.invoice'.lang}',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.s3),
+                    if (state.loading) const LinearProgressIndicator(),
+                    if (state.error != null)
+                      Text(
+                        state.error!.lang,
+                        style: TextStyle(color: theme.colorScheme.error),
+                      ),
+                    Expanded(
+                      child: sales.isEmpty
+                          ? Center(
+                              child: Text(
+                                'simple.no_invoices'.lang,
+                                style: theme.textTheme.titleSmall,
+                              ),
+                            )
+                          : wide
+                              ? _SalesTable(
+                                  sales: sales,
+                                  onTap: (sale) => _showInvoice(context, sale),
+                                )
+                              : _SalesCards(
+                                  sales: sales,
+                                  onTap: (sale) => _showInvoice(context, sale),
+                                ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _SalesTable extends StatelessWidget {
+  final List<SaleRecord> sales;
+  final ValueChanged<SaleRecord> onTap;
+  const _SalesTable({required this.sales, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final money = theme.textTheme.bodyMedium?.copyWith(
+      fontWeight: FontWeight.w600,
+      fontFeatures: [ui.FontFeature.tabularFigures()],
+    );
+    return AppDataTable(
+      onRowTap: (index) => onTap(sales[index]),
+      columns: const [
+        AppTableColumn(label: 'رقم الفاتورة', flex: 3),
+        AppTableColumn(label: 'العميل', flex: 4),
+        AppTableColumn(label: 'التاريخ', flex: 3),
+        AppTableColumn(label: 'الأصناف', flex: 2, align: TextAlign.end),
+        AppTableColumn(label: 'الإجمالي', flex: 2, align: TextAlign.end),
+        AppTableColumn(label: 'المدفوع', flex: 2, align: TextAlign.end),
+        AppTableColumn(label: 'المتبقي', flex: 2, align: TextAlign.end),
+      ],
+      rows: [
+        for (final sale in sales)
+          [
+            Text(
+              '#${sale.number}',
+              maxLines: 1,
+              style: money,
+            ),
+            Text(
+              sale.customer ?? 'simple.cash_customer'.lang,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            Text(
+              sale.date.toLocal().toString().substring(0, 16),
+              maxLines: 1,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            Text('${sale.lines.length}', maxLines: 1, style: money),
+            Text(sale.total.toStringAsFixed(2), maxLines: 1, style: money),
+            Text(sale.paid.toStringAsFixed(2), maxLines: 1, style: money),
+            Text(
+              sale.remaining.toStringAsFixed(2),
+              maxLines: 1,
+              style: money?.copyWith(
+                color: sale.remaining > 0
+                    ? theme.colorScheme.secondary
+                    : theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+      ],
+    );
+  }
+}
+
+class _SalesCards extends StatelessWidget {
+  final List<SaleRecord> sales;
+  final ValueChanged<SaleRecord> onTap;
+  const _SalesCards({required this.sales, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ListView.separated(
+      itemCount: sales.length,
+      separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.s2),
+      itemBuilder: (context, index) {
+        final sale = sales[index];
+        return Material(
+          color: theme.colorScheme.surface,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            onTap: () => onTap(sale),
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.s4,
+                vertical: AppSpacing.s3,
+              ),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                border: Border.all(color: theme.colorScheme.outlineVariant),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          sale.customer ?? 'simple.cash_customer'.lang,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '#${sale.number} · ${sale.lines.length} ${'simple.items'.lang}',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.s3),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        '${sale.total.toStringAsFixed(2)} ${'pos_currency'.lang}',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: [ui.FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      if (sale.remaining > 0)
+                        Text(
+                          '${'simple.remaining'.lang} ${sale.remaining.toStringAsFixed(2)}',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.secondary,
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
 }

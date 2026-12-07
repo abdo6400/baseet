@@ -162,8 +162,21 @@ class AppDatabase {
           conflictAlgorithm: ConflictAlgorithm.replace);
     }
 
+    // الكميات المبيعة في الفواتير التجريبية بتتخصم من المخزون اللي فاضل.
+    final soldQuantities = <String, int>{};
+    for (final order in BaseetMockData.initialOrders) {
+      for (final line in (order['lines'] as List)) {
+        final product =
+            BaseetMockData.initialProducts[line['productIndex'] as int];
+        soldQuantities[product.id] =
+            (soldQuantities[product.id] ?? 0) + (line['quantity'] as int);
+      }
+    }
+
     // Seed Products
     for (final prod in BaseetMockData.initialProducts) {
+      final remainingStock =
+          prod.stockQuantity - (soldQuantities[prod.id] ?? 0);
       batch.insert(
           'products',
           {
@@ -174,7 +187,7 @@ class AppDatabase {
             'categoryName': prod.categoryName,
             'buyPrice': prod.buyPrice,
             'sellPrice': prod.sellPrice,
-            'stockQuantity': prod.stockQuantity,
+            'stockQuantity': remainingStock < 0 ? 0 : remainingStock,
             'minStockLimit': prod.minStockLimit,
             'imageUrl': prod.imageUrl,
           },
@@ -213,6 +226,55 @@ class AppDatabase {
             'remainingBalance': tx.remainingBalance,
           },
           conflictAlgorithm: ConflictAlgorithm.replace);
+    }
+
+    // Seed Orders + Order Items (فواتير مكتملة تغذي شاشة المبيعات والتقارير)
+    for (final order in BaseetMockData.initialOrders) {
+      final customerIndex = order['customerIndex'] as int?;
+      final customer = customerIndex == null
+          ? null
+          : BaseetMockData.initialCustomers[customerIndex];
+      var total = 0.0;
+      final items = <Map<String, Object?>>[];
+      for (final line in (order['lines'] as List)) {
+        final product =
+            BaseetMockData.initialProducts[line['productIndex'] as int];
+        final quantity = line['quantity'] as int;
+        final lineTotal = product.sellPrice * quantity;
+        total += lineTotal;
+        items.add({
+          'id': '${order['id']}_${items.length + 1}',
+          'orderId': order['id'],
+          'productId': product.id,
+          'productName': product.name,
+          'categoryName': product.categoryName,
+          'buyPrice': product.buyPrice,
+          'sellPrice': product.sellPrice,
+          'quantity': quantity,
+          'customPrice': product.sellPrice,
+        });
+      }
+      final paid = total * (order['paidRatio'] as double);
+      batch.insert(
+          'orders',
+          {
+            'id': order['id'],
+            'invoiceNumber': order['number'],
+            'totalAmount': total,
+            'paidAmount': paid,
+            'remainingAmount': total - paid,
+            'paymentMethod': customer == null ? 'cash' : 'credit',
+            'customerId': customer?.id,
+            'customerName': customer?.name,
+            'createdAt': DateTime.now()
+                .subtract(Duration(days: order['daysAgo'] as int))
+                .toIso8601String(),
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace);
+      for (final item in items) {
+        batch.insert('order_items', item,
+            conflictAlgorithm: ConflictAlgorithm.replace);
+      }
     }
 
     await batch.commit(noResult: true);

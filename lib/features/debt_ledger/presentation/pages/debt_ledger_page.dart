@@ -1,19 +1,26 @@
+import 'dart:ui' as ui;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:baseet/app/router/app_routes.dart';
+import 'package:baseet/core/common/widgets/app_data_table.dart';
+import 'package:baseet/core/common/widgets/app_stat_tile.dart';
 import 'package:baseet/core/common/widgets/feedback/empty_state_widget.dart';
 import 'package:baseet/core/common/widgets/form/app_search_field.dart';
-import 'package:baseet/core/common/widgets/icon/app_icon.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
+import 'package:baseet/core/theme/tokens/app_spacing.dart';
 import 'package:baseet/core/utils/app_icons.dart';
 import 'package:baseet/core/utils/strings_manager.dart';
+import 'package:baseet/features/debt_ledger/domain/entities/customer_entity.dart';
 import 'package:baseet/features/debt_ledger/presentation/blocs/customers_list/customers_list_bloc.dart';
 import 'package:baseet/features/debt_ledger/presentation/blocs/customers_list/customers_list_event.dart';
 import 'package:baseet/features/debt_ledger/presentation/blocs/customers_list/customers_list_state.dart';
 import 'package:baseet/features/debt_ledger/presentation/widgets/customer_ledger_card.dart';
 import 'package:baseet/features/debt_ledger/presentation/widgets/debt_summary_carousel.dart';
 
+/// العملاء والديون: بحث، ملخص، وبعدها قائمة العملاء.
+/// على الديسكتوب جدول بأعمدة، وعلى الموبايل كروت فيها أزرار الكشف والتحصيل.
 class DebtLedgerPage extends StatefulWidget {
   const DebtLedgerPage({super.key});
 
@@ -38,45 +45,21 @@ class _DebtLedgerPageState extends State<DebtLedgerPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final wide = MediaQuery.sizeOf(context).width >= 1000;
 
     return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: theme.colorScheme.surface,
-        elevation: 0,
-        scrolledUnderElevation: 0.5,
-        title: Text(
-          StringsManager.debtsTitle.lang,
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w800,
-            color: theme.colorScheme.primary,
-          ),
-        ),
-        centerTitle: true,
+        automaticallyImplyLeading: false,
+        title: Text(StringsManager.debtsTitle.lang),
         actions: [
           IconButton(
-            icon: AppIcon(AppIcons.user, color: theme.colorScheme.primary),
-            onPressed: () => context.push(AppRoutes.addCustomer),
+            tooltip: 'simple.refresh'.lang,
+            onPressed: () => context
+                .read<CustomersListBloc>()
+                .add(const LoadCustomersListEvent()),
+            icon: const Icon(Icons.refresh),
           ),
         ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1.0),
-          child:
-              Container(color: theme.colorScheme.outlineVariant, height: 1.0),
-        ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'fab_debt_ledger_add_customer',
-        backgroundColor: theme.colorScheme.primary,
-        foregroundColor: Colors.white,
-        onPressed: () => context.push(AppRoutes.addCustomer),
-        icon: AppIcon(AppIcons.add, color: Colors.white),
-        label: Text(
-          StringsManager.debtsAddCustomer.lang,
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
       ),
       body: BlocBuilder<CustomersListBloc, CustomersListState>(
         builder: (context, state) {
@@ -84,105 +67,195 @@ class _DebtLedgerPageState extends State<DebtLedgerPage> {
               state.customers.isEmpty) {
             return const Center(child: CircularProgressIndicator());
           }
-
-          return RefreshIndicator(
-            onRefresh: () async {
-              context
-                  .read<CustomersListBloc>()
-                  .add(const LoadCustomersListEvent());
-            },
-            child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+          return Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: wide ? 1200 : 960),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.s4,
+                  AppSpacing.s3,
+                  AppSpacing.s4,
+                  wide ? AppSpacing.s4 : 96,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
                       children: [
-                        // Page Header
-                        Text(
-                          StringsManager.debtsTitle.lang,
-                          style: const TextStyle(
-                              fontSize: 20, fontWeight: FontWeight.w800),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          StringsManager.debtsSubtitle.lang,
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: theme.colorScheme.onSurfaceVariant,
+                        Expanded(
+                          child: AppSearchField(
+                            controller: _searchController,
+                            hint: StringsManager.debtsSearchCustomer.lang,
+                            onChanged: (q) => context
+                                .read<CustomersListBloc>()
+                                .add(SearchCustomersEvent(q)),
                           ),
                         ),
-                        const SizedBox(height: 14),
-
-                        // Search Bar
-                        AppSearchField(
-                          controller: _searchController,
-                          hint: StringsManager.debtsSearchCustomer.lang,
-                          onChanged: (q) {
-                            context
-                                .read<CustomersListBloc>()
-                                .add(SearchCustomersEvent(q));
-                          },
+                        const SizedBox(width: AppSpacing.s2),
+                        FilledButton.icon(
+                          onPressed: () => context.push(AppRoutes.addCustomer),
+                          icon: const Icon(Icons.person_add_alt, size: 18),
+                          label: Text(StringsManager.debtsAddCustomer.lang),
                         ),
                       ],
                     ),
-                  ),
-                ),
-
-                // Summary Carousel
-                SliverToBoxAdapter(
-                  child: DebtSummaryCarousel(
-                    totalDebt: state.totalDebt,
-                    overdueDebt: state.overdueDebt,
-                    todayCollections: state.todayCollections,
-                  ),
-                ),
-
-                // Customer Cards List
-                if (state.customers.isEmpty)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 30),
-                      child: EmptyStateWidget(
-                        title: StringsManager.commonEmpty.lang,
-                        subtitle: StringsManager.debtsNoCustomersFound.lang,
-                        icon: AppIcons.users,
-                      ),
-                    ),
-                  )
-                else
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 80),
-                    sliver: SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) {
-                          final customer = state.customers[index];
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: CustomerLedgerCard(
-                              customer: customer,
-                              onTap: () {
-                                context.push(AppRoutes.customerStatementPath(
-                                    customer.id));
-                              },
-                              onVoucherTap: () {
-                                context.push(AppRoutes.paymentVoucherPath(
-                                    customerId: customer.id));
-                              },
+                    const SizedBox(height: AppSpacing.s3),
+                    if (wide)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: AppStatTile(
+                              label: 'إجمالي الديون',
+                              value:
+                                  '${state.totalDebt.toStringAsFixed(2)} ${'pos_currency'.lang}',
+                              icon: Icons.account_balance_wallet_outlined,
+                              tone: AppStatTone.debt,
                             ),
-                          );
-                        },
-                        childCount: state.customers.length,
+                          ),
+                          const SizedBox(width: AppSpacing.s3),
+                          Expanded(
+                            child: AppStatTile(
+                              label: 'متأخر',
+                              value:
+                                  '${state.overdueDebt.toStringAsFixed(2)} ${'pos_currency'.lang}',
+                              icon: Icons.warning_amber_rounded,
+                              tone: AppStatTone.warning,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.s3),
+                          Expanded(
+                            child: AppStatTile(
+                              label: 'تحصيل اليوم',
+                              value:
+                                  '${state.todayCollections.toStringAsFixed(2)} ${'pos_currency'.lang}',
+                              icon: Icons.payments_outlined,
+                            ),
+                          ),
+                        ],
+                      )
+                    else
+                      DebtSummaryCarousel(
+                        totalDebt: state.totalDebt,
+                        overdueDebt: state.overdueDebt,
+                        todayCollections: state.todayCollections,
                       ),
+                    const SizedBox(height: AppSpacing.s3),
+                    Expanded(
+                      child: state.customers.isEmpty
+                          ? EmptyStateWidget(
+                              title: StringsManager.commonEmpty.lang,
+                              subtitle:
+                                  StringsManager.debtsNoCustomersFound.lang,
+                              icon: AppIcons.users,
+                            )
+                          : wide
+                              ? _CustomersTable(customers: state.customers)
+                              : ListView.separated(
+                                  itemCount: state.customers.length,
+                                  separatorBuilder: (_, __) =>
+                                      const SizedBox(height: AppSpacing.s2),
+                                  itemBuilder: (context, index) {
+                                    final customer = state.customers[index];
+                                    return CustomerLedgerCard(
+                                      customer: customer,
+                                      onTap: () => context.push(
+                                          AppRoutes.customerStatementPath(
+                                              customer.id)),
+                                      onVoucherTap: () => context.push(
+                                          AppRoutes.paymentVoucherPath(
+                                              customerId: customer.id)),
+                                    );
+                                  },
+                                ),
                     ),
-                  ),
-              ],
+                  ],
+                ),
+              ),
             ),
           );
         },
       ),
+    );
+  }
+}
+
+class _CustomersTable extends StatelessWidget {
+  final List<CustomerEntity> customers;
+  const _CustomersTable({required this.customers});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final money = theme.textTheme.bodyMedium?.copyWith(
+      fontWeight: FontWeight.w600,
+      fontFeatures: [ui.FontFeature.tabularFigures()],
+    );
+    return AppDataTable(
+      onRowTap: (index) =>
+          context.push(AppRoutes.customerStatementPath(customers[index].id)),
+      columns: const [
+        AppTableColumn(label: 'العميل', flex: 5),
+        AppTableColumn(label: 'الموبايل', flex: 3),
+        AppTableColumn(label: 'عليه', flex: 2, align: TextAlign.end),
+        AppTableColumn(label: 'آخر دفعة', flex: 3),
+        AppTableColumn(label: 'الحالة', flex: 2),
+      ],
+      rows: [
+        for (final customer in customers)
+          [
+            Text(
+              customer.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            Text(
+              customer.phone.isEmpty ? '—' : customer.phone,
+              maxLines: 1,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            Text(
+              customer.totalDebt.toStringAsFixed(2),
+              maxLines: 1,
+              style: money?.copyWith(
+                color: customer.totalDebt > 0
+                    ? theme.colorScheme.secondary
+                    : theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            Text(
+              customer.lastPaymentDate == null
+                  ? '—'
+                  : customer.lastPaymentDate!.toLocal().toString().substring(
+                        0,
+                        10,
+                      ),
+              maxLines: 1,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            Text(
+              customer.isOverdue
+                  ? 'متأخر'
+                  : customer.totalDebt > 0
+                      ? 'عليه دين'
+                      : 'مسدد',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: customer.isOverdue
+                    ? theme.colorScheme.tertiary
+                    : theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+      ],
     );
   }
 }

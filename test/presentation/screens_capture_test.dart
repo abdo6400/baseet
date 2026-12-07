@@ -5,6 +5,8 @@ import 'package:baseet/app/app.dart';
 import 'package:baseet/app/di/global_locator.dart';
 import 'package:baseet/app/di/locator.dart';
 import 'package:baseet/app/router/route_config.dart';
+import 'package:baseet/features/debt_ledger/presentation/blocs/customers_list/customers_list_bloc.dart';
+import 'package:baseet/features/pos/presentation/blocs/catalog/pos_catalog_bloc.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -79,14 +81,34 @@ void main() {
       final capture = Platform.environment['BASEET_CAPTURE_DIR'];
       final tag = width.toInt();
       for (final (name, path) in screens) {
-        sl<AppRouter>().router.go(path);
+        // التنقل وقراءة الداتا من قاعدة البيانات شغل حقيقي، فبنسيبه يخلص
+        // بره زمن الاختبار الوهمي وبعدها بنرسم.
+        await tester.runAsync(() async {
+          sl<AppRouter>().router.go(path);
+          await Future<void>.delayed(const Duration(milliseconds: 900));
+        });
         await settle(tester);
-        // قراءة الداتا من قاعدة البيانات شغل حقيقي مش وهمي، فبنسيبه يخلص.
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 400)),
-        );
-        await settle(tester);
+        // بعض الشاشات بتحمّل من قاعدة البيانات بعد أول رسم، فبنكرر
+        // (وقت حقيقي + رسم) لحد ما الداتا تستقر.
+        for (var i = 0; i < 4; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 500)),
+          );
+          await settle(tester);
+        }
         expect(tester.takeException(), isNull, reason: 'screen $name');
+        if (name == 'debts') {
+          final bloc = sl<CustomersListBloc>();
+          // ignore: avoid_print
+          print('DEBTS status=${bloc.state.status} '
+              'count=${bloc.state.customers.length} '
+              'err=${bloc.state.errorMessage}');
+        }
+        if (name == 'pos') {
+          final bloc = sl<PosCatalogBloc>();
+          // ignore: avoid_print
+          print('POS state=${bloc.state.runtimeType}');
+        }
         if (capture == null) continue;
         await tester.runAsync(() async {
           final image = await (boundary.currentContext!.findRenderObject()!

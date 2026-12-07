@@ -170,4 +170,42 @@ class BaseetMockData {
       remainingBalance: 850.0,
     ),
   ];
+
+  /// فواتير تجريبية بتغطي الحالات اللي التطبيق بيعرضها: بيع نقدي، بيع آجل
+  /// على عميل، وفاتورة بأكثر من صنف. الكميات دي بتتخصم من المخزون وقت التهيئة
+  /// عشان أرقام المخزون والتقارير تفضل متطابقة.
+  static List<Map<String, dynamic>> initialOrders = [
+    {
+      'id': 'order_1',
+      'number': 'INV-1001',
+      'daysAgo': 0,
+      'customerIndex': null,
+      'paidRatio': 1.0,
+      'lines': [
+        {'productIndex': 0, 'quantity': 2},
+        {'productIndex': 2, 'quantity': 1},
+      ],
+    },
+    {
+      'id': 'order_2',
+      'number': 'INV-1002',
+      'daysAgo': 1,
+      'customerIndex': null,
+      'paidRatio': 1.0,
+      'lines': [
+        {'productIndex': 4, 'quantity': 1},
+      ],
+    },
+    {
+      'id': 'order_3',
+      'number': 'INV-1003',
+      'daysAgo': 3,
+      'customerIndex': 0,
+      'paidRatio': 0.0,
+      'lines': [
+        {'productIndex': 1, 'quantity': 3},
+        {'productIndex': 5, 'quantity': 2},
+      ],
+    },
+  ];
 }
