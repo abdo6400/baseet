@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:baseet/core/common/widgets/app_states.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:baseet/core/common/widgets/app_data_table.dart';
 import 'package:baseet/core/common/widgets/app_stat_tile.dart';
@@ -75,12 +76,17 @@ class _ReportsPageState extends State<ReportsPage> {
                     ],
                   ),
                   const SizedBox(height: AppSpacing.s3),
-                  if (state.status == ReportsStatus.loading)
-                    const LinearProgressIndicator(),
+                  if (state.status == ReportsStatus.loading && summary == null)
+                    const SizedBox(height: 320, child: AppLoadingState()),
                   if (state.errorMessage != null)
-                    Text(
-                      state.errorMessage!.lang,
-                      style: TextStyle(color: theme.colorScheme.error),
+                    SizedBox(
+                      height: 240,
+                      child: AppErrorState(
+                        message: state.errorMessage!.lang,
+                        onRetry: () => context
+                            .read<ReportsBloc>()
+                            .add(const LoadReportsSummaryEvent()),
+                      ),
                     ),
                   if (summary != null) ...[
                     _Stats(summary: summary, wide: wide),

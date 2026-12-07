@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:baseet/core/common/widgets/app_states.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:baseet/core/common/widgets/app_data_table.dart';
@@ -102,19 +103,22 @@ class SalesPage extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: AppSpacing.s3),
-                    if (state.loading) const LinearProgressIndicator(),
+                    if (state.loading && sales.isEmpty)
+                      const SizedBox(height: 320, child: AppLoadingState()),
                     if (state.error != null)
-                      Text(
-                        state.error!.lang,
-                        style: TextStyle(color: theme.colorScheme.error),
+                      SizedBox(
+                        height: 240,
+                        child: AppErrorState(
+                          message: state.error!.lang,
+                          onRetry: () => context.read<BusinessCubit>().load(),
+                        ),
                       ),
                     Expanded(
                       child: sales.isEmpty
-                          ? Center(
-                              child: Text(
-                                'simple.no_invoices'.lang,
-                                style: theme.textTheme.titleSmall,
-                              ),
+                          ? AppEmptyState(
+                              icon: AppIcons.receipt,
+                              title: 'simple.no_invoices'.lang,
+                              subtitle: 'simple.invoices_hint'.lang,
                             )
                           : wide
                               ? _SalesTable(

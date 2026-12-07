@@ -165,7 +165,20 @@ class _ProductsPanel extends StatelessWidget {
                         .read<PosCatalogBloc>()
                         .add(SearchCatalogEvent(q)),
                     decoration: InputDecoration(
-                      prefixIcon: AppIcon(AppIcons.search),
+                      prefixIcon: const Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: AppSpacing.s3,
+                        ),
+                        child: SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: AppIcon(AppIcons.search, size: 18),
+                        ),
+                      ),
+                      prefixIconConstraints: const BoxConstraints(
+                        minWidth: 44,
+                        minHeight: 44,
+                      ),
                       hintText: 'simple.product_search'.lang,
                     ),
                   ),
@@ -277,15 +290,20 @@ class _ProductGrid extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    product.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: soldOut
-                          ? theme.colorScheme.onSurfaceVariant
-                          : theme.colorScheme.onSurface,
+                  // مساحة الاسم ثابتة على سطرين عشان كل الكروت تبقى بنفس الارتفاع.
+                  SizedBox(
+                    height: 38,
+                    child: Text(
+                      product.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        height: 1.3,
+                        color: soldOut
+                            ? theme.colorScheme.onSurfaceVariant
+                            : theme.colorScheme.onSurface,
+                      ),
                     ),
                   ),
                   const Spacer(),

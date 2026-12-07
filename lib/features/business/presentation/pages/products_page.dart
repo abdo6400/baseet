@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:baseet/core/common/widgets/app_states.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:baseet/core/common/widgets/icon/app_icon.dart';
@@ -27,7 +28,6 @@ class _ProductsPageState extends State<ProductsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final wide = MediaQuery.sizeOf(context).width >= 1000;
     return Scaffold(
       appBar: AppBar(
@@ -70,13 +70,14 @@ class _ProductsPageState extends State<ProductsPage> {
                       onQuery: (value) => setState(() => query = value),
                       onLowOnly: (value) => setState(() => lowOnly = value),
                     ),
-                    if (state.loading) const LinearProgressIndicator(),
+                    if (state.loading && products.isEmpty)
+                      const SizedBox(height: 320, child: AppLoadingState()),
                     if (state.error != null)
-                      Padding(
-                        padding: const EdgeInsets.all(AppSpacing.s4),
-                        child: Text(
-                          state.error!.lang,
-                          style: TextStyle(color: theme.colorScheme.error),
+                      SizedBox(
+                        height: 240,
+                        child: AppErrorState(
+                          message: state.error!.lang,
+                          onRetry: () => context.read<BusinessCubit>().load(),
                         ),
                       ),
                     const SizedBox(height: AppSpacing.s3),

@@ -97,7 +97,9 @@ class HomePage extends StatelessWidget {
                         ),
                       ],
                     ),
-                    if (data.lowStock > 0) ...[
+                    if (data.products
+                        .where((p) => p.isLowStock)
+                        .isNotEmpty) ...[
                       const SizedBox(height: AppSpacing.s3),
                       _LowStockBanner(
                         count: data.lowStock,
@@ -748,16 +750,37 @@ class _DesktopHome extends StatelessWidget {
                                 ),
                                 const SizedBox(width: AppSpacing.s1),
                                 Expanded(
-                                  child: Text(
-                                    product.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                Text(
-                                  '${product.stockQuantity}',
-                                  style: money?.copyWith(
-                                    color: theme.colorScheme.tertiary,
+                                  child: Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          product.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      const SizedBox(width: AppSpacing.s2),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: theme.colorScheme.tertiary
+                                              .withValues(alpha: 0.12),
+                                          borderRadius:
+                                              BorderRadius.circular(999),
+                                        ),
+                                        child: Text(
+                                          'المتبقي ${product.stockQuantity}',
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                            color: theme.colorScheme.tertiary,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ],

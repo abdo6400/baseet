@@ -1,12 +1,12 @@
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:baseet/core/common/widgets/app_states.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:baseet/app/router/app_routes.dart';
 import 'package:baseet/core/common/widgets/app_data_table.dart';
 import 'package:baseet/core/common/widgets/app_stat_tile.dart';
-import 'package:baseet/core/common/widgets/feedback/empty_state_widget.dart';
 import 'package:baseet/core/common/widgets/form/app_search_field.dart';
 import 'package:baseet/core/common/widgets/icon/app_icon.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
@@ -66,7 +66,10 @@ class _DebtLedgerPageState extends State<DebtLedgerPage> {
         builder: (context, state) {
           if (state.status == CustomersListStatus.loading &&
               state.customers.isEmpty) {
-            return const Center(child: CircularProgressIndicator());
+            return const Padding(
+              padding: EdgeInsets.all(AppSpacing.s4),
+              child: AppLoadingState(),
+            );
           }
           return Center(
             child: ConstrainedBox(
@@ -143,11 +146,22 @@ class _DebtLedgerPageState extends State<DebtLedgerPage> {
                     const SizedBox(height: AppSpacing.s3),
                     Expanded(
                       child: state.customers.isEmpty
-                          ? EmptyStateWidget(
+                          ? AppEmptyState(
+                              icon: AppIcons.users,
                               title: StringsManager.commonEmpty.lang,
                               subtitle:
                                   StringsManager.debtsNoCustomersFound.lang,
-                              icon: AppIcons.users,
+                              action: FilledButton.icon(
+                                onPressed: () =>
+                                    context.push(AppRoutes.addCustomer),
+                                icon: const Icon(
+                                  Icons.person_add_alt,
+                                  size: 18,
+                                ),
+                                label: Text(
+                                  StringsManager.debtsAddCustomer.lang,
+                                ),
+                              ),
                             )
                           : wide
                               ? _CustomersTable(customers: state.customers)
