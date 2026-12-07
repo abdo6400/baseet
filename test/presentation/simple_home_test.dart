@@ -81,7 +81,12 @@ void main() {
                       child: MaterialApp.router(
                         debugShowCheckedModeBanner: false,
                         locale: context.locale,
-                        localizationsDelegates: context.localizationDelegates,
+                        // نصوص Material لازم تيجي من material_ui نفسه، مش من flutter_localizations،
+              // وإلا الشاشات بترمي "No MaterialLocalizations found".
+              localizationsDelegates: [
+                ...GlobalMaterialLocalizations.delegates,
+                EasyLocalization.of(context)!.delegates.first,
+              ],
                         supportedLocales: context.supportedLocales,
                         theme: AppTheme.buildLight(locale: const Locale('ar')),
                         routerConfig: appRouter.router,

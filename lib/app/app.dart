@@ -38,7 +38,12 @@ class BaseetApp extends StatelessWidget {
           return ToastificationWrapper(
             child: MaterialApp.router(
               debugShowCheckedModeBanner: false,
-              localizationsDelegates: context.localizationDelegates,
+              // نصوص Material لازم تيجي من material_ui نفسه، مش من flutter_localizations،
+              // وإلا الشاشات بترمي "No MaterialLocalizations found".
+              localizationsDelegates: [
+                ...GlobalMaterialLocalizations.delegates,
+                EasyLocalization.of(context)!.delegates.first,
+              ],
               supportedLocales: context.supportedLocales,
               locale: context.locale,
               themeMode: themeState.mode,
