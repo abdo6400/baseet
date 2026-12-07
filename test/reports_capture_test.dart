@@ -7,6 +7,7 @@ import 'package:baseet/app/router/app_routes.dart';
 import 'package:baseet/core/database/app_database.dart';
 import 'package:baseet/core/enums/enums.dart';
 import 'package:baseet/core/services/operation_context.dart';
+import 'package:baseet/core/utils/money.dart';
 import 'package:baseet/features/inventory/domain/usecases/get_inventory_usecase.dart';
 import 'package:baseet/features/pos/domain/entities/cart_item_entity.dart';
 import 'package:baseet/features/pos/domain/usecases/process_checkout_usecase.dart';
@@ -117,8 +118,9 @@ void main() {
     await capture(tester, boundary, 'reports-after-return-1280');
 
     // اللي على الشاشة هو نفس أرقام التقرير من البيانات.
-    expect(find.textContaining(returnsTotal.toStringAsFixed(2)), findsWidgets);
-    expect(find.textContaining(profit.toStringAsFixed(2)), findsWidgets);
+    // الشاشة بتعرض الفلوس بالصيغة العربية-هندية، فالمقارنة بنفس الصيغة.
+    expect(find.textContaining(returnsTotal.money), findsWidgets);
+    expect(find.textContaining(profit.money), findsWidgets);
 
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pump(const Duration(seconds: 2));
