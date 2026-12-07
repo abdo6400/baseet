@@ -35,6 +35,11 @@ class PurchasesPage extends StatelessWidget {
             icon: const Icon(Icons.add, size: 18),
             label: Text('purchases.new_purchase'.lang),
           ),
+          TextButton.icon(
+            onPressed: () => _addSupplier(context),
+            icon: const Icon(Icons.person_add_alt, size: 18),
+            label: Text('purchases.new_supplier'.lang),
+          ),
           IconButton(
             tooltip: 'simple.refresh'.lang,
             onPressed: () => context.read<PurchasesCubit>().load(),
@@ -65,8 +70,6 @@ class PurchasesPage extends StatelessWidget {
                   const SizedBox(height: AppSpacing.s4),
                   _SectionHeader(
                     title: 'purchases.suppliers'.lang,
-                    actionLabel: 'purchases.new_supplier'.lang,
-                    onAction: () => _addSupplier(context),
                   ),
                   const SizedBox(height: AppSpacing.s2),
                   if (state.suppliers.isEmpty)
@@ -384,9 +387,7 @@ class _SummaryTile extends StatelessWidget {
 
 class _SectionHeader extends StatelessWidget {
   final String title;
-  final String? actionLabel;
-  final VoidCallback? onAction;
-  const _SectionHeader({required this.title, this.actionLabel, this.onAction});
+  const _SectionHeader({required this.title});
 
   @override
   Widget build(BuildContext context) {
@@ -396,13 +397,6 @@ class _SectionHeader extends StatelessWidget {
         Text(title,
             style: theme.textTheme.titleMedium
                 ?.copyWith(fontWeight: FontWeight.w700)),
-        const Spacer(),
-        if (actionLabel != null)
-          TextButton.icon(
-            onPressed: onAction,
-            icon: const Icon(Icons.add, size: 18),
-            label: Text(actionLabel!),
-          ),
       ],
     );
   }

@@ -766,6 +766,7 @@ class _DesktopHome extends StatelessWidget {
                               vertical: AppSpacing.s1,
                             ),
                             child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Icon(
                                   Icons.warning_amber_rounded,
@@ -774,16 +775,18 @@ class _DesktopHome extends StatelessWidget {
                                 ),
                                 const SizedBox(width: AppSpacing.s1),
                                 Expanded(
-                                  child: Row(
+                                  // الاسم فوق والعدد تحته، عشان ما يتزاحموش
+                                  // في عمود ضيق.
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      Flexible(
-                                        child: Text(
-                                          product.name,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
+                                      Text(
+                                        product.name,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
                                       ),
-                                      const SizedBox(width: AppSpacing.s2),
+                                      const SizedBox(height: 2),
                                       Container(
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 8,
