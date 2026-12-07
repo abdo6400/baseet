@@ -130,7 +130,14 @@ class ReceiptRasterService {
           textDirection: TextDirection.rtl,
           textAlign: c.align,
         )..layout(maxWidth: c.width);
-        painters.add(_Painted(painter, c.x));
+        // بنحسب مكان الرسم من عرض النص نفسه، مش من محاذاة الـ TextPainter،
+        // عشان كل سطر يفضل مربوط بحافة الورقة اليمين مهما كان طول النص.
+        final dx = switch (c.align) {
+          TextAlign.right => c.x + c.width - painter.width,
+          TextAlign.center => c.x + (c.width - painter.width) / 2,
+          _ => c.x,
+        };
+        painters.add(_Painted(painter, dx));
         h = math.max(h, painter.height);
       }
       ops.add(_Op.row(
