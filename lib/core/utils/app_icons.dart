@@ -41,6 +41,7 @@ abstract class AppIcons {
   static const dynamic edit = HugeIcons.strokeRoundedEdit02;
   static const dynamic settings = HugeIcons.strokeRoundedSettings02;
   static const dynamic printer = HugeIcons.strokeRoundedPrinter;
+  static const dynamic notification = HugeIcons.strokeRoundedNotification01;
   static const dynamic backup = HugeIcons.strokeRoundedCloudUpload;
   static const dynamic darkLight = HugeIcons.strokeRoundedMoon02;
   static const dynamic language = HugeIcons.strokeRoundedGlobal;

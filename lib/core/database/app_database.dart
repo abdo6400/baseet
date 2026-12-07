@@ -24,7 +24,7 @@ class AppDatabase {
 
     final db = await openDatabase(
       path,
-      version: 2,
+      version: 3,
       onUpgrade: upgradeSchema,
       onCreate: (db, version) async {
         await createSchema(db);
@@ -53,11 +53,29 @@ class AppDatabase {
       await db.execute(
           'CREATE TABLE IF NOT EXISTS store_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
     }
+    if (oldVersion < 3) {
+      await db.execute(_notificationsTable);
+    }
   }
+
+  /// إشعارات التطبيق: كل إشعار ليه مفتاح فريد عشان ميتكررش.
+  static const String _notificationsTable = '''
+      CREATE TABLE IF NOT EXISTS notifications (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        title TEXT NOT NULL,
+        body TEXT NOT NULL,
+        severity TEXT NOT NULL,
+        dedupeKey TEXT NOT NULL UNIQUE,
+        createdAt TEXT NOT NULL,
+        readAt TEXT
+      )
+    ''';
 
   static Future<void> createSchema(Database db) async {
     await db.execute(
         'CREATE TABLE IF NOT EXISTS store_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+    await db.execute(_notificationsTable);
     // 1. Categories
     await db.execute('''
       CREATE TABLE categories (

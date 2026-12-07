@@ -11,6 +11,7 @@ import 'package:baseet/core/common/widgets/app_data_table.dart';
 import 'package:baseet/core/common/widgets/app_stat_tile.dart';
 import 'package:baseet/core/theme/tokens/app_radius.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
+import 'package:baseet/features/notifications/presentation/widgets/notifications_bell.dart';
 import '../../domain/entities/business_data.dart';
 import '../cubits/business_cubit.dart';
 
@@ -193,26 +194,37 @@ class _StoreHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // اسم المحل لو المستخدم كتبه؛ لو مش مكتوب منكررش اسم التطبيق اللي فوق.
-        if (storeName.isNotEmpty) ...[
-          Text(
-            storeName,
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // اسم المحل لو المستخدم كتبه؛ لو مش مكتوب منكررش اسم التطبيق اللي فوق.
+              if (storeName.isNotEmpty) ...[
+                Text(
+                  storeName,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: AppSpacing.s1),
+              ],
+              Text(
+                'simple.home_hint'.lang,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: AppSpacing.s1),
-        ],
-        Text(
-          'simple.home_hint'.lang,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+        ),
+        const Padding(
+          padding: EdgeInsets.only(top: 2, right: AppSpacing.s2),
+          child: NotificationsBell(),
         ),
       ],
     );

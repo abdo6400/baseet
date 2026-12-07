@@ -18,6 +18,7 @@ import 'package:baseet/features/inventory/presentation/blocs/inventory_list/inve
 import 'package:baseet/features/pos/presentation/blocs/cart/cart_bloc.dart';
 import 'package:baseet/features/pos/presentation/blocs/catalog/pos_catalog_bloc.dart';
 import 'package:baseet/features/reports/presentation/blocs/reports/reports_bloc.dart';
+import 'package:baseet/features/notifications/presentation/cubits/notifications_cubit.dart';
 
 class BaseetApp extends StatelessWidget {
   const BaseetApp({super.key});
@@ -33,6 +34,8 @@ class BaseetApp extends StatelessWidget {
         BlocProvider<CustomersListBloc>(create: (_) => sl<CustomersListBloc>()),
         BlocProvider<InventoryListBloc>(create: (_) => sl<InventoryListBloc>()),
         BlocProvider<ReportsBloc>(create: (_) => sl<ReportsBloc>()),
+        BlocProvider<NotificationsCubit>(
+            create: (_) => sl<NotificationsCubit>()..load()),
       ],
       child: BlocBuilder<ThemeBloc, ThemeState>(
         builder: (context, themeState) {

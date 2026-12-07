@@ -341,7 +341,10 @@
     "printing": "جاري الإرسال للطابعة...",
     "print_sent": "تم إرسال الفاتورة للطابعة",
     "printer_not_set": "مفيش طابعة متظبطة. اضبط عنوان الطابعة من الإعدادات.",
-    "pdf_saved": "اتحفظت نسخة PDF في"
+    "pdf_saved": "اتحفظت نسخة PDF في",
+    "notifications": "الإشعارات",
+    "notifications_empty": "مفيش إشعارات دلوقتي",
+    "notifications_mark_all": "تعليم الكل كمقروء"
   },
   "simple.theme_title": "ألوان التطبيق",
   "simple.theme_hint": "اختار شكل التطبيق. التغيير بيتم على طول وبيتحفظ.",
