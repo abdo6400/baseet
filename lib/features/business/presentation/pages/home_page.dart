@@ -36,80 +36,90 @@ class HomePage extends StatelessWidget {
           final hasProducts = data.products.isNotEmpty;
           return RefreshIndicator(
             onRefresh: () => context.read<BusinessCubit>().load(),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.s4, AppSpacing.s2, AppSpacing.s4, AppSpacing.s8),
-              children: [
-                _StoreHeader(storeName: data.storeName),
-                const SizedBox(height: AppSpacing.s4),
-                _PrimaryAction(
-                  title: 'simple.sell'.lang,
-                  subtitle: 'simple.sell_hint'.lang,
-                  onTap: () => context.go(AppRoutes.pos),
-                ),
-                if (state.loading) ...[
-                  const SizedBox(height: AppSpacing.s3),
-                  const LinearProgressIndicator(),
-                ],
-                if (state.error != null) ...[
-                  const SizedBox(height: AppSpacing.s3),
-                  Text(state.error!.lang,
-                      style: TextStyle(color: theme.colorScheme.error)),
-                ],
-                const SizedBox(height: AppSpacing.s3),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            // على الشاشات الكبيرة المحتوى بيفضل في عمود مقروء بدل ما يتمدد.
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 960),
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.s4,
+                    AppSpacing.s2,
+                    AppSpacing.s4,
+                    120,
+                  ),
                   children: [
-                    Expanded(
-                      child: _StatTile(
-                        label: 'simple.today_sales'.lang,
-                        value: data.todaySales,
-                        icon: Icons.trending_up,
+                    _StoreHeader(storeName: data.storeName),
+                    const SizedBox(height: AppSpacing.s4),
+                    _PrimaryAction(
+                      title: 'simple.sell'.lang,
+                      subtitle: 'simple.sell_hint'.lang,
+                      onTap: () => context.go(AppRoutes.pos),
+                    ),
+                    if (state.loading) ...[
+                      const SizedBox(height: AppSpacing.s3),
+                      const LinearProgressIndicator(),
+                    ],
+                    if (state.error != null) ...[
+                      const SizedBox(height: AppSpacing.s3),
+                      Text(state.error!.lang,
+                          style: TextStyle(color: theme.colorScheme.error)),
+                    ],
+                    const SizedBox(height: AppSpacing.s3),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: _StatTile(
+                            label: 'simple.today_sales'.lang,
+                            value: data.todaySales,
+                            icon: Icons.trending_up,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.s3),
+                        Expanded(
+                          child: _StatTile(
+                            label: 'simple.customer_debt'.lang,
+                            value: data.totalDebt,
+                            icon: Icons.account_balance_wallet_outlined,
+                            tone: _StatTone.debt,
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (data.lowStock > 0) ...[
+                      const SizedBox(height: AppSpacing.s3),
+                      _LowStockBanner(
+                        count: data.lowStock,
+                        onTap: () => context.go(AppRoutes.inventory),
+                      ),
+                    ],
+                    if (!state.loading && !hasProducts) ...[
+                      const SizedBox(height: AppSpacing.s3),
+                      _FirstProductCard(
+                        onTap: () => context.push(AppRoutes.addProduct),
+                      ),
+                    ],
+                    const SizedBox(height: AppSpacing.s6),
+                    Text(
+                      'simple.tools_section'.lang,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(width: AppSpacing.s3),
-                    Expanded(
-                      child: _StatTile(
-                        label: 'simple.customer_debt'.lang,
-                        value: data.totalDebt,
-                        icon: Icons.account_balance_wallet_outlined,
-                        tone: _StatTone.debt,
+                    const SizedBox(height: AppSpacing.s3),
+                    _ToolsGrid(hasProducts: hasProducts),
+                    const SizedBox(height: AppSpacing.s5),
+                    _SettingsRow(onTap: () => context.go(AppRoutes.more)),
+                    const SizedBox(height: AppSpacing.s3),
+                    Text(
+                      'simple.local_only'.lang,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],
                 ),
-                if (data.lowStock > 0) ...[
-                  const SizedBox(height: AppSpacing.s3),
-                  _LowStockBanner(
-                    count: data.lowStock,
-                    onTap: () => context.go(AppRoutes.inventory),
-                  ),
-                ],
-                if (!state.loading && !hasProducts) ...[
-                  const SizedBox(height: AppSpacing.s3),
-                  _FirstProductCard(
-                    onTap: () => context.push(AppRoutes.addProduct),
-                  ),
-                ],
-                const SizedBox(height: AppSpacing.s6),
-                Text(
-                  'simple.tools_section'.lang,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.s3),
-                _ToolsGrid(hasProducts: hasProducts),
-                const SizedBox(height: AppSpacing.s5),
-                _SettingsRow(onTap: () => context.go(AppRoutes.more)),
-                const SizedBox(height: AppSpacing.s3),
-                Text(
-                  'simple.local_only'.lang,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
+              ),
             ),
           );
         },
