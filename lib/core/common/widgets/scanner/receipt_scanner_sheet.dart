@@ -109,8 +109,9 @@ class ReceiptScannerSheet extends StatelessWidget {
                 style:
                     const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
               ),
-              trailing:
-                  AppIcon(AppIcons.arrowForward, size: 16, color: Colors.grey),
+              trailing: AppIcon(AppIcons.arrowForward,
+                  size: 16,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant),
               onTap: () => _pickImage(context, ImageSource.camera),
             ),
             const SizedBox(height: 12),
@@ -125,19 +126,23 @@ class ReceiptScannerSheet extends StatelessWidget {
               leading: Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: AppPrimitiveTokens.emerald700.withValues(alpha: 0.1),
+                  color: Theme.of(context)
+                      .colorScheme
+                      .primary
+                      .withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: AppIcon(AppIcons.pdf,
-                    size: 22, color: AppPrimitiveTokens.emerald700),
+                    size: 22, color: Theme.of(context).colorScheme.primary),
               ),
               title: Text(
                 StringsManager.receiptScannerGallery.lang,
                 style:
                     const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
               ),
-              trailing:
-                  AppIcon(AppIcons.arrowForward, size: 16, color: Colors.grey),
+              trailing: AppIcon(AppIcons.arrowForward,
+                  size: 16,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant),
               onTap: () => _pickImage(context, ImageSource.gallery),
             ),
           ],

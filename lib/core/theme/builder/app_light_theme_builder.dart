@@ -20,7 +20,7 @@ ThemeData buildAppLightTheme({String? fontFamily, Locale? locale}) {
 
   return ThemeData(
     // نفس انتقال الشاشات في كل مكان: ظهور ناعم مع رفعة صغيرة.
-    pageTransitionsTheme: const PageTransitionsTheme(
+    pageTransitionsTheme: PageTransitionsTheme(
       builders: {
         TargetPlatform.android: AppPageTransitionsBuilder(),
         TargetPlatform.iOS: AppPageTransitionsBuilder(),
@@ -37,7 +37,7 @@ ThemeData buildAppLightTheme({String? fontFamily, Locale? locale}) {
             : AppTypographyTokens.englishFontFamily),
     scaffoldBackgroundColor: AppLightSemanticTokens.background,
     primaryColor: AppLightSemanticTokens.primary,
-    colorScheme: const ColorScheme.light(
+    colorScheme: ColorScheme.light(
       primary: AppLightSemanticTokens.primary,
       onPrimary: AppLightSemanticTokens.onPrimary,
       primaryContainer: AppLightSemanticTokens.primaryContainer,
@@ -60,7 +60,7 @@ ThemeData buildAppLightTheme({String? fontFamily, Locale? locale}) {
       outline: AppLightSemanticTokens.borderSecondary,
       outlineVariant: AppLightSemanticTokens.borderTertiary,
     ),
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       backgroundColor: AppLightSemanticTokens.surface,
       foregroundColor: AppLightSemanticTokens.primary,
       elevation: 0,
@@ -77,7 +77,7 @@ ThemeData buildAppLightTheme({String? fontFamily, Locale? locale}) {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        side: const BorderSide(
+        side: BorderSide(
             color: AppLightSemanticTokens.borderTertiary, width: 1.0),
       ),
     ),
@@ -97,19 +97,19 @@ ThemeData buildAppLightTheme({String? fontFamily, Locale? locale}) {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+        padding: EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+        textStyle: TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: AppLightSemanticTokens.onSurface,
-        side: const BorderSide(color: AppLightSemanticTokens.borderTertiary),
+        side: BorderSide(color: AppLightSemanticTokens.borderTertiary),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+        padding: EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        textStyle: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -119,7 +119,7 @@ ThemeData buildAppLightTheme({String? fontFamily, Locale? locale}) {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        padding: EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         textStyle: TextStyle(
           fontFamily: effectiveFontFamily,
           fontWeight: FontWeight.w600,
@@ -172,11 +172,11 @@ ThemeData buildAppLightTheme({String? fontFamily, Locale? locale}) {
       indicatorColor: AppLightSemanticTokens.primaryContainer.withValues(
         alpha: 0.14,
       ),
-      selectedIconTheme: const IconThemeData(
+      selectedIconTheme: IconThemeData(
         size: 22,
         color: AppLightSemanticTokens.primary,
       ),
-      unselectedIconTheme: const IconThemeData(
+      unselectedIconTheme: IconThemeData(
         size: 22,
         color: AppLightSemanticTokens.onSurfaceVariant,
       ),
@@ -204,7 +204,7 @@ ThemeData buildAppLightTheme({String? fontFamily, Locale? locale}) {
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
     ),
-    dividerTheme: const DividerThemeData(
+    dividerTheme: DividerThemeData(
       color: AppLightSemanticTokens.borderTertiary,
       thickness: 1,
       space: 1,
@@ -212,7 +212,7 @@ ThemeData buildAppLightTheme({String? fontFamily, Locale? locale}) {
     chipTheme: ChipThemeData(
       backgroundColor: AppLightSemanticTokens.surfaceContainerLow,
       selectedColor: AppLightSemanticTokens.primary,
-      side: const BorderSide(color: AppLightSemanticTokens.borderTertiary),
+      side: BorderSide(color: AppLightSemanticTokens.borderTertiary),
       labelStyle: TextStyle(
         fontFamily: effectiveFontFamily,
         fontSize: 13,
@@ -230,11 +230,11 @@ ThemeData buildAppLightTheme({String? fontFamily, Locale? locale}) {
         borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
     ),
-    bottomSheetTheme: const BottomSheetThemeData(
+    bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: AppLightSemanticTokens.surface,
       surfaceTintColor: Colors.transparent,
     ),
-    listTileTheme: const ListTileThemeData(
+    listTileTheme: ListTileThemeData(
       iconColor: AppLightSemanticTokens.onSurfaceVariant,
       textColor: AppLightSemanticTokens.onSurface,
     ),

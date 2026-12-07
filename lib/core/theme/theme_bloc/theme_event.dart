@@ -16,3 +16,13 @@ class ToggleThemeEvent extends ThemeEvent {
   @override
   List<Object?> get props => [mode];
 }
+
+/// تغيير لوحة الألوان. التغيير فوري وبيتحفظ.
+class ChangePaletteEvent extends ThemeEvent {
+  final String paletteId;
+
+  const ChangePaletteEvent(this.paletteId);
+
+  @override
+  List<Object?> get props => [paletteId];
+}

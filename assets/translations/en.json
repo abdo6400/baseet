@@ -333,5 +333,7 @@
     "cart_empty": "Cart is empty",
     "checkout": "Checkout",
     "clear_cart": "Clear cart"
-  }
+  },
+  "simple.theme_title": "App colors",
+  "simple.theme_hint": "Pick how the app looks. Changes apply instantly and are saved."
 }

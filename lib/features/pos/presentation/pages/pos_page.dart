@@ -57,7 +57,7 @@ class _PosPageState extends State<PosPage> {
           SnackBar(
             content: Text(StringsManager.barcodeProductAdded
                 .trArgs(args: [product.name])),
-            backgroundColor: AppPrimitiveTokens.emerald700,
+            backgroundColor: Theme.of(context).colorScheme.primary,
             duration: const Duration(seconds: 2),
           ),
         );
@@ -68,7 +68,7 @@ class _PosPageState extends State<PosPage> {
           SnackBar(
             content: Text(StringsManager.barcodeProductNotFound
                 .trArgs(args: [scannedBarcode])),
-            backgroundColor: AppPrimitiveTokens.red700,
+            backgroundColor: Theme.of(context).colorScheme.error,
             duration: const Duration(seconds: 3),
           ),
         );

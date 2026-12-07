@@ -4,12 +4,18 @@ import 'package:material_ui/material_ui.dart';
 class ThemeState extends Equatable {
   final ThemeMode mode;
 
-  const ThemeState({this.mode = ThemeMode.light});
+  /// لوحة الألوان الشغالة (id).
+  final String paletteId;
 
-  ThemeState copyWith({ThemeMode? mode}) {
-    return ThemeState(mode: mode ?? this.mode);
+  const ThemeState({this.mode = ThemeMode.light, this.paletteId = 'emerald'});
+
+  ThemeState copyWith({ThemeMode? mode, String? paletteId}) {
+    return ThemeState(
+      mode: mode ?? this.mode,
+      paletteId: paletteId ?? this.paletteId,
+    );
   }
 
   @override
-  List<Object?> get props => [mode];
+  List<Object?> get props => [mode, paletteId];
 }

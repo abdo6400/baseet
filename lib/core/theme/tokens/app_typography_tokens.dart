@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:baseet/core/theme/palettes/app_palette_info.dart';
+import 'package:baseet/core/theme/palettes/app_palette.dart';
 
 abstract class AppTypographyTokens {
   // الخط العربي بييجي من اللوحة المختارة (IBM Plex / Almarai / Tajawal).
-  static const String arabicFontFamily = AppPaletteInfo.arabicFontFamily;
+  static String get arabicFontFamily => ActivePalette.value.arabicFontFamily;
   static const String englishFontFamily = 'Inter';
 
   // Weights

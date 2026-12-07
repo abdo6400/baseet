@@ -28,7 +28,7 @@ class PosFloatingCartBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(
-        color: AppPrimitiveTokens.slate900,
+        color: theme.colorScheme.primary,
         borderRadius: BorderRadius.circular(AppRadius.full),
         boxShadow: [
           BoxShadow(
@@ -46,8 +46,8 @@ class PosFloatingCartBar extends StatelessWidget {
               Container(
                 width: 32,
                 height: 32,
-                decoration: const BoxDecoration(
-                  color: Colors.white,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.onPrimary,
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
@@ -55,8 +55,8 @@ class PosFloatingCartBar extends StatelessWidget {
                   value: itemCount,
                   child: Text(
                     '$itemCount',
-                    style: const TextStyle(
-                      color: AppPrimitiveTokens.slate900,
+                    style: TextStyle(
+                      color: theme.colorScheme.primary,
                       fontWeight: FontWeight.w800,
                       fontSize: 14,
                     ),
@@ -72,7 +72,8 @@ class PosFloatingCartBar extends StatelessWidget {
                     StringsManager.posTotal.lang,
                     style: TextStyle(
                       fontSize: 10,
-                      color: Colors.white.withValues(alpha: 0.7),
+                      color:
+                          theme.colorScheme.onPrimary.withValues(alpha: 0.75),
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -81,9 +82,9 @@ class PosFloatingCartBar extends StatelessWidget {
                     scale: 1.08,
                     child: Text(
                       '${totalPrice.toStringAsFixed(2)} ${StringsManager.posCurrency.lang}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
-                        color: Colors.white,
+                        color: theme.colorScheme.onPrimary,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -94,8 +95,8 @@ class PosFloatingCartBar extends StatelessWidget {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: theme.colorScheme.primary,
-              foregroundColor: Colors.white,
+              backgroundColor: theme.colorScheme.onPrimary,
+              foregroundColor: theme.colorScheme.primary,
               elevation: 0,
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
               shape: RoundedRectangleBorder(
@@ -110,13 +111,15 @@ class PosFloatingCartBar extends StatelessWidget {
               children: [
                 Text(
                   StringsManager.posCheckout.lang,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
+                    color: theme.colorScheme.primary,
                   ),
                 ),
                 const SizedBox(width: 6),
-                AppIcon(AppIcons.arrowForward, size: 16, color: Colors.white),
+                AppIcon(AppIcons.arrowForward,
+                    size: 16, color: theme.colorScheme.primary),
               ],
             ),
           ),

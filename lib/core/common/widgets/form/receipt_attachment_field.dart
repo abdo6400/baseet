@@ -82,7 +82,10 @@ class ReceiptAttachmentField extends StatelessWidget {
               color: theme.colorScheme.surfaceContainerLowest,
               borderRadius: BorderRadius.circular(AppRadius.lg),
               border: Border.all(
-                  color: AppPrimitiveTokens.emerald700.withValues(alpha: 0.4)),
+                  color: Theme.of(context)
+                      .colorScheme
+                      .primary
+                      .withValues(alpha: 0.4)),
             ),
             child: Row(
               children: [
@@ -98,10 +101,10 @@ class ReceiptAttachmentField extends StatelessWidget {
                             fit: BoxFit.cover,
                             errorBuilder: (_, __, ___) => AppIcon(
                                 AppIcons.receipt,
-                                color: AppPrimitiveTokens.emerald700),
+                                color: Theme.of(context).colorScheme.primary),
                           )
                         : AppIcon(AppIcons.receipt,
-                            color: AppPrimitiveTokens.emerald700),
+                            color: Theme.of(context).colorScheme.primary),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -111,10 +114,10 @@ class ReceiptAttachmentField extends StatelessWidget {
                     children: [
                       Text(
                         StringsManager.receiptAttached.lang,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: AppPrimitiveTokens.emerald700,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                       ),
                       const SizedBox(height: 2),

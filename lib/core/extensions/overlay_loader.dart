@@ -24,7 +24,7 @@ class OverlayLoader {
                 ),
               ],
             ),
-            child: const CircularProgressIndicator(
+            child: CircularProgressIndicator(
               valueColor:
                   AlwaysStoppedAnimation<Color>(AppLightSemanticTokens.primary),
             ),

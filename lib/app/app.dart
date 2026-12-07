@@ -38,6 +38,10 @@ class BaseetApp extends StatelessWidget {
         builder: (context, themeState) {
           return ToastificationWrapper(
             child: MaterialApp.router(
+              // مفتاح بيعتمد على اللوحة والوضع: لما اللوحة تتغير الشجرة كلها
+              // بتتبني من جديد، فمفيش لون قديم بيفضل على الشاشة.
+              key: ValueKey(
+                  'app-${themeState.mode.name}-${themeState.paletteId}'),
               debugShowCheckedModeBanner: false,
               // نصوص Material لازم تيجي من material_ui نفسه، مش من flutter_localizations،
               // وإلا الشاشات بترمي "No MaterialLocalizations found".

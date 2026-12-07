@@ -81,6 +81,7 @@ void main() {
     ('invoices', '/sales'),
     ('debts', '/debt-ledger'),
     ('reports', '/reports'),
+    ('settings', '/more'),
   ];
 
   for (final (width, height) in [(360.0, 800.0), (1280.0, 800.0)]) {
@@ -155,4 +156,75 @@ void main() {
       }
     });
   }
+
+  testWidgets('theme switch at 1280px', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final boundary = GlobalKey();
+    await tester.pumpWidget(
+      EasyLocalization(
+        supportedLocales: const [Locale('ar'), Locale('en')],
+        startLocale: const Locale('ar'),
+        fallbackLocale: const Locale('ar'),
+        path: 'assets/translations',
+        child: RepaintBoundary(key: boundary, child: const BaseetApp()),
+      ),
+    );
+    await settle(tester);
+
+    final capture = Platform.environment['BASEET_CAPTURE_DIR'];
+    Future<void> shoot(String name) async {
+      if (capture == null) return;
+      await tester.runAsync(() async {
+        final image = await (boundary.currentContext!.findRenderObject()!
+                as RenderRepaintBoundary)
+            .toImage(pixelRatio: 1);
+        final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!
+            .buffer
+            .asUint8List();
+        await Directory(capture).create(recursive: true);
+        await File('$capture/$name-1280.png').writeAsBytes(bytes);
+        image.dispose();
+      });
+    }
+
+    Future<void> go(String path) async {
+      await tester.runAsync(() async {
+        sl<AppRouter>().router.go(path);
+        await Future<void>.delayed(const Duration(milliseconds: 900));
+      });
+      await settle(tester);
+      for (var i = 0; i < 3; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 500)),
+        );
+        await settle(tester);
+      }
+    }
+
+    // الشاشة زي ما هي بالأخضر الحالي
+    await go('/more');
+    await shoot('theme-settings-emerald');
+    await go('/home');
+    await shoot('theme-home-emerald');
+    await go('/pos');
+    await shoot('theme-pos-emerald');
+
+    // نغيّر اللوحة من الإعدادات زي المستخدم بالظبط
+    await go('/more');
+    await tester.tap(find.text('كحلي + تركواز'), warnIfMissed: false);
+    await settle(tester);
+    await shoot('theme-settings-navy');
+    await go('/home');
+    await shoot('theme-home-navy');
+    await go('/pos');
+    await shoot('theme-pos-navy');
+
+    // والتغيير اتحفظ في الإعدادات؟
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('app_palette'), 'navy');
+  });
 }
