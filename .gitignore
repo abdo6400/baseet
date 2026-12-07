@@ -53,3 +53,4 @@ baseet-release.p12
 *.jks
 *.p12
 android/build/
+android/.kotlin/

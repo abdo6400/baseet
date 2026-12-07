@@ -1,13 +1,13 @@
-#ifndef AppVersion
+﻿#ifndef AppVersion
   #define AppVersion "1.0.0"
 #endif
 [Setup]
 AppId={{BB9A71F3-1FD1-4B7E-8F02-4FD125FB4600}
-AppName=Baseet
+AppName=بسيط
 AppVersion={#AppVersion}
-AppPublisher=Baseet
+AppPublisher=بسيط
 DefaultDirName={localappdata}\Programs\Baseet
-DefaultGroupName=Baseet
+DefaultGroupName=بسيط
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -17,6 +17,7 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayIcon={app}\baseet.exe
+UninstallDisplayName=بسيط
 CloseApplications=yes
 SetupIconFile=..\runner\resources\app_icon.ico
 
@@ -27,11 +28,11 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
 Source: "..\..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\Baseet"; Filename: "{app}\baseet.exe"
-Name: "{autodesktop}\Baseet"; Filename: "{app}\baseet.exe"; Tasks: desktopicon
+Name: "{group}\بسيط"; Filename: "{app}\baseet.exe"
+Name: "{autodesktop}\بسيط"; Filename: "{app}\baseet.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\baseet.exe"; Description: "Open Baseet"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\baseet.exe"; Description: "افتح بسيط"; Flags: nowait postinstall skipifsilent
 
 ; Business records live in the user's application-support directory. Uninstall
 ; deliberately leaves that directory intact so upgrades do not remove records.
