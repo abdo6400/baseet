@@ -22,6 +22,7 @@ import 'package:baseet/features/pos/presentation/blocs/cart/cart_state.dart';
 import 'package:baseet/features/pos/presentation/blocs/catalog/pos_catalog_bloc.dart';
 import 'package:baseet/features/pos/presentation/blocs/catalog/pos_catalog_event.dart';
 import 'package:baseet/features/pos/presentation/blocs/catalog/pos_catalog_state.dart';
+import 'package:baseet/features/pos/presentation/widgets/pos_cart_line.dart';
 import 'package:baseet/core/utils/money.dart';
 
 /// كاشير الديسكتوب: بحث في النص، Enter يضيف أول نتيجة، F2 دفع، F4 يرجع للبحث.
@@ -117,7 +118,7 @@ class _PosDesktopViewState extends State<PosDesktopView> {
                 ),
               ),
               const SizedBox(width: AppSpacing.s4),
-              SizedBox(width: 340, child: _CartPanel()),
+              SizedBox(width: 420, child: _CartPanel()),
             ],
           ),
         ),
@@ -231,10 +232,16 @@ class _ProductsPanel extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.s1),
-            Text(
-              'Enter يضيف · F2 دفع · F4 بحث',
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+            // الاختصارات ورا أيقونة صغيرة بدل سطر مكتوب على الشاشة.
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Tooltip(
+                message: 'Enter يضيف · F2 دفع · F4 بحث',
+                child: Icon(
+                  Icons.keyboard_outlined,
+                  size: 18,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.s2),
@@ -686,82 +693,50 @@ class _CartPanel extends StatelessWidget {
                             key: ValueKey(item.product.id),
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
-                                vertical: AppSpacing.s2,
+                                vertical: AppSpacing.s1,
                               ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          item.product.name,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: theme.textTheme.bodyMedium,
-                                        ),
-                                        Text(
-                                          item.subtotal.money,
-                                          style: theme.textTheme.bodySmall
-                                              ?.copyWith(
-                                            color: theme
-                                                .colorScheme.onSurfaceVariant,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  IconButton(
-                                    iconSize: 18,
-                                    onPressed: () => context
-                                        .read<CartBloc>()
-                                        .add(UpdateItemQuantityEvent(
-                                          item.product.id,
-                                          item.quantity - 1,
-                                        )),
-                                    icon:
-                                        const Icon(Icons.remove_circle_outline),
-                                  ),
-                                  Text(arabicNumber(item.quantity)),
-                                  IconButton(
-                                    iconSize: 18,
-                                    onPressed: () => context
-                                        .read<CartBloc>()
-                                        .add(UpdateItemQuantityEvent(
-                                          item.product.id,
-                                          item.quantity + 1,
-                                        )),
-                                    icon: const Icon(Icons.add_circle_outline),
-                                  ),
-                                ],
-                              ),
+                              child: PosCartLine(item: item),
                             ),
                           );
                         },
                       ),
               ),
-              Divider(height: 1, color: theme.colorScheme.outlineVariant),
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.s4),
+              // الإجمالي في شريط غامق لوحده، عشان العين تروح له الأول.
+              Container(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.s4,
+                  AppSpacing.s4,
+                  AppSpacing.s4,
+                  AppSpacing.s4,
+                ),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primary,
+                  borderRadius: const BorderRadius.vertical(
+                    bottom: Radius.circular(AppRadius.lg),
+                  ),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Row(
                       children: [
-                        Text('simple.total'.lang,
-                            style: theme.textTheme.bodyMedium),
+                        Text(
+                          'simple.total'.lang,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onPrimary
+                                .withValues(alpha: 0.8),
+                          ),
+                        ),
                         const Spacer(),
                         PulseOnChange(
                           value: cart.totalPrice,
                           scale: 1.06,
                           child: Text(
-                            cart.totalPrice.money,
-                            // الإجمالي أكبر رقم في الشاشة: 28.
+                            cart.totalPrice.price,
                             style: theme.textTheme.displaySmall?.copyWith(
                               fontWeight: FontWeight.w700,
                               height: 1.2,
-                              color: theme.colorScheme.onSurface,
+                              color: theme.colorScheme.onPrimary,
                               fontFeatures: [ui.FontFeature.tabularFigures()],
                             ),
                           ),
@@ -773,7 +748,8 @@ class _CartPanel extends StatelessWidget {
                       height: 48,
                       child: FilledButton(
                         style: FilledButton.styleFrom(
-                          foregroundColor: theme.colorScheme.onPrimary,
+                          backgroundColor: theme.colorScheme.onPrimary,
+                          foregroundColor: theme.colorScheme.primary,
                         ),
                         onPressed: cart.items.isEmpty
                             ? null
@@ -782,12 +758,10 @@ class _CartPanel extends StatelessWidget {
                                 if (!context.mounted) return;
                                 context.push(AppRoutes.checkout);
                               },
-                        // اللون على النص نفسه، مش على ستايل الزرار: لو
-                        // الستايل فيه لون بيغلب foregroundColor.
                         child: Text(
                           'simple.checkout'.lang,
                           style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onPrimary,
+                            color: theme.colorScheme.primary,
                             fontWeight: FontWeight.w700,
                           ),
                         ),

@@ -37,4 +37,15 @@ class UpdateItemQuantityEvent extends CartEvent {
   List<Object?> get props => [productId, newQuantity];
 }
 
+/// سعر الوحدة في السطر ده بس، من غير ما يتغير سعر الصنف في الكتالوج.
+class UpdateItemPriceEvent extends CartEvent {
+  final String productId;
+  final double newPrice;
+
+  const UpdateItemPriceEvent(this.productId, this.newPrice);
+
+  @override
+  List<Object?> get props => [productId, newPrice];
+}
+
 class ClearCartEvent extends CartEvent {}

@@ -1,3 +1,4 @@
+import 'package:baseet/core/utils/money.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:baseet/features/pos/domain/entities/cart_item_entity.dart';
 import 'package:baseet/features/pos/presentation/blocs/cart/cart_event.dart';
@@ -8,6 +9,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     on<AddProductToCartEvent>(_onAddToCart);
     on<RemoveProductFromCartEvent>(_onRemoveFromCart);
     on<UpdateItemQuantityEvent>(_onUpdateQuantity);
+    on<UpdateItemPriceEvent>(_onUpdatePrice);
     on<ClearCartEvent>(_onClearCart);
   }
 
@@ -51,6 +53,17 @@ class CartBloc extends Bloc<CartEvent, CartState> {
           currentItems[index].copyWith(quantity: event.newQuantity);
       emit(state.copyWith(items: currentItems));
     }
+  }
+
+  void _onUpdatePrice(UpdateItemPriceEvent event, Emitter<CartState> emit) {
+    if (!event.newPrice.isFinite || event.newPrice < 0) return;
+    final currentItems = List<CartItemEntity>.from(state.items);
+    final index =
+        currentItems.indexWhere((item) => item.product.id == event.productId);
+    if (index == -1) return;
+    currentItems[index] =
+        currentItems[index].copyWith(customPrice: Money.round(event.newPrice));
+    emit(state.copyWith(items: currentItems));
   }
 
   void _onClearCart(ClearCartEvent event, Emitter<CartState> emit) {

@@ -359,6 +359,7 @@
     "cart": "Cart",
     "cart_empty": "Cart is empty",
     "checkout": "Checkout",
+    "remove_line": "Remove from cart",
     "clear_cart": "Clear cart",
     "print_preview": "Print preview",
     "print_preview_hint": "This is the receipt exactly as the thermal printer will print it.",

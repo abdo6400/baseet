@@ -155,6 +155,7 @@ void main() {
           await shoot('pos-anim-$i');
         }
         await settle(tester);
+        await shoot('pos-filled');
       }
     }
     Future<void> go(String path) async {

@@ -192,7 +192,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
                                       ),
                                       const SizedBox(height: 2),
                                       Text(
-                                        item.product.sellPrice.money,
+                                        // السعر اللي هيتحاسب عليه فعلاً،
+                                        // مش سعر الكتالوج لو اتغير في السلة.
+                                        item.customPrice.price,
                                         style: TextStyle(
                                           fontSize: 12,
                                           color: theme
