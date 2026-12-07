@@ -3,6 +3,7 @@ import 'package:baseet/core/database/app_database.dart';
 import 'package:baseet/core/enums/enums.dart';
 import 'package:baseet/core/error/exceptions.dart';
 import 'package:baseet/core/services/operation_context.dart';
+import 'package:baseet/features/inventory/data/datasources/stock_movement_recorder.dart';
 import '../../domain/entities/sales_return.dart';
 
 /// المرتجعات والإلغاء: بترجّع الكميات للمخزون، وبتظبط مديونية العميل،
@@ -77,9 +78,10 @@ class ReturnsLocalDataSource {
       final returnId = clock.newId('ret');
       final createdAt = clock.now();
 
+      final returnNumber = await _nextReturnNumber(txn);
       await txn.insert('sales_returns', {
         'id': returnId,
-        'returnNumber': await _nextReturnNumber(txn),
+        'returnNumber': returnNumber,
         'orderId': orderId,
         'invoiceNumber': order['invoiceNumber'],
         'createdAt': createdAt.toIso8601String(),
@@ -103,6 +105,16 @@ class ReturnsLocalDataSource {
         await txn.rawUpdate(
             'UPDATE products SET stockQuantity = stockQuantity + ? WHERE id = ?',
             [line.quantity, line.productId]);
+        await StockMovementRecorder.record(
+          txn,
+          clock: clock,
+          productId: line.productId,
+          productName: line.productName,
+          quantity: line.quantity,
+          reason: 'return',
+          referenceId: returnId,
+          referenceNumber: returnNumber,
+        );
       }
 
       // الفلوس: لو الفاتورة آجلة، جزء من المرتجع بيقلل مديونية العميل.

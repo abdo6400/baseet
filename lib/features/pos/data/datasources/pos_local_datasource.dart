@@ -6,6 +6,7 @@ import 'package:baseet/core/database/app_database.dart';
 import 'package:baseet/core/enums/enums.dart';
 import 'package:baseet/features/pos/data/models/order_model.dart';
 import 'package:baseet/features/catalog/data/models/product_model.dart';
+import 'package:baseet/features/inventory/data/datasources/stock_movement_recorder.dart';
 
 abstract class PosLocalDataSource {
   Future<List<ProductModel>> getCatalog(
@@ -99,6 +100,17 @@ class PosLocalDataSourceImpl implements PosLocalDataSource {
           throw const ValidationException(
               message: 'validation.insufficient_stock');
         }
+        // البيع بيطلّع بضاعة من المخزون.
+        await StockMovementRecorder.record(
+          txn,
+          clock: context,
+          productId: item.product.id,
+          productName: item.product.name,
+          quantity: -item.quantity,
+          reason: 'sale',
+          referenceId: order.id,
+          referenceNumber: invoiceNumber,
+        );
       }
 
       // 3. Update Customer Debt if paymentMethod == debt

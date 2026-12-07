@@ -24,7 +24,7 @@ class AppDatabase {
 
     final db = await openDatabase(
       path,
-      version: 5,
+      version: 6,
       onUpgrade: upgradeSchema,
       onCreate: (db, version) async {
         await createSchema(db);
@@ -62,6 +62,10 @@ class AppDatabase {
     }
     if (oldVersion < 5) {
       await db.execute(_purchasesTables);
+      await db.execute(_stockMovementsTable);
+    }
+    if (oldVersion < 6) {
+      await db.execute(_stockMovementsTable);
     }
   }
 
@@ -101,6 +105,22 @@ class AppDatabase {
         productName TEXT NOT NULL,
         quantity INTEGER NOT NULL,
         unitPrice REAL NOT NULL
+      )
+    ''';
+
+  /// حركة المخزون: كل دخول وخروج للبضاعة، بالرصيد اللي بعده.
+  static const String _stockMovementsTable = '''
+      CREATE TABLE IF NOT EXISTS stock_movements (
+        id TEXT PRIMARY KEY,
+        productId TEXT NOT NULL,
+        productName TEXT NOT NULL,
+        quantity INTEGER NOT NULL,
+        balanceAfter INTEGER NOT NULL,
+        reason TEXT NOT NULL,
+        referenceId TEXT NOT NULL,
+        referenceNumber TEXT NOT NULL,
+        createdAt TEXT NOT NULL,
+        note TEXT
       )
     ''';
 
@@ -234,6 +254,7 @@ class AppDatabase {
 
     await db.execute(_returnsTables);
     await db.execute(_purchasesTables);
+    await db.execute(_stockMovementsTable);
 
     // 6. Order Items
     await db.execute('''

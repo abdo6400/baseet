@@ -3,6 +3,7 @@ import 'package:baseet/core/database/app_database.dart';
 import 'package:baseet/core/error/exceptions.dart';
 import 'package:baseet/core/services/operation_context.dart';
 import '../../domain/entities/purchase.dart';
+import 'package:baseet/features/inventory/data/datasources/stock_movement_recorder.dart';
 import '../../domain/entities/supplier.dart';
 
 /// المشتريات والموردين: فاتورة الشراء بتزود المخزون، وبتحدّث تكلفة الصنف،
@@ -208,6 +209,17 @@ class PurchasesLocalDataSource {
           'quantity': line.quantity,
           'unitCost': line.unitCost,
         });
+        // البضاعة اللي اتشرت دخلت المخزون.
+        await StockMovementRecorder.record(
+          txn,
+          clock: clock,
+          productId: line.productId,
+          productName: line.productName,
+          quantity: line.quantity,
+          reason: 'purchase',
+          referenceId: purchaseId,
+          referenceNumber: purchase.purchaseNumber,
+        );
       }
 
       // الآجل بيزيد اللي علينا للمورد.

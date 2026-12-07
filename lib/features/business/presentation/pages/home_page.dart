@@ -470,6 +470,12 @@ class _ToolsGrid extends StatelessWidget {
         push: true
       ),
       (
+        label: 'simple.movements'.lang,
+        icon: Icons.swap_vert,
+        route: AppRoutes.stockMovements,
+        push: true
+      ),
+      (
         label: 'simple.reports'.lang,
         icon: Icons.bar_chart_outlined,
         route: AppRoutes.reports,

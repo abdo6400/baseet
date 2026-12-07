@@ -35,6 +35,11 @@ class _ProductsPageState extends State<ProductsPage> {
         title: Text('simple.products'.lang),
         actions: [
           IconButton(
+            tooltip: 'stock.title'.lang,
+            onPressed: () => context.push(AppRoutes.stockMovements),
+            icon: const Icon(Icons.swap_vert),
+          ),
+          IconButton(
             tooltip: 'simple.refresh'.lang,
             onPressed: () => context.read<BusinessCubit>().load(),
             icon: AppIcon(AppIcons.refresh),

@@ -28,6 +28,9 @@ abstract class AppRoutes {
   static const String addProduct = '/inventory/add-product';
   static const String addCategory = '/inventory/add-category';
 
+  // Stock movements log
+  static const String stockMovements = '/stock-movements';
+
   // Purchases & suppliers
   static const String purchases = '/purchases';
   static const String newPurchase = '/purchases/new';

@@ -412,5 +412,23 @@
     "payment_saved": "Supplier payment recorded.",
     "no_products_yet": "No products in stock yet. Add them from the Products screen first, then come back here.",
     "pick_products_phone": "Tap an item above to add it to the invoice, then set its quantity and cost."
-  }
+  },
+  "stock": {
+    "title": "Stock movements",
+    "all_products": "All products",
+    "product": "Product",
+    "reason": "Movement",
+    "quantity": "Quantity",
+    "balance_after": "Balance after",
+    "reference": "Document",
+    "date": "Date",
+    "total_in": "In",
+    "total_out": "Out",
+    "reason_sale": "Sale",
+    "reason_return": "Return",
+    "reason_purchase": "Purchase",
+    "empty": "No stock movements yet. Your first sale or purchase will show up here.",
+    "loading": "Loading movements…"
+  },
+  "simple.movements": "Stock movements"
 }
