@@ -61,9 +61,13 @@ class _PurchaseEditorPageState extends State<PurchaseEditorPage> {
                   : ListView(
                       padding: const EdgeInsets.all(AppSpacing.s4),
                       children: [
-                        SizedBox(height: 320, child: picker),
-                        const SizedBox(height: AppSpacing.s4),
-                        lines,
+                        // على الموبايل: المورد الأول، بعدين الأصناف، بعدين الحساب.
+                        _SupplierField(state: state),
+                        const SizedBox(height: AppSpacing.s3),
+                        SizedBox(height: 300, child: picker),
+                        const SizedBox(height: AppSpacing.s3),
+                        _LinesPanel(
+                            state: state, paid: _paid, showSupplier: false),
                       ],
                     ),
             ),
@@ -77,7 +81,12 @@ class _PurchaseEditorPageState extends State<PurchaseEditorPage> {
 class _LinesPanel extends StatelessWidget {
   final PurchaseEditorState state;
   final TextEditingController paid;
-  const _LinesPanel({required this.state, required this.paid});
+  final bool showSupplier;
+  const _LinesPanel({
+    required this.state,
+    required this.paid,
+    this.showSupplier = true,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -86,26 +95,7 @@ class _LinesPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DropdownButtonFormField<String>(
-          initialValue: state.supplierId,
-          isExpanded: true,
-          decoration: InputDecoration(
-            labelText: 'purchases.supplier'.lang,
-            border: const OutlineInputBorder(),
-          ),
-          items: [
-            for (final supplier in state.suppliers)
-              DropdownMenuItem(
-                value: supplier.id,
-                child: Text('${supplier.name}'
-                    '${supplier.totalDebt > 0 ? ' — ${supplier.totalDebt.toStringAsFixed(2)}' : ''}'),
-              ),
-          ],
-          onChanged: (value) {
-            if (value != null) cubit.pickSupplier(value);
-          },
-        ),
-        const SizedBox(height: AppSpacing.s3),
+        if (showSupplier) _SupplierField(state: state),
         if (state.lines.isEmpty)
           Container(
             padding: const EdgeInsets.all(AppSpacing.s4),
@@ -197,6 +187,39 @@ class _LinesPanel extends StatelessWidget {
               : 'purchases.save_purchase'.lang),
         ),
       ],
+    );
+  }
+}
+
+/// اختيار المورد، وفيه اللي علينا له لو عليه فلوس.
+class _SupplierField extends StatelessWidget {
+  final PurchaseEditorState state;
+  const _SupplierField({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<PurchaseEditorCubit>();
+    return DropdownButtonFormField<String>(
+      initialValue: state.supplierId,
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText: 'purchases.supplier'.lang,
+        border: const OutlineInputBorder(),
+      ),
+      items: [
+        for (final supplier in state.suppliers)
+          DropdownMenuItem(
+            value: supplier.id,
+            child: Text(
+              supplier.totalDebt > 0
+                  ? '${supplier.name} — ${supplier.totalDebt.toStringAsFixed(2)}'
+                  : supplier.name,
+            ),
+          ),
+      ],
+      onChanged: (value) {
+        if (value != null) cubit.pickSupplier(value);
+      },
     );
   }
 }
@@ -304,19 +327,38 @@ class _ProductPickerState extends State<_ProductPicker> {
           const SizedBox(height: AppSpacing.s2),
           Expanded(
             child: products.isEmpty
-                ? Center(child: Text('purchases.no_products'.lang))
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.s4),
+                      child: Text(
+                        // فرق بين «مفيش مخزون خالص» و«بحثك ملقاش حاجة».
+                        (query.isEmpty
+                                ? 'purchases.no_products_yet'
+                                : 'purchases.no_products')
+                            .lang,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  )
                 : ListView.builder(
                     itemCount: products.length,
                     itemBuilder: (context, index) {
                       final ProductEntity product = products[index];
-                      return ListTile(
-                        dense: true,
-                        title: Text(product.name),
-                        subtitle: Text(
-                            '${'purchases.stock'.lang}: ${product.stockQuantity}'
-                            ' • ${product.buyPrice.toStringAsFixed(2)}'),
-                        trailing: const Icon(Icons.add, size: 18),
-                        onTap: () => cubit.addProduct(product),
+                      // Material لوحده عشان ضغطة الصنف تبان (الخلفية جوه Container).
+                      return Material(
+                        type: MaterialType.transparency,
+                        child: ListTile(
+                          dense: true,
+                          title: Text(product.name),
+                          subtitle: Text(
+                              '${'purchases.stock'.lang}: ${product.stockQuantity}'
+                              ' • ${product.buyPrice.toStringAsFixed(2)}'),
+                          trailing: const Icon(Icons.add, size: 18),
+                          onTap: () => cubit.addProduct(product),
+                        ),
                       );
                     },
                   ),

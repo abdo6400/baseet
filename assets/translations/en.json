@@ -409,6 +409,7 @@
     "save_purchase": "Save purchase",
     "saving": "Saving…",
     "saved": "Purchase saved and stock updated.",
-    "payment_saved": "Supplier payment recorded."
+    "payment_saved": "Supplier payment recorded.",
+    "no_products_yet": "No products in stock yet. Add them from the Products screen first, then come back here."
   }
 }

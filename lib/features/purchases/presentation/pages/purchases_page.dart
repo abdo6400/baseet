@@ -22,7 +22,13 @@ class PurchasesPage extends StatelessWidget {
         title: Text('purchases.title'.lang),
         actions: [
           TextButton.icon(
-            onPressed: () => context.push(AppRoutes.newPurchase),
+            // بعد ما الفاتورة تتسجل، القايمة والمديونية لازم يتحدثوا.
+            onPressed: () async {
+              final created = await context.push<bool>(AppRoutes.newPurchase);
+              if (created == true && context.mounted) {
+                context.read<PurchasesCubit>().load();
+              }
+            },
             icon: const Icon(Icons.add, size: 18),
             label: Text('purchases.new_purchase'.lang),
           ),
@@ -52,9 +58,7 @@ class PurchasesPage extends StatelessWidget {
                     AppSpacing.s4, AppSpacing.s3, AppSpacing.s4, AppSpacing.s6),
                 children: [
                   _SummaryRow(
-                    debt: state.totalDebt,
-                    purchases: state.purchases,
-                  ),
+                      debt: state.totalDebt, purchases: state.purchases),
                   const SizedBox(height: AppSpacing.s4),
                   _SectionHeader(
                     title: 'purchases.suppliers'.lang,
@@ -65,47 +69,43 @@ class PurchasesPage extends StatelessWidget {
                   if (state.suppliers.isEmpty)
                     _EmptyNote(text: 'purchases.empty_suppliers'.lang)
                   else if (wide)
-                    SizedBox(
-                        height: (72.0 + state.suppliers.length * 52)
-                            .clamp(180.0, 420.0),
-                        child: SizedBox(
-                            height: (72.0 + state.purchases.length * 52)
-                                .clamp(180.0, 420.0),
-                            child: AppDataTable(
-                              columns: [
-                                AppTableColumn(
-                                    label: 'purchases.supplier'.lang, flex: 3),
-                                AppTableColumn(
-                                    label: 'purchases.phone'.lang, flex: 2),
-                                AppTableColumn(
-                                    label: 'purchases.owed'.lang,
-                                    flex: 2,
-                                    align: TextAlign.end),
-                                AppTableColumn(
-                                    label: 'purchases.pay'.lang,
-                                    flex: 1,
-                                    align: TextAlign.end),
-                              ],
-                              rows: [
-                                for (final supplier in state.suppliers)
-                                  [
-                                    Text(supplier.name),
-                                    Text(supplier.phone ?? '—'),
-                                    Text(supplier.totalDebt.toStringAsFixed(2),
-                                        textAlign: TextAlign.end),
-                                    Align(
-                                      alignment: AlignmentDirectional.centerEnd,
-                                      child: TextButton(
-                                        onPressed: supplier.totalDebt <= 0
-                                            ? null
-                                            : () =>
-                                                _paySupplier(context, supplier),
-                                        child: Text('purchases.pay'.lang),
-                                      ),
-                                    ),
-                                  ],
-                              ],
-                            )))
+                    _TableBox(
+                      rows: state.suppliers.length,
+                      child: AppDataTable(
+                        columns: [
+                          AppTableColumn(
+                              label: 'purchases.supplier'.lang, flex: 3),
+                          AppTableColumn(
+                              label: 'purchases.phone'.lang, flex: 2),
+                          AppTableColumn(
+                              label: 'purchases.owed'.lang,
+                              flex: 2,
+                              align: TextAlign.end),
+                          AppTableColumn(
+                              label: 'purchases.pay'.lang,
+                              flex: 1,
+                              align: TextAlign.end),
+                        ],
+                        rows: [
+                          for (final supplier in state.suppliers)
+                            [
+                              Text(supplier.name),
+                              Text(supplier.phone ?? '—'),
+                              Text(supplier.totalDebt.toStringAsFixed(2),
+                                  textAlign: TextAlign.end),
+                              Align(
+                                alignment: AlignmentDirectional.centerEnd,
+                                child: TextButton(
+                                  onPressed: supplier.totalDebt <= 0
+                                      ? null
+                                      : () => _paySupplier(context, supplier),
+                                  child: Text('purchases.pay'.lang),
+                                ),
+                              ),
+                            ],
+                        ],
+                      ),
+                    )
                   else
                     Column(
                       children: [
@@ -124,39 +124,43 @@ class PurchasesPage extends StatelessWidget {
                   if (state.purchases.isEmpty)
                     _EmptyNote(text: 'purchases.empty_purchases'.lang)
                   else if (wide)
-                    AppDataTable(
-                      columns: [
-                        AppTableColumn(label: 'purchases.number'.lang, flex: 2),
-                        AppTableColumn(
-                            label: 'purchases.supplier'.lang, flex: 3),
-                        AppTableColumn(
-                            label: 'purchases.total'.lang,
-                            flex: 2,
-                            align: TextAlign.end),
-                        AppTableColumn(
-                            label: 'purchases.paid'.lang,
-                            flex: 2,
-                            align: TextAlign.end),
-                        AppTableColumn(
-                            label: 'purchases.remaining'.lang,
-                            flex: 2,
-                            align: TextAlign.end),
-                        AppTableColumn(label: 'purchases.date'.lang, flex: 2),
-                      ],
-                      rows: [
-                        for (final purchase in state.purchases)
-                          [
-                            Text(purchase.purchaseNumber),
-                            Text(purchase.supplierName),
-                            Text(purchase.totalAmount.toStringAsFixed(2),
-                                textAlign: TextAlign.end),
-                            Text(purchase.paidAmount.toStringAsFixed(2),
-                                textAlign: TextAlign.end),
-                            Text(purchase.remainingAmount.toStringAsFixed(2),
-                                textAlign: TextAlign.end),
-                            Text(_date(purchase)),
-                          ],
-                      ],
+                    _TableBox(
+                      rows: state.purchases.length,
+                      child: AppDataTable(
+                        columns: [
+                          AppTableColumn(
+                              label: 'purchases.number'.lang, flex: 2),
+                          AppTableColumn(
+                              label: 'purchases.supplier'.lang, flex: 3),
+                          AppTableColumn(
+                              label: 'purchases.total'.lang,
+                              flex: 2,
+                              align: TextAlign.end),
+                          AppTableColumn(
+                              label: 'purchases.paid'.lang,
+                              flex: 2,
+                              align: TextAlign.end),
+                          AppTableColumn(
+                              label: 'purchases.remaining'.lang,
+                              flex: 2,
+                              align: TextAlign.end),
+                          AppTableColumn(label: 'purchases.date'.lang, flex: 2),
+                        ],
+                        rows: [
+                          for (final purchase in state.purchases)
+                            [
+                              Text(purchase.purchaseNumber),
+                              Text(purchase.supplierName),
+                              Text(purchase.totalAmount.toStringAsFixed(2),
+                                  textAlign: TextAlign.end),
+                              Text(purchase.paidAmount.toStringAsFixed(2),
+                                  textAlign: TextAlign.end),
+                              Text(purchase.remainingAmount.toStringAsFixed(2),
+                                  textAlign: TextAlign.end),
+                              Text(_date(purchase)),
+                            ],
+                        ],
+                      ),
                     )
                   else
                     Column(
@@ -176,7 +180,8 @@ class PurchasesPage extends StatelessWidget {
 
   static String _date(Purchase purchase) {
     final d = purchase.createdAt;
-    return '${d.year}/${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')}';
+    return '${d.year}/${d.month.toString().padLeft(2, '0')}/'
+        '${d.day.toString().padLeft(2, '0')}';
   }
 
   Future<void> _addSupplier(BuildContext context) async {
@@ -196,14 +201,22 @@ class PurchasesPage extends StatelessWidget {
     if (amount == null) return;
     final error = await cubit.pay(supplier.id, amount);
     if (!context.mounted) return;
-    if (error != null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error.lang)));
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('purchases.payment_saved'.lang)));
-    }
+    ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text((error ?? 'purchases.payment_saved').lang)));
   }
+}
+
+/// الجداول جوه قايمة طويلة محتاجة طول معروف، عشان هي بتمدد سطورها.
+class _TableBox extends StatelessWidget {
+  final int rows;
+  final Widget child;
+  const _TableBox({required this.rows, required this.child});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: (72.0 + rows * 52).clamp(180.0, 420.0),
+        child: child,
+      );
 }
 
 Future<SaveSupplierParams?> _showSupplierDialog(BuildContext context) {
