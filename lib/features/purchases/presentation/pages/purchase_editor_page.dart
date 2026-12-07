@@ -1,0 +1,328 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:baseet/core/extensions/translation_extension.dart';
+import 'package:baseet/core/theme/tokens/app_radius.dart';
+import 'package:baseet/core/theme/tokens/app_spacing.dart';
+import 'package:baseet/features/catalog/domain/entities/product_entity.dart';
+import '../cubits/purchase_editor_cubit.dart';
+
+/// فاتورة شراء جديدة: مورد، أصناف بكمياتها وتكلفتها، وبعدين المدفوع.
+class PurchaseEditorPage extends StatefulWidget {
+  const PurchaseEditorPage({super.key});
+
+  @override
+  State<PurchaseEditorPage> createState() => _PurchaseEditorPageState();
+}
+
+class _PurchaseEditorPageState extends State<PurchaseEditorPage> {
+  final TextEditingController _search = TextEditingController();
+  final TextEditingController _paid = TextEditingController(text: '0');
+
+  @override
+  void dispose() {
+    _search.dispose();
+    _paid.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text('purchases.new_purchase'.lang)),
+      body: BlocConsumer<PurchaseEditorCubit, PurchaseEditorState>(
+        listenWhen: (previous, current) => current.saving != previous.saving,
+        listener: (context, state) {
+          if (state.saving || state.error != null) return;
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text('purchases.saved'.lang)));
+          Navigator.of(context).pop(true);
+        },
+        builder: (context, state) {
+          final wide = MediaQuery.sizeOf(context).width >= 900;
+          final lines = _LinesPanel(state: state, paid: _paid);
+          final picker = _ProductPicker(search: _search, state: state);
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1100),
+              child: wide
+                  ? Padding(
+                      padding: const EdgeInsets.all(AppSpacing.s4),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                              flex: 3,
+                              child: SingleChildScrollView(child: lines)),
+                          const SizedBox(width: AppSpacing.s4),
+                          Expanded(flex: 2, child: picker),
+                        ],
+                      ),
+                    )
+                  : ListView(
+                      padding: const EdgeInsets.all(AppSpacing.s4),
+                      children: [
+                        SizedBox(height: 320, child: picker),
+                        const SizedBox(height: AppSpacing.s4),
+                        lines,
+                      ],
+                    ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _LinesPanel extends StatelessWidget {
+  final PurchaseEditorState state;
+  final TextEditingController paid;
+  const _LinesPanel({required this.state, required this.paid});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cubit = context.read<PurchaseEditorCubit>();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DropdownButtonFormField<String>(
+          initialValue: state.supplierId,
+          isExpanded: true,
+          decoration: InputDecoration(
+            labelText: 'purchases.supplier'.lang,
+            border: const OutlineInputBorder(),
+          ),
+          items: [
+            for (final supplier in state.suppliers)
+              DropdownMenuItem(
+                value: supplier.id,
+                child: Text('${supplier.name}'
+                    '${supplier.totalDebt > 0 ? ' — ${supplier.totalDebt.toStringAsFixed(2)}' : ''}'),
+              ),
+          ],
+          onChanged: (value) {
+            if (value != null) cubit.pickSupplier(value);
+          },
+        ),
+        const SizedBox(height: AppSpacing.s3),
+        if (state.lines.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.s4),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+            ),
+            child: Text('purchases.pick_products'.lang,
+                style: theme.textTheme.bodyMedium
+                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          )
+        else
+          Container(
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+            ),
+            child: Column(
+              children: [
+                for (final line in state.lines)
+                  _LineRow(
+                      line: line,
+                      onQuantity: cubit.changeQuantity,
+                      onCost: cubit.setUnitCost),
+              ],
+            ),
+          ),
+        const SizedBox(height: AppSpacing.s3),
+        Row(
+          children: [
+            Expanded(
+              child: Text('${'purchases.total'.lang}: '
+                  '${state.total.toStringAsFixed(2)}'),
+            ),
+            Text('${'purchases.remaining'.lang}: '
+                '${state.remaining.toStringAsFixed(2)}'),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.s3),
+        Row(
+          children: [
+            SegmentedButton<String>(
+              segments: [
+                ButtonSegment(
+                    value: 'cash', label: Text('purchases.cash'.lang)),
+                ButtonSegment(
+                    value: 'debt', label: Text('purchases.credit'.lang)),
+              ],
+              selected: {state.paymentMethod},
+              onSelectionChanged: (selection) =>
+                  cubit.setPaymentMethod(selection.first),
+            ),
+            const SizedBox(width: AppSpacing.s3),
+            Expanded(
+              child: TextField(
+                controller: paid,
+                enabled: state.paymentMethod == 'debt',
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: 'purchases.paid'.lang,
+                  border: const OutlineInputBorder(),
+                ),
+                onChanged: (value) =>
+                    cubit.setPaidAmount(double.tryParse(value.trim()) ?? 0),
+              ),
+            ),
+          ],
+        ),
+        if (state.error != null) ...[
+          const SizedBox(height: AppSpacing.s2),
+          Text(state.error!.lang,
+              style: TextStyle(color: theme.colorScheme.error)),
+        ],
+        const SizedBox(height: AppSpacing.s4),
+        FilledButton.icon(
+          onPressed: state.saving
+              ? null
+              : () async {
+                  final error = await cubit.submit();
+                  if (error != null && context.mounted) {
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(SnackBar(content: Text(error.lang)));
+                  }
+                },
+          icon: const Icon(Icons.save_outlined),
+          label: Text(state.saving
+              ? 'purchases.saving'.lang
+              : 'purchases.save_purchase'.lang),
+        ),
+      ],
+    );
+  }
+}
+
+class _LineRow extends StatelessWidget {
+  final PurchaseEditorLine line;
+  final void Function(String productId, int delta) onQuantity;
+  final void Function(String productId, double cost) onCost;
+  const _LineRow({
+    required this.line,
+    required this.onQuantity,
+    required this.onCost,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s3, vertical: AppSpacing.s2),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(line.productName, style: theme.textTheme.titleSmall),
+                Text(line.total.toStringAsFixed(2),
+                    style: theme.textTheme.bodySmall
+                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              ],
+            ),
+          ),
+          IconButton(
+            onPressed: () => onQuantity(line.productId, -1),
+            icon: const Icon(Icons.remove_circle_outline),
+          ),
+          Text('${line.quantity}', style: theme.textTheme.titleMedium),
+          IconButton(
+            onPressed: () => onQuantity(line.productId, 1),
+            icon: const Icon(Icons.add_circle_outline),
+          ),
+          SizedBox(
+            width: 110,
+            child: TextFormField(
+              key: ValueKey('cost-${line.productId}-${line.unitCost}'),
+              initialValue: line.unitCost.toStringAsFixed(2),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(
+                labelText: 'purchases.cost'.lang,
+                isDense: true,
+              ),
+              onFieldSubmitted: (value) =>
+                  onCost(line.productId, double.tryParse(value.trim()) ?? 0),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProductPicker extends StatefulWidget {
+  final TextEditingController search;
+  final PurchaseEditorState state;
+  const _ProductPicker({required this.search, required this.state});
+
+  @override
+  State<_ProductPicker> createState() => _ProductPickerState();
+}
+
+class _ProductPickerState extends State<_ProductPicker> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cubit = context.read<PurchaseEditorCubit>();
+    final state = widget.state;
+    final query = _query.trim();
+    final products = query.isEmpty
+        ? state.products
+        : state.products
+            .where((p) => p.name.contains(query) || p.barcode.contains(query))
+            .toList();
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.s3),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: widget.search,
+            onChanged: (value) => setState(() => _query = value),
+            decoration: InputDecoration(
+              labelText: 'purchases.search_product'.lang,
+              prefixIcon: const Icon(Icons.search),
+              isDense: true,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.s2),
+          Expanded(
+            child: products.isEmpty
+                ? Center(child: Text('purchases.no_products'.lang))
+                : ListView.builder(
+                    itemCount: products.length,
+                    itemBuilder: (context, index) {
+                      final ProductEntity product = products[index];
+                      return ListTile(
+                        dense: true,
+                        title: Text(product.name),
+                        subtitle: Text(
+                            '${'purchases.stock'.lang}: ${product.stockQuantity}'
+                            ' • ${product.buyPrice.toStringAsFixed(2)}'),
+                        trailing: const Icon(Icons.add, size: 18),
+                        onTap: () => cubit.addProduct(product),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}

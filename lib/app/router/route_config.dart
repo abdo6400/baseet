@@ -27,6 +27,10 @@ import 'package:baseet/features/debt_ledger/presentation/pages/payment_voucher_p
 import 'package:baseet/features/inventory/presentation/pages/add_category_page.dart';
 import 'package:baseet/features/pos/presentation/pages/checkout_page.dart';
 import 'package:baseet/features/pos/presentation/pages/pos_page.dart';
+import 'package:baseet/features/purchases/presentation/cubits/purchase_editor_cubit.dart';
+import 'package:baseet/features/purchases/presentation/cubits/purchases_cubit.dart';
+import 'package:baseet/features/purchases/presentation/pages/purchase_editor_page.dart';
+import 'package:baseet/features/purchases/presentation/pages/purchases_page.dart';
 import 'package:baseet/features/reports/presentation/pages/reports_page.dart';
 import 'package:baseet/features/splash/presentation/pages/splash_page.dart';
 import 'package:baseet/app/router/app_routes.dart';
@@ -39,6 +43,16 @@ class AppRouter {
       GoRoute(
           path: AppRoutes.sales,
           builder: (context, state) => const SalesPage()),
+      GoRoute(
+          path: AppRoutes.purchases,
+          builder: (context, state) => BlocProvider(
+              create: (_) => sl<PurchasesCubit>()..load(),
+              child: const PurchasesPage())),
+      GoRoute(
+          path: AppRoutes.newPurchase,
+          builder: (context, state) => BlocProvider(
+              create: (_) => sl<PurchaseEditorCubit>()..load(),
+              child: const PurchaseEditorPage())),
       GoRoute(
           path: AppRoutes.transfer,
           builder: (context, state) => BlocProvider(

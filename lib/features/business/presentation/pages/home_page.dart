@@ -464,6 +464,12 @@ class _ToolsGrid extends StatelessWidget {
         push: true
       ),
       (
+        label: 'purchases.title'.lang,
+        icon: Icons.local_shipping_outlined,
+        route: AppRoutes.purchases,
+        push: true
+      ),
+      (
         label: 'simple.reports'.lang,
         icon: Icons.bar_chart_outlined,
         route: AppRoutes.reports,

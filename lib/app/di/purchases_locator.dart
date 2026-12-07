@@ -3,6 +3,8 @@ import 'package:baseet/features/purchases/data/datasources/purchases_local_datas
 import 'package:baseet/features/purchases/data/repositories/purchases_repository_impl.dart';
 import 'package:baseet/features/purchases/domain/repositories/purchases_repository.dart';
 import 'package:baseet/features/purchases/domain/usecases/purchases_usecases.dart';
+import 'package:baseet/features/purchases/presentation/cubits/purchase_editor_cubit.dart';
+import 'package:baseet/features/purchases/presentation/cubits/purchases_cubit.dart';
 
 void initPurchasesLocator(GetIt sl) {
   sl.registerLazySingleton(() => PurchasesLocalDataSource(sl(), sl()));
@@ -14,4 +16,6 @@ void initPurchasesLocator(GetIt sl) {
   sl.registerLazySingleton(() => CreatePurchaseUseCase(sl()));
   sl.registerLazySingleton(() => PaySupplierUseCase(sl()));
   sl.registerLazySingleton(() => TotalSupplierDebtUseCase(sl()));
+  sl.registerFactory(() => PurchasesCubit(sl(), sl(), sl(), sl()));
+  sl.registerFactory(() => PurchaseEditorCubit(sl(), sl(), sl(), sl()));
 }
