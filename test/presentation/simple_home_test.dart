@@ -41,6 +41,22 @@ class FixtureAssetLoader extends AssetLoader {
           as Map<String, dynamic>;
 }
 
+/// يحفظ صورة الشاشة الحالية كـ PNG وقت تشغيل الاختبار (بيئة CI فقط).
+Future<void> captureScreen(
+    WidgetTester tester, GlobalKey boundary, String dir, String name) async {
+  await tester.runAsync(() async {
+    final image = await (boundary.currentContext!.findRenderObject()!
+            as RenderRepaintBoundary)
+        .toImage(pixelRatio: 1);
+    final bytes =
+        (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer
+            .asUint8List();
+    await Directory(dir).create(recursive: true);
+    await File('$dir/$name.png').writeAsBytes(bytes);
+    image.dispose();
+  });
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
@@ -103,20 +119,9 @@ void main() {
         expect(find.byType(NavigationBar), findsOneWidget);
       }
       final capture = Platform.environment['BASEET_CAPTURE_DIR'];
+      final tag = width.toInt();
       if (capture != null) {
-        await tester.runAsync(() async {
-          final image = await (boundary.currentContext!.findRenderObject()!
-                  as RenderRepaintBoundary)
-              .toImage(pixelRatio: 1);
-          final bytes =
-              (await image.toByteData(format: ui.ImageByteFormat.png))!
-                  .buffer
-                  .asUint8List();
-          await Directory(capture).create(recursive: true);
-          await File('$capture/home-ar-${width.toInt()}.png')
-              .writeAsBytes(bytes);
-          image.dispose();
-        });
+        await captureScreen(tester, boundary, capture, 'home-ar-$tag');
       }
       // This uses the actual app router and products page, not a duplicate test route.
       await tester.ensureVisible(find.text('المنتجات').first);
@@ -127,6 +132,25 @@ void main() {
           '/inventory');
       expect(find.text('إضافة منتج'), findsOneWidget);
       expect(tester.takeException(), isNull);
+      if (capture != null) {
+        await captureScreen(tester, boundary, capture, 'inventory-ar-$tag');
+      }
+      // باقي الشاشات الأساسية: نفس التطبيق ونفس الراوتر، تنقّل حقيقي.
+      for (final (name, path) in [
+        ('pos', '/pos'),
+        ('invoices', '/sales'),
+        ('debts', '/debt-ledger'),
+        ('reports', '/reports'),
+      ]) {
+        appRouter.router.go(path);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'screen $name');
+        if (capture != null) {
+          await captureScreen(tester, boundary, capture, '$name-ar-$tag');
+        }
+      }
+      appRouter.router.go('/home');
+      await tester.pumpAndSettle();
       await tester.pumpWidget(const SizedBox.shrink());
       await sl.reset();
     });

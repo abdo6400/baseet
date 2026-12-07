@@ -327,6 +327,7 @@
     "account": "عرض الحساب",
     "record_payment": "تسجيل سداد",
     "opening_debt": "مبلغ قديم على العميل (اختياري)",
-    "general": "عام"
+    "general": "عام",
+    "tools_section": "كل الأدوات"
   }
 }

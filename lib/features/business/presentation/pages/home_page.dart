@@ -1,175 +1,514 @@
+import 'dart:ui' as ui;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/app/router/app_routes.dart';
+import 'package:baseet/core/theme/tokens/app_radius.dart';
+import 'package:baseet/core/theme/tokens/app_spacing.dart';
 import '../cubits/business_cubit.dart';
 
+/// الرئيسية: مهمة واحدة واضحة (بيع جديد)، بعدها أرقام اليوم، وبعدها بقية الأدوات.
+/// الترتيب مقصود: الكاشير بيدخل يعمل بيعة، مش يتفرج على شبكة أيقونات متساوية.
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text('simple.home'.lang), actions: [
+  Widget build(BuildContext context) {
+    return Scaffold(
+      // شاشة جذر: مفيش سهم رجوع.
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        title: Text('app_name'.lang),
+        actions: [
           IconButton(
-              tooltip: 'simple.refresh'.lang,
-              onPressed: () => context.read<BusinessCubit>().load(),
-              icon: const Icon(Icons.refresh)),
-        ]),
-        body: BlocBuilder<BusinessCubit, BusinessState>(
-            builder: (context, state) {
+            tooltip: 'simple.refresh'.lang,
+            onPressed: () => context.read<BusinessCubit>().load(),
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      body: BlocBuilder<BusinessCubit, BusinessState>(
+        builder: (context, state) {
           final data = state.data;
           final theme = Theme.of(context);
+          final hasProducts = data.products.isNotEmpty;
           return RefreshIndicator(
-              onRefresh: () => context.read<BusinessCubit>().load(),
-              child: ListView(padding: const EdgeInsets.all(16), children: [
-                Text(data.storeName.isEmpty ? 'app_name'.lang : data.storeName,
-                    style: theme.textTheme.headlineSmall),
-                const SizedBox(height: 4),
-                Text('simple.home_hint'.lang),
-                const SizedBox(height: 16),
-                if (state.loading) const LinearProgressIndicator(),
-                if (state.error != null)
+            onRefresh: () => context.read<BusinessCubit>().load(),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.s4, AppSpacing.s2, AppSpacing.s4, AppSpacing.s8),
+              children: [
+                _StoreHeader(
+                  storeName: data.storeName.isEmpty
+                      ? 'app_name'.lang
+                      : data.storeName,
+                ),
+                const SizedBox(height: AppSpacing.s4),
+                _PrimaryAction(
+                  title: 'simple.sell'.lang,
+                  subtitle: 'simple.sell_hint'.lang,
+                  onTap: () => context.go(AppRoutes.pos),
+                ),
+                if (state.loading) ...[
+                  const SizedBox(height: AppSpacing.s3),
+                  const LinearProgressIndicator(),
+                ],
+                if (state.error != null) ...[
+                  const SizedBox(height: AppSpacing.s3),
                   Text(state.error!.lang,
                       style: TextStyle(color: theme.colorScheme.error)),
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Expanded(child: _Stat('simple.today_sales', data.todaySales)),
-                  const SizedBox(width: 10),
-                  Expanded(
-                      child: _Stat('simple.customer_debt', data.totalDebt)),
-                ]),
-                if (data.lowStock > 0)
-                  Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: TextButton.icon(
-                          onPressed: () => context.go(AppRoutes.inventory),
-                          icon: const Icon(Icons.warning_amber),
-                          label: Text(
-                              '${'simple.low_stock'.lang}: ${data.lowStock}'))),
-                if (!state.loading && data.products.isEmpty)
-                  Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Card(
-                          margin: EdgeInsets.zero,
-                          child: ListTile(
-                            contentPadding: const EdgeInsets.all(12),
-                            leading: const Icon(Icons.add_circle_outline),
-                            title: Text('simple.first_product'.lang),
-                            subtitle: Text('simple.first_product_hint'.lang),
-                            onTap: () => context.push(AppRoutes.addProduct),
-                          ))),
-                const SizedBox(height: 16),
-                LayoutBuilder(builder: (context, box) {
-                  final wide = box.maxWidth > 800;
-                  final columns = wide ? 3 : 2;
-                  final items = [
-                    (
-                      'simple.sell',
-                      'simple.sell_hint',
-                      Icons.shopping_cart_outlined,
-                      AppRoutes.pos
+                ],
+                const SizedBox(height: AppSpacing.s3),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: _StatTile(
+                        label: 'simple.today_sales'.lang,
+                        value: data.todaySales,
+                        icon: Icons.trending_up,
+                      ),
                     ),
-                    (
-                      'simple.products',
-                      'simple.products_hint',
-                      Icons.inventory_2_outlined,
-                      AppRoutes.inventory
+                    const SizedBox(width: AppSpacing.s3),
+                    Expanded(
+                      child: _StatTile(
+                        label: 'simple.customer_debt'.lang,
+                        value: data.totalDebt,
+                        icon: Icons.account_balance_wallet_outlined,
+                        tone: _StatTone.debt,
+                      ),
                     ),
-                    (
-                      'simple.customers',
-                      'simple.customers_hint',
-                      Icons.people_outline,
-                      AppRoutes.debts
-                    ),
-                    (
-                      'simple.invoices',
-                      'simple.invoices_hint',
-                      Icons.receipt_long_outlined,
-                      AppRoutes.sales
-                    ),
-                    (
-                      'simple.reports',
-                      'simple.reports_hint',
-                      Icons.bar_chart_outlined,
-                      AppRoutes.reports
-                    ),
-                    (
-                      'simple.transfer',
-                      'simple.transfer_hint',
-                      Icons.qr_code_2,
-                      AppRoutes.transfer
-                    ),
-                  ];
-                  return Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: items
-                          .map((item) => SizedBox(
-                              width:
-                                  (box.maxWidth - 10 * (columns - 1)) / columns,
-                              child: Card(
-                                  margin: EdgeInsets.zero,
-                                  child: InkWell(
-                                    borderRadius: BorderRadius.circular(16),
-                                    onTap: () {
-                                      if (item.$4 == AppRoutes.sales ||
-                                          item.$4 == AppRoutes.transfer) {
-                                        context.push(item.$4);
-                                      } else {
-                                        context.go(item.$4);
-                                      }
-                                    },
-                                    child: Padding(
-                                        padding: const EdgeInsets.all(14),
-                                        child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Icon(item.$3,
-                                                  size: 28,
-                                                  color: theme
-                                                      .colorScheme.primary),
-                                              const SizedBox(height: 10),
-                                              Text(item.$1.lang,
-                                                  style: theme
-                                                      .textTheme.titleMedium),
-                                              if (wide) ...[
-                                                const SizedBox(height: 6),
-                                                Text(item.$2.lang)
-                                              ],
-                                            ])),
-                                  ))))
-                          .toList());
-                }),
-                const SizedBox(height: 12),
-                ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.settings_outlined),
-                    title: Text('simple.settings'.lang),
-                    onTap: () => context.go(AppRoutes.more)),
-                Text('simple.local_only'.lang,
-                    style: theme.textTheme.bodySmall),
-                const SizedBox(height: 12),
-              ]));
-        }),
-      );
+                  ],
+                ),
+                if (data.lowStock > 0) ...[
+                  const SizedBox(height: AppSpacing.s3),
+                  _LowStockBanner(
+                    count: data.lowStock,
+                    onTap: () => context.go(AppRoutes.inventory),
+                  ),
+                ],
+                if (!state.loading && !hasProducts) ...[
+                  const SizedBox(height: AppSpacing.s3),
+                  _FirstProductCard(
+                    onTap: () => context.push(AppRoutes.addProduct),
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.s6),
+                Text(
+                  'simple.tools_section'.lang,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.s3),
+                _ToolsGrid(hasProducts: hasProducts),
+                const SizedBox(height: AppSpacing.s5),
+                _SettingsRow(onTap: () => context.go(AppRoutes.more)),
+                const SizedBox(height: AppSpacing.s3),
+                Text(
+                  'simple.local_only'.lang,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
 }
 
-class _Stat extends StatelessWidget {
+class _StoreHeader extends StatelessWidget {
+  final String storeName;
+  const _StoreHeader({required this.storeName});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          storeName,
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: AppSpacing.s1),
+        Text(
+          'simple.home_hint'.lang,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// الإجراء الأساسي: بيشة واحدة كبيرة بلون العلامة، مش كارت زي الباقي.
+class _PrimaryAction extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  const _PrimaryAction({
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final onPrimary = theme.colorScheme.onPrimary;
+    return Material(
+      color: theme.colorScheme.primary,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.s5, vertical: AppSpacing.s5),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: onPrimary.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                ),
+                child: Icon(Icons.shopping_cart_outlined,
+                    color: onPrimary, size: 24),
+              ),
+              const SizedBox(width: AppSpacing.s4),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        color: onPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: onPrimary.withValues(alpha: 0.82),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.arrow_back, color: onPrimary, size: 20),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+enum _StatTone { sales, debt }
+
+class _StatTile extends StatelessWidget {
   final String label;
   final double value;
-  const _Stat(this.label, this.value);
+  final IconData icon;
+  final _StatTone tone;
+  const _StatTile({
+    required this.label,
+    required this.value,
+    required this.icon,
+    this.tone = _StatTone.sales,
+  });
+
   @override
-  Widget build(BuildContext context) => Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-          padding: const EdgeInsets.all(14),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label.lang),
-            const SizedBox(height: 4),
-            Text('${value.toStringAsFixed(2)} ${'pos_currency'.lang}',
-                style: Theme.of(context).textTheme.titleLarge,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis),
-          ])));
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final valueColor = tone == _StatTone.debt
+        ? theme.colorScheme.secondary
+        : theme.colorScheme.primary;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.s4),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 16, color: theme.colorScheme.onSurfaceVariant),
+              const SizedBox(width: AppSpacing.s1),
+              Expanded(
+                child: Text(
+                  label,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.s2),
+          Text(
+            '${value.toStringAsFixed(2)} ${'pos_currency'.lang}',
+            // أرقام بعرض ثابت عشان المقارنة بالعين تبقى سهلة.
+            style: theme.textTheme.titleLarge?.copyWith(
+              color: valueColor,
+              fontWeight: FontWeight.w700,
+              fontFeatures: [ui.FontFeature.tabularFigures()],
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LowStockBanner extends StatelessWidget {
+  final int count;
+  final VoidCallback onTap;
+  const _LowStockBanner({required this.count, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.tertiary.withValues(alpha: 0.10),
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.s4, vertical: AppSpacing.s3),
+          child: Row(
+            children: [
+              Icon(Icons.warning_amber_rounded,
+                  size: 18, color: theme.colorScheme.tertiary),
+              const SizedBox(width: AppSpacing.s2),
+              Expanded(
+                child: Text(
+                  '${'simple.low_stock'.lang}: $count',
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ),
+              const Icon(Icons.arrow_back, size: 16),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FirstProductCard extends StatelessWidget {
+  final VoidCallback onTap;
+  const _FirstProductCard({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: theme.colorScheme.primary, width: 1.5),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.s4),
+          child: Row(
+            children: [
+              Icon(Icons.add_circle_outline,
+                  color: theme.colorScheme.primary, size: 24),
+              const SizedBox(width: AppSpacing.s3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'simple.first_product'.lang,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'simple.first_product_hint'.lang,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ToolsGrid extends StatelessWidget {
+  final bool hasProducts;
+  const _ToolsGrid({required this.hasProducts});
+
+  @override
+  Widget build(BuildContext context) {
+    final items = <({String label, IconData icon, String route, bool push})>[
+      (
+        label: 'simple.products'.lang,
+        icon: Icons.inventory_2_outlined,
+        route: AppRoutes.inventory,
+        push: false
+      ),
+      (
+        label: 'simple.customers'.lang,
+        icon: Icons.people_outline,
+        route: AppRoutes.debts,
+        push: false
+      ),
+      (
+        label: 'simple.invoices'.lang,
+        icon: Icons.receipt_long_outlined,
+        route: AppRoutes.sales,
+        push: true
+      ),
+      (
+        label: 'simple.reports'.lang,
+        icon: Icons.bar_chart_outlined,
+        route: AppRoutes.reports,
+        push: false
+      ),
+      (
+        label: 'simple.transfer'.lang,
+        icon: Icons.qr_code_2,
+        route: AppRoutes.transfer,
+        push: true
+      ),
+    ];
+    return LayoutBuilder(builder: (context, box) {
+      final columns = box.maxWidth > 800 ? 3 : 2;
+      final width = (box.maxWidth - AppSpacing.s3 * (columns - 1)) / columns;
+      return Wrap(
+        spacing: AppSpacing.s3,
+        runSpacing: AppSpacing.s3,
+        children: [
+          for (final item in items)
+            SizedBox(
+              width: width,
+              child: _ToolTile(
+                label: item.label,
+                icon: item.icon,
+                onTap: () => item.push
+                    ? context.push(item.route)
+                    : context.go(item.route),
+              ),
+            ),
+        ],
+      );
+    });
+  }
+}
+
+class _ToolTile extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+  const _ToolTile({
+    required this.label,
+    required this.icon,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.surface,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.s4, vertical: AppSpacing.s4),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            border: Border.all(color: theme.colorScheme.outlineVariant),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 20, color: theme.colorScheme.primary),
+              const SizedBox(width: AppSpacing.s2),
+              Expanded(
+                child: Text(
+                  label,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                  maxLines: 2,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsRow extends StatelessWidget {
+  final VoidCallback onTap;
+  const _SettingsRow({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.s2),
+          child: Row(
+            children: [
+              Icon(Icons.settings_outlined,
+                  size: 20, color: theme.colorScheme.onSurfaceVariant),
+              const SizedBox(width: AppSpacing.s2),
+              Expanded(
+                child: Text('simple.settings'.lang,
+                    style: theme.textTheme.bodyMedium),
+              ),
+              Icon(Icons.arrow_back,
+                  size: 16, color: theme.colorScheme.onSurfaceVariant),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:baseet/core/theme/tokens/app_primitive_tokens.dart';
 
 abstract class AppLightSemanticTokens {
-  static const Color primary = AppPrimitiveTokens.emerald800;
-  static const Color primaryContainer = AppPrimitiveTokens.emerald700;
+  static const Color primary = Color(0xFF0B5C3B);
+  static const Color primaryContainer = Color(0xFF12744C);
   static const Color onPrimary = AppPrimitiveTokens.baseWhite;
   static const Color onPrimaryContainer = AppPrimitiveTokens.emerald50;
 
@@ -16,22 +16,22 @@ abstract class AppLightSemanticTokens {
   static const Color tertiaryContainer = AppPrimitiveTokens.amber600;
   static const Color onTertiary = AppPrimitiveTokens.baseWhite;
 
-  static const Color background = AppPrimitiveTokens.slate50;
+  static const Color background = Color(0xFFF6F7F4);
   static const Color onBackground = AppPrimitiveTokens.slate950;
 
   static const Color surface = AppPrimitiveTokens.baseWhite;
-  static const Color onSurface = AppPrimitiveTokens.slate950;
-  static const Color onSurfaceVariant = AppPrimitiveTokens.slate700;
+  static const Color onSurface = Color(0xFF0E1712);
+  static const Color onSurfaceVariant = Color(0xFF5B6862);
 
   static const Color surfaceContainerLowest = AppPrimitiveTokens.baseWhite;
-  static const Color surfaceContainerLow = Color(0xFFEFF4FF);
-  static const Color surfaceContainer = Color(0xFFE5EEFF);
-  static const Color surfaceContainerHigh = Color(0xFFDCE9FF);
-  static const Color surfaceContainerHighest = Color(0xFFD3E4FE);
+  static const Color surfaceContainerLow = Color(0xFFF0F2EE);
+  static const Color surfaceContainer = Color(0xFFE8EBE6);
+  static const Color surfaceContainerHigh = Color(0xFFDFE4DD);
+  static const Color surfaceContainerHighest = Color(0xFFD6DCD4);
 
   static const Color borderPrimary = AppPrimitiveTokens.slate600;
-  static const Color borderSecondary = AppPrimitiveTokens.slate300;
-  static const Color borderTertiary = AppPrimitiveTokens.slate150;
+  static const Color borderSecondary = Color(0xFFE3E7E1);
+  static const Color borderTertiary = Color(0xFFEFF2ED);
 
   static const Color error = AppPrimitiveTokens.red800;
   static const Color onError = AppPrimitiveTokens.baseWhite;

@@ -327,6 +327,7 @@
     "account": "View account",
     "record_payment": "Record payment",
     "opening_debt": "Previous amount owed (optional)",
-    "general": "General"
+    "general": "General",
+    "tools_section": "All tools"
   }
 }
