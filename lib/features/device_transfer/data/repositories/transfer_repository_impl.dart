@@ -36,7 +36,7 @@ class TransferRepositoryImpl implements TransferRepository {
         final result = await FilePicker.saveFile(
             fileName:
                 'baseet-${DateTime.now().toIso8601String().substring(0, 10)}.baseet',
-            type: FileType.custom,
+            // في file_picker 13 باراميتر type مابقاش له تأثير في saveFile، والامتداد بيتحدد من allowedExtensions.
             allowedExtensions: ['baseet'],
             bytes: Uint8List.fromList(utf8.encode(data.contents)));
         return result != null;
