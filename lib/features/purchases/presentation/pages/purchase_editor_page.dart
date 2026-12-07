@@ -83,8 +83,9 @@ class _PurchaseEditorPageState extends State<PurchaseEditorPage> {
 /// طول قايمة الأصناف على الموبايل: بقت على قد سطور كاملة،
 /// عشان مفيش سطر بيتقطع نصه في الآخر.
 double _pickerHeight(int products) {
+  // نفس الارتفاع اللي بنفرضه على السطر تحت، فالطول بيطلع على سطر كامل دايمًا.
   const search = 84.0;
-  const row = 64.0;
+  const row = 72.0;
   const maxRows = 3;
   final rows = products < maxRows ? products : maxRows;
   return search + row * rows;
@@ -115,7 +116,11 @@ class _LinesPanel extends StatelessWidget {
               color: theme.colorScheme.surface,
               borderRadius: BorderRadius.circular(AppRadius.md),
             ),
-            child: Text('purchases.pick_products'.lang,
+            child: Text(
+                (showSupplier
+                        ? 'purchases.pick_products'
+                        : 'purchases.pick_products_phone')
+                    .lang,
                 style: theme.textTheme.bodyMedium
                     ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
           )
@@ -359,17 +364,21 @@ class _ProductPickerState extends State<_ProductPicker> {
                     itemCount: products.length,
                     itemBuilder: (context, index) {
                       final ProductEntity product = products[index];
-                      // Material لوحده عشان ضغطة الصنف تبان (الخلفية جوه Container).
-                      return Material(
-                        type: MaterialType.transparency,
-                        child: ListTile(
-                          dense: true,
-                          title: Text(product.name),
-                          subtitle: Text(
-                              '${'purchases.stock'.lang}: ${product.stockQuantity}'
-                              ' • ${product.buyPrice.toStringAsFixed(2)}'),
-                          trailing: const Icon(Icons.add, size: 18),
-                          onTap: () => cubit.addProduct(product),
+                      // Material لوحده عشان ضغطة الصنف تبان (الخلفية جوه Container)،
+                      // والطول ثابت عشان آخر سطر مايتقطعش نصه.
+                      return SizedBox(
+                        height: 72,
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: ListTile(
+                            dense: true,
+                            title: Text(product.name),
+                            subtitle: Text(
+                                '${'purchases.stock'.lang}: ${product.stockQuantity}'
+                                ' • ${product.buyPrice.toStringAsFixed(2)}'),
+                            trailing: const Icon(Icons.add, size: 18),
+                            onTap: () => cubit.addProduct(product),
+                          ),
                         ),
                       );
                     },
