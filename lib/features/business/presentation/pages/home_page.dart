@@ -684,7 +684,9 @@ class _DesktopHome extends StatelessWidget {
                       Text('آخر العمليات', style: theme.textTheme.titleSmall),
                       const SizedBox(height: AppSpacing.s2),
                       SizedBox(
-                        height: 300,
+                        // ارتفاع الجدول على قد صفوفه، ما يسيبش فراغ ميت.
+                        height: (72.0 + recentSales.length * 52)
+                            .clamp(180.0, 380.0),
                         child: recentSales.isEmpty
                             ? Text('simple.no_invoices'.lang)
                             : AppDataTable(
@@ -738,7 +740,15 @@ class _DesktopHome extends StatelessWidget {
                                 ],
                               ),
                       ),
-                      const SizedBox(height: AppSpacing.s4),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.s4),
+                Expanded(
+                  flex: 2,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
                       Text('simple.low_stock'.lang,
                           style: theme.textTheme.titleSmall),
                       const SizedBox(height: AppSpacing.s2),
@@ -800,61 +810,6 @@ class _DesktopHome extends StatelessWidget {
                               ],
                             ),
                           ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.s4),
-                SizedBox(
-                  width: 300,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text('simple.tools_section'.lang,
-                          style: theme.textTheme.titleSmall),
-                      const SizedBox(height: AppSpacing.s2),
-                      _ToolTile(
-                        label: 'simple.products'.lang,
-                        icon: Icons.inventory_2_outlined,
-                        onTap: () => context.go(AppRoutes.inventory),
-                      ),
-                      const SizedBox(height: AppSpacing.s2),
-                      _ToolTile(
-                        label: 'simple.customers'.lang,
-                        icon: Icons.people_outline,
-                        onTap: () => context.go(AppRoutes.debts),
-                      ),
-                      const SizedBox(height: AppSpacing.s2),
-                      _ToolTile(
-                        label: 'simple.invoices'.lang,
-                        icon: Icons.receipt_long_outlined,
-                        onTap: () => context.push(AppRoutes.sales),
-                      ),
-                      const SizedBox(height: AppSpacing.s2),
-                      _ToolTile(
-                        label: 'purchases.title'.lang,
-                        icon: Icons.local_shipping_outlined,
-                        onTap: () => context.push(AppRoutes.purchases),
-                      ),
-                      const SizedBox(height: AppSpacing.s2),
-                      _ToolTile(
-                        label: 'simple.movements'.lang,
-                        icon: Icons.swap_vert,
-                        onTap: () => context.push(AppRoutes.stockMovements),
-                      ),
-                      const SizedBox(height: AppSpacing.s2),
-                      _ToolTile(
-                        label: 'simple.reports'.lang,
-                        icon: Icons.bar_chart_outlined,
-                        onTap: () => context.go(AppRoutes.reports),
-                      ),
-                      const SizedBox(height: AppSpacing.s2),
-                      _ToolTile(
-                        label: 'simple.transfer'.lang,
-                        icon: Icons.qr_code_2,
-                        onTap: () => context.push(AppRoutes.transfer),
-                      ),
-                      const SizedBox(height: AppSpacing.s2),
-                      _SettingsRow(onTap: () => context.go(AppRoutes.more)),
                     ],
                   ),
                 ),
