@@ -10,7 +10,10 @@ on:
   push:
     branches: ['**']
     tags: ['v*']
-    paths: ['activation_app/**']
+    paths:
+      - 'activation_app/**'
+      # تغيير الـ workflow نفسه لازم يعيد البناء كمان
+      - '.github/workflows/activation-apk.yml'
 
 permissions:
   contents: read
