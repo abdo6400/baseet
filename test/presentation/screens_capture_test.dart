@@ -81,6 +81,11 @@ void main() {
       for (final (name, path) in screens) {
         sl<AppRouter>().router.go(path);
         await settle(tester);
+        // قراءة الداتا من قاعدة البيانات شغل حقيقي مش وهمي، فبنسيبه يخلص.
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 400)),
+        );
+        await settle(tester);
         expect(tester.takeException(), isNull, reason: 'screen $name');
         if (capture == null) continue;
         await tester.runAsync(() async {

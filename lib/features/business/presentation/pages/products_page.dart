@@ -5,13 +5,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/app/router/app_routes.dart';
+import 'package:baseet/core/common/widgets/app_data_table.dart';
 import 'package:baseet/core/theme/tokens/app_radius.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
 import 'package:baseet/features/catalog/domain/entities/product_entity.dart';
 import '../cubits/business_cubit.dart';
 
-/// المخزون: بحث سريع، فلتر النواقص، وقائمة المنتجات بأسعارها وكمياتها.
-/// زر الإضافة في الهيدر مش عايم فوق قائمة التنقل.
+/// المخزون: بحث وفلتر من الهيدر، وبعدها إما جدول كثيف على الديسكتوب
+/// أو كروت على الموبايل. الاتنين بيقروا نفس البيانات.
 class ProductsPage extends StatefulWidget {
   const ProductsPage({super.key});
   @override
@@ -25,6 +26,7 @@ class _ProductsPageState extends State<ProductsPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final wide = MediaQuery.sizeOf(context).width >= 1000;
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -49,94 +51,208 @@ class _ProductsPageState extends State<ProductsPage> {
               .toList();
           return Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 960),
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.s4,
-                      AppSpacing.s3,
-                      AppSpacing.s4,
-                      0,
+              constraints: BoxConstraints(maxWidth: wide ? 1200 : 960),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.s4,
+                  AppSpacing.s3,
+                  AppSpacing.s4,
+                  wide ? AppSpacing.s4 : 96,
+                ),
+                child: Column(
+                  children: [
+                    _Header(
+                      query: query,
+                      lowOnly: lowOnly,
+                      count: products.length,
+                      onQuery: (value) => setState(() => query = value),
+                      onLowOnly: (value) => setState(() => lowOnly = value),
                     ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            decoration: InputDecoration(
-                              prefixIcon: const Icon(Icons.search),
-                              hintText: 'simple.product_search'.lang,
-                            ),
-                            onChanged: (value) => setState(() => query = value),
-                          ),
+                    if (state.loading) const LinearProgressIndicator(),
+                    if (state.error != null)
+                      Padding(
+                        padding: const EdgeInsets.all(AppSpacing.s4),
+                        child: Text(
+                          state.error!.lang,
+                          style: TextStyle(color: theme.colorScheme.error),
                         ),
-                        const SizedBox(width: AppSpacing.s2),
-                        FilledButton.icon(
-                          onPressed: () => context.push(AppRoutes.addProduct),
-                          icon: const Icon(Icons.add, size: 18),
-                          label: Text('simple.add_product'.lang),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.s4,
-                      vertical: AppSpacing.s2,
-                    ),
-                    child: Row(
-                      children: [
-                        FilterChip(
-                          label: Text('simple.low_stock'.lang),
-                          selected: lowOnly,
-                          onSelected: (value) =>
-                              setState(() => lowOnly = value),
-                        ),
-                        const Spacer(),
-                        Text(
-                          '${products.length} ${'simple.products'.lang}',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (state.loading) const LinearProgressIndicator(),
-                  if (state.error != null)
-                    Padding(
-                      padding: const EdgeInsets.all(AppSpacing.s4),
-                      child: Text(
-                        state.error!.lang,
-                        style: TextStyle(color: theme.colorScheme.error),
                       ),
+                    const SizedBox(height: AppSpacing.s3),
+                    Expanded(
+                      child: products.isEmpty
+                          ? _EmptyProducts(query: query.isEmpty ? null : query)
+                          : wide
+                              ? _ProductsTable(products: products)
+                              : _ProductsCards(products: products),
                     ),
-                  Expanded(
-                    child: products.isEmpty
-                        ? _EmptyProducts(query: query.isEmpty ? null : query)
-                        : ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(
-                              AppSpacing.s4,
-                              0,
-                              AppSpacing.s4,
-                              96,
-                            ),
-                            itemCount: products.length,
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(height: AppSpacing.s2),
-                            itemBuilder: (context, index) => _ProductRow(
-                              product: products[index],
-                              onTap: () => context.push(
-                                  AppRoutes.editProductPath(
-                                      products[index].id)),
-                            ),
-                          ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  final String query;
+  final bool lowOnly;
+  final int count;
+  final ValueChanged<String> onQuery;
+  final ValueChanged<bool> onLowOnly;
+
+  const _Header({
+    required this.query,
+    required this.lowOnly,
+    required this.count,
+    required this.onQuery,
+    required this.onLowOnly,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final search = TextField(
+      decoration: InputDecoration(
+        isDense: true,
+        prefixIcon: const Icon(Icons.search),
+        hintText: 'simple.product_search'.lang,
+      ),
+      onChanged: onQuery,
+    );
+    final filter = FilterChip(
+      label: Text('simple.low_stock'.lang),
+      selected: lowOnly,
+      onSelected: onLowOnly,
+    );
+    final countText = Text(
+      '$count ${'simple.products'.lang}',
+      style: theme.textTheme.bodySmall?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
+    );
+    final addButton = FilledButton.icon(
+      onPressed: () => context.push(AppRoutes.addProduct),
+      icon: const Icon(Icons.add, size: 18),
+      label: Text('simple.add_product'.lang),
+    );
+    return LayoutBuilder(
+      builder: (context, box) {
+        // الموبايل: البحث لوحده فوق، وأدوات الفلترة تحته.
+        if (box.maxWidth < 700) {
+          return Column(
+            children: [
+              search,
+              const SizedBox(height: AppSpacing.s2),
+              Row(
+                children: [
+                  filter,
+                  const SizedBox(width: AppSpacing.s2),
+                  countText
+                ],
+              ),
+            ],
+          );
+        }
+        return Row(
+          children: [
+            SizedBox(width: 280, child: search),
+            const SizedBox(width: AppSpacing.s2),
+            filter,
+            const SizedBox(width: AppSpacing.s3),
+            countText,
+            const Spacer(),
+            addButton,
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _ProductsTable extends StatelessWidget {
+  final List<ProductEntity> products;
+  const _ProductsTable({required this.products});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final money = theme.textTheme.bodyMedium?.copyWith(
+      fontWeight: FontWeight.w600,
+      fontFeatures: [ui.FontFeature.tabularFigures()],
+    );
+    return AppDataTable(
+      onRowTap: (index) =>
+          context.push(AppRoutes.editProductPath(products[index].id)),
+      columns: const [
+        AppTableColumn(label: 'المنتج', flex: 5),
+        AppTableColumn(label: 'الباركود', flex: 3),
+        AppTableColumn(label: 'الكمية', flex: 2, align: TextAlign.end),
+        AppTableColumn(label: 'سعر الشراء', flex: 2, align: TextAlign.end),
+        AppTableColumn(label: 'سعر البيع', flex: 2, align: TextAlign.end),
+        AppTableColumn(label: 'الحالة', flex: 2),
+      ],
+      rows: [
+        for (final product in products)
+          [
+            Text(
+              product.name,
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(fontWeight: FontWeight.w600),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            Text(
+              product.barcode.isEmpty ? '—' : product.barcode,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            Text('${product.stockQuantity}', maxLines: 1, style: money),
+            Text(
+              product.buyPrice.toStringAsFixed(2),
+              maxLines: 1,
+              style: money,
+            ),
+            Text(
+              product.sellPrice.toStringAsFixed(2),
+              maxLines: 1,
+              style: money,
+            ),
+            Text(
+              product.isLowStock ? 'قرب يخلص' : 'متوفر',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: product.isLowStock
+                    ? theme.colorScheme.tertiary
+                    : theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+      ],
+    );
+  }
+}
+
+class _ProductsCards extends StatelessWidget {
+  final List<ProductEntity> products;
+  const _ProductsCards({required this.products});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.separated(
+      itemCount: products.length,
+      separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.s2),
+      itemBuilder: (context, index) => _ProductRow(
+        product: products[index],
+        onTap: () =>
+            context.push(AppRoutes.editProductPath(products[index].id)),
       ),
     );
   }

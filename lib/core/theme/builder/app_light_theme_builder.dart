@@ -109,13 +109,21 @@ ThemeData buildAppLightTheme({String? fontFamily, Locale? locale}) {
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+        textStyle: TextStyle(
+          fontFamily: effectiveFontFamily,
+          fontWeight: FontWeight.w600,
+          fontSize: 15,
+        ),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: AppLightSemanticTokens.primary,
-        textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+        textStyle: TextStyle(
+          fontFamily: effectiveFontFamily,
+          fontWeight: FontWeight.w600,
+          fontSize: 14,
+        ),
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
@@ -194,7 +202,8 @@ ThemeData buildAppLightTheme({String? fontFamily, Locale? locale}) {
       backgroundColor: AppLightSemanticTokens.surfaceContainerLow,
       selectedColor: AppLightSemanticTokens.primary,
       side: const BorderSide(color: AppLightSemanticTokens.borderTertiary),
-      labelStyle: const TextStyle(
+      labelStyle: TextStyle(
+        fontFamily: effectiveFontFamily,
         fontSize: 13,
         fontWeight: FontWeight.w500,
         color: AppLightSemanticTokens.onSurface,
