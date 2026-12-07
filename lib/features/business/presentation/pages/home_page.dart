@@ -605,7 +605,7 @@ class _DesktopHome extends StatefulWidget {
   State<_DesktopHome> createState() => _DesktopHomeState();
 }
 
-enum _InvoiceFilter { all, cash, credit, unpaid }
+enum _InvoiceFilter { all, cash, credit, unpaid, returned }
 
 class _DesktopHomeState extends State<_DesktopHome> {
   _InvoiceFilter filter = _InvoiceFilter.all;
@@ -631,6 +631,7 @@ class _DesktopHomeState extends State<_DesktopHome> {
       _InvoiceFilter.cash => sale.paymentMethod == 'cash',
       _InvoiceFilter.credit => sale.paymentMethod != 'cash',
       _InvoiceFilter.unpaid => sale.remaining > 0,
+      _InvoiceFilter.returned => sale.hasReturn,
     };
   }
 
@@ -856,6 +857,7 @@ class _DesktopHomeState extends State<_DesktopHome> {
             (_InvoiceFilter.cash, 'نقدي'),
             (_InvoiceFilter.credit, 'آجل'),
             (_InvoiceFilter.unpaid, 'غير مسددة'),
+            (_InvoiceFilter.returned, 'مرتجع'),
           ])
             Padding(
               padding: const EdgeInsetsDirectional.only(end: AppSpacing.s2),
@@ -895,7 +897,7 @@ class _DesktopHomeState extends State<_DesktopHome> {
             AppTableColumn(label: 'الأصناف', flex: 3, align: TextAlign.center),
             AppTableColumn(label: 'طريقة الدفع', flex: 4),
             AppTableColumn(label: 'الإجمالي', flex: 3, align: TextAlign.end),
-            AppTableColumn(label: 'الحالة', flex: 4),
+            AppTableColumn(label: 'الحالة', flex: 5),
             AppTableColumn(label: 'الوقت', flex: 3),
           ],
           rows: [
@@ -919,13 +921,24 @@ class _DesktopHomeState extends State<_DesktopHome> {
                   maxLines: 1,
                   style: money?.copyWith(fontWeight: FontWeight.w600),
                 ),
-                // الحالة بلون: أخضر مكتملة، برتقالي لسه عليها فلوس.
+                // الحالة بلون: أحمر للمرتجع، برتقالي لسه عليها فلوس،
+                // وأخضر للمكتملة.
                 Text(
-                  sale.remaining > 0 ? 'غير مسددة' : 'مكتملة',
+                  sale.fullyReturned
+                      ? 'مرتجعة'
+                      : sale.hasReturn
+                          ? 'مرتجعة جزئياً'
+                          : sale.remaining > 0
+                              ? 'غير مسددة'
+                              : 'مكتملة',
                   maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: money?.copyWith(
-                    color:
-                        sale.remaining > 0 ? scheme.tertiary : scheme.primary,
+                    color: sale.hasReturn
+                        ? scheme.error
+                        : sale.remaining > 0
+                            ? scheme.tertiary
+                            : scheme.primary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

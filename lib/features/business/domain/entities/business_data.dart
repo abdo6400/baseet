@@ -11,6 +11,9 @@ class SaleRecord extends Equatable {
   final double tax, taxRate;
   final String? customer;
   final List<SaleLine> lines;
+
+  /// اللي اترجع من الفاتورة دي (مجموع المرتجعات غير الملغية).
+  final double refunded;
   const SaleRecord(
       {required this.id,
       required this.number,
@@ -22,7 +25,14 @@ class SaleRecord extends Equatable {
       this.taxRate = 0,
       required this.paymentMethod,
       this.customer,
-      this.lines = const []});
+      this.lines = const [],
+      this.refunded = 0});
+
+  /// عليها مرتجع؟
+  bool get hasReturn => refunded > 0;
+
+  /// اترجع منها كل حاجة؟
+  bool get fullyReturned => refunded > 0 && refunded >= total - 0.005;
   @override
   List<Object?> get props => [
         id,
@@ -35,7 +45,8 @@ class SaleRecord extends Equatable {
         taxRate,
         paymentMethod,
         customer,
-        lines
+        lines,
+        refunded
       ];
 }
 

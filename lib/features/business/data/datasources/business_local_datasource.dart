@@ -29,6 +29,14 @@ class BusinessLocalDataSource {
           .toList();
       final orders =
           await txn.query('orders', orderBy: 'createdAt DESC', limit: 200);
+      // مجموع المرتجعات لكل فاتورة، من جدول المرتجعات نفسه.
+      final refundRows = await txn.rawQuery(
+          'SELECT orderId, SUM(totalAmount) AS refunded FROM sales_returns '
+          'WHERE isVoid = 0 GROUP BY orderId');
+      final refunds = {
+        for (final row in refundRows)
+          row['orderId'] as String: ((row['refunded'] as num?) ?? 0).toDouble(),
+      };
       final sales = <SaleRecord>[];
       for (final row in orders) {
         final items = await txn
@@ -44,6 +52,7 @@ class BusinessLocalDataSource {
             taxRate: ((row['taxRate'] as num?) ?? 0).toDouble(),
             paymentMethod: row['paymentMethod'] as String,
             customer: row['customerName'] as String?,
+            refunded: refunds[row['id'] as String] ?? 0,
             lines: items
                 .map((item) => SaleLine(
                     item['productName'] as String,
