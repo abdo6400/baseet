@@ -11,11 +11,22 @@ import 'package:baseet/features/printing/services/esc_pos_raster.dart';
 import 'package:baseet/features/printing/services/invoice_pdf_service.dart';
 import 'package:baseet/features/printing/services/receipt_raster_service.dart';
 
+/// مكان حفظ المخرجات اللي بنفحصها بالعين. في الـ CI بيبقى مجلد مؤقت،
+/// وبنقدر نوجّهه بـ BASEET_OUT_DIR (مثلًا /downloads) عشان نشوف الملفات.
+Directory outputDir() {
+  final fromEnv = Platform.environment['BASEET_OUT_DIR'];
+  if (fromEnv != null && fromEnv.isNotEmpty) {
+    return Directory(fromEnv)..createSync(recursive: true);
+  }
+  return Directory.systemTemp.createTempSync('baseet-print-');
+}
+
 /// بيتأكد إن كل المخرجات العربي (PDF + إيصال حراري) بتطلع صح:
-/// حروف موصولة، اتجاه RTL، وأرقام في مكانها. الصور بتتحفظ في /downloads
+/// حروف موصولة، اتجاه RTL، وأرقام في مكانها. الصور بتتحفظ في مجلد مؤقت (أو BASEET_OUT_DIR)
 /// عشان تتراجع بالعين.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  final out = outputDir();
 
   setUpAll(() async {
     final loader = FontLoader('IBM Plex Sans Arabic')
@@ -85,12 +96,12 @@ void main() {
     expect(doc.subtotalBeforeTax, 283);
 
     final pdf = await const InvoicePdfService().build(doc);
-    await File('/downloads/invoice-tax.pdf').writeAsBytes(pdf);
+    await File('${out.path}/invoice-tax.pdf').writeAsBytes(pdf);
 
     final pages = await const ReceiptRasterService().renderPages(doc);
     for (var i = 0; i < pages.length; i++) {
       final png = await const ReceiptRasterService().toPng(pages[i]);
-      await File('/downloads/receipt-tax-${i + 1}.png').writeAsBytes(png);
+      await File('${out.path}/receipt-tax-${i + 1}.png').writeAsBytes(png);
     }
   });
 
@@ -104,18 +115,18 @@ void main() {
 
     // ١) PDF بخط مدمج
     final pdf = await const InvoicePdfService().build(doc);
-    await File('/downloads/invoice-real.pdf').writeAsBytes(pdf);
+    await File('${out.path}/invoice-real.pdf').writeAsBytes(pdf);
 
     // ٢) الإيصال الحراري كصور (ورقة لكل مجموعة أصناف)
     final pages = await const ReceiptRasterService().renderPages(doc);
     for (var i = 0; i < pages.length; i++) {
       final png = await const ReceiptRasterService().toPng(pages[i]);
-      await File('/downloads/receipt-raster-${i + 1}.png').writeAsBytes(png);
+      await File('${out.path}/receipt-raster-${i + 1}.png').writeAsBytes(png);
     }
 
     // ٣) نفس أول ورقة كبيانات ESC/POS زي اللي بتوصل للطابعة
     final bytes = await const EscPosRaster().encode(pages.first);
-    await File('/downloads/receipt-escpos.bin').writeAsBytes(bytes);
+    await File('${out.path}/receipt-escpos.bin').writeAsBytes(bytes);
 
     // ٤) فاتورة طويلة (20 صنف) للتأكد إن الترقيم بيكمل على أكتر من ورقة
     final longDoc = InvoiceDocument(
@@ -143,7 +154,7 @@ void main() {
     expect(longPages.length, greaterThan(1));
     for (var i = 0; i < longPages.length; i++) {
       final png = await const ReceiptRasterService().toPng(longPages[i]);
-      await File('/downloads/receipt-long-${i + 1}.png').writeAsBytes(png);
+      await File('${out.path}/receipt-long-${i + 1}.png').writeAsBytes(png);
     }
 
     expect(pdf.length, greaterThan(1000));

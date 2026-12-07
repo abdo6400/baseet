@@ -103,7 +103,7 @@ void main() {
     await settle(tester);
 
     await tester.runAsync(() async {
-      sl<AppRouter>().router.go('/sales');
+      sl<AppRouter>().router.go('/pos/sales');
       await Future<void>.delayed(const Duration(milliseconds: 900));
     });
     await settle(tester);
@@ -111,7 +111,7 @@ void main() {
 
     // أول فاتورة في الجدول
     final invoice = find.textContaining('INV-').first;
-    expect(invoice, findsOneWidget);
+    expect(find.textContaining('INV-'), findsWidgets);
     await tester.tap(invoice);
     await settle(tester);
     expect(find.text('معاينة الطباعة'), findsOneWidget);

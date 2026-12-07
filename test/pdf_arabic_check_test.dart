@@ -5,11 +5,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+/// مكان حفظ المخرجات اللي بنفحصها بالعين. في الـ CI بيبقى مجلد مؤقت،
+/// وبنقدر نوجّهه بـ BASEET_OUT_DIR (مثلًا /downloads) عشان نشوف الملفات.
+Directory outputDir() {
+  final fromEnv = Platform.environment['BASEET_OUT_DIR'];
+  if (fromEnv != null && fromEnv.isNotEmpty) {
+    return Directory(fromEnv)..createSync(recursive: true);
+  }
+  return Directory.systemTemp.createTempSync('baseet-print-');
+}
+
 /// تجربة سريعة: هل مكتبة pdf بتوصل حروف العربي صح مع خط مدمج؟
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('arabic pdf sample', () async {
+    final out = outputDir();
     final regular = pw.Font.ttf(await rootBundle.load(
         'assets/fonts/IBM_Plex_Sans_Arabic/IBMPlexSansArabic-Regular.ttf'));
     final bold = pw.Font.ttf(await rootBundle
@@ -54,6 +65,6 @@ void main() {
     );
 
     final bytes = await doc.save();
-    await File('/downloads/arabic-test.pdf').writeAsBytes(bytes);
+    await File('${out.path}/arabic-test.pdf').writeAsBytes(bytes);
   });
 }
