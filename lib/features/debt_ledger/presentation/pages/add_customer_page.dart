@@ -1,3 +1,7 @@
+import 'package:baseet/core/common/widgets/desktop/editor_overlay.dart';
+import 'package:baseet/core/common/breakpoints.dart';
+import 'package:baseet/app/router/app_routes.dart';
+import 'package:baseet/app/di/global_locator.dart';
 import 'package:baseet/features/business/presentation/cubits/business_cubit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -15,6 +19,22 @@ import 'package:baseet/features/debt_ledger/presentation/blocs/add_customer/add_
 import 'package:baseet/features/debt_ledger/presentation/blocs/add_customer/add_customer_state.dart';
 import 'package:baseet/features/debt_ledger/presentation/blocs/customers_list/customers_list_bloc.dart';
 import 'package:baseet/features/debt_ledger/presentation/blocs/customers_list/customers_list_event.dart';
+
+/// إضافة عميل: حوار على الديسكتوب، وصفحة كاملة على الموبايل.
+Future<void> openAddCustomer(BuildContext context) async {
+  if (!AppBreakpoints.isDesktop(context)) {
+    await context.push(AppRoutes.addCustomer);
+    return;
+  }
+  await showEditorOverlay<void>(
+    context,
+    maxWidth: 520,
+    child: BlocProvider(
+      create: (_) => sl<AddCustomerBloc>(),
+      child: const AddCustomerPage(),
+    ),
+  );
+}
 
 class AddCustomerPage extends StatefulWidget {
   const AddCustomerPage({super.key});

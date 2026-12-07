@@ -1,3 +1,4 @@
+import 'package:baseet/core/common/breakpoints.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -82,7 +83,10 @@ class _SettingsPageState extends State<SettingsPage> {
               body: Align(
                   alignment: Alignment.topCenter,
                   child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 700),
+                      // على الديسكتوب بناخد عرض أوسع بدل عمود ضيق في النص.
+                      constraints: BoxConstraints(
+                          maxWidth:
+                              AppBreakpoints.isDesktop(context) ? 1100 : 700),
                       child: ListView(
                           padding: const EdgeInsets.all(20),
                           children: [

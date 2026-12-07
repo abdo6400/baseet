@@ -1,3 +1,8 @@
+import 'package:go_router/go_router.dart';
+import 'package:baseet/core/common/widgets/desktop/editor_overlay.dart';
+import 'package:baseet/app/router/app_routes.dart';
+import 'package:baseet/app/di/global_locator.dart';
+import 'package:baseet/core/common/breakpoints.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
@@ -7,6 +12,22 @@ import 'package:baseet/features/catalog/domain/entities/product_entity.dart';
 import '../cubits/purchase_editor_cubit.dart';
 
 /// فاتورة شراء جديدة: مورد، أصناف بكمياتها وتكلفتها، وبعدين المدفوع.
+
+/// فاتورة شراء جديدة: حوار على الديسكتوب، وصفحة كاملة على الموبايل.
+Future<bool?> openPurchaseEditor(BuildContext context) async {
+  if (!AppBreakpoints.isDesktop(context)) {
+    return context.push<bool>(AppRoutes.newPurchase);
+  }
+  return showEditorOverlay<bool>(
+    context,
+    maxWidth: 760,
+    child: BlocProvider(
+      create: (_) => sl<PurchaseEditorCubit>()..load(),
+      child: const PurchaseEditorPage(),
+    ),
+  );
+}
+
 class PurchaseEditorPage extends StatefulWidget {
   const PurchaseEditorPage({super.key});
 
@@ -38,7 +59,7 @@ class _PurchaseEditorPageState extends State<PurchaseEditorPage> {
           Navigator.of(context).pop(true);
         },
         builder: (context, state) {
-          final wide = MediaQuery.sizeOf(context).width >= 900;
+          final wide = AppBreakpoints.isDesktop(context);
           final lines = _LinesPanel(state: state, paid: _paid);
           final picker = _ProductPicker(search: _search, state: state);
           return Center(

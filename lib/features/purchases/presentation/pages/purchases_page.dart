@@ -1,3 +1,5 @@
+import 'purchase_editor_page.dart';
+import 'package:baseet/core/common/breakpoints.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -24,7 +26,7 @@ class PurchasesPage extends StatelessWidget {
           TextButton.icon(
             // بعد ما الفاتورة تتسجل، القايمة والمديونية لازم يتحدثوا.
             onPressed: () async {
-              final created = await context.push<bool>(AppRoutes.newPurchase);
+              final created = await openPurchaseEditor(context);
               if (created == true && context.mounted) {
                 context.read<PurchasesCubit>().load();
               }
@@ -49,7 +51,7 @@ class PurchasesPage extends StatelessWidget {
           }
         },
         builder: (context, state) {
-          final wide = MediaQuery.sizeOf(context).width >= 900;
+          final wide = AppBreakpoints.isDesktop(context);
           return Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1100),

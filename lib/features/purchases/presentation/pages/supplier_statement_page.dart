@@ -1,3 +1,4 @@
+import 'package:baseet/core/common/breakpoints.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:baseet/core/common/widgets/app_data_table.dart';
@@ -35,7 +36,7 @@ class SupplierStatementPage extends StatelessWidget {
                   : Text(state.error?.lang ?? 'common_empty'.lang),
             );
           }
-          final wide = MediaQuery.sizeOf(context).width >= 900;
+          final wide = AppBreakpoints.isDesktop(context);
           return Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1100),

@@ -1,3 +1,4 @@
+import 'package:baseet/core/common/breakpoints.dart';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -13,6 +14,7 @@ import 'package:baseet/core/theme/tokens/app_radius.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
 import 'package:baseet/features/catalog/domain/entities/product_entity.dart';
 import '../cubits/business_cubit.dart';
+import 'product_editor_page.dart';
 
 /// المخزون: بحث وفلتر من الهيدر، وبعدها إما جدول كثيف على الديسكتوب
 /// أو كروت على الموبايل. الاتنين بيقروا نفس البيانات.
@@ -28,7 +30,7 @@ class _ProductsPageState extends State<ProductsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final wide = MediaQuery.sizeOf(context).width >= 1000;
+    final wide = AppBreakpoints.isDesktop(context);
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -142,7 +144,7 @@ class _Header extends StatelessWidget {
       ),
     );
     final addButton = FilledButton.icon(
-      onPressed: () => context.push(AppRoutes.addProduct),
+      onPressed: () => openProductEditor(context),
       icon: AppIcon(AppIcons.add, size: 18),
       label: Text('simple.add_product'.lang),
     );
@@ -193,7 +195,7 @@ class _ProductsTable extends StatelessWidget {
     );
     return AppDataTable(
       onRowTap: (index) =>
-          context.push(AppRoutes.editProductPath(products[index].id)),
+          openProductEditor(context, productId: products[index].id),
       columns: const [
         AppTableColumn(label: 'المنتج', flex: 5),
         AppTableColumn(label: 'الباركود', flex: 3),
@@ -259,8 +261,7 @@ class _ProductsCards extends StatelessWidget {
       separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.s2),
       itemBuilder: (context, index) => _ProductRow(
         product: products[index],
-        onTap: () =>
-            context.push(AppRoutes.editProductPath(products[index].id)),
+        onTap: () => openProductEditor(context, productId: products[index].id),
       ),
     );
   }
@@ -369,7 +370,7 @@ class _EmptyProducts extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.s4),
               FilledButton.icon(
-                onPressed: () => context.push(AppRoutes.addProduct),
+                onPressed: () => openProductEditor(context),
                 icon: AppIcon(AppIcons.add, size: 18),
                 label: Text('simple.add_product'.lang),
               ),

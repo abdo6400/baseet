@@ -1,3 +1,4 @@
+import 'package:baseet/core/common/breakpoints.dart';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -182,7 +183,7 @@ class _PrintPreviewPageState extends State<PrintPreviewPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final wide = AppBreakpoints.isDesktop(context);
     return Scaffold(
       backgroundColor: theme.colorScheme.surfaceContainerHighest,
       appBar: AppBar(

@@ -1,3 +1,4 @@
+import 'package:baseet/core/common/breakpoints.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -31,7 +32,7 @@ class MainLayoutPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
-        final wide = box.maxWidth >= 1000;
+        final wide = box.maxWidth >= AppBreakpoints.desktop;
         const bottom = [0, 1, 2, 5];
         final active = bottom.contains(navigationShell.currentIndex)
             ? bottom.indexOf(navigationShell.currentIndex)
@@ -48,7 +49,9 @@ class MainLayoutPage extends StatelessWidget {
                   child: Row(children: [
                 if (wide)
                   NavigationRail(
-                      extended: true,
+                      // الشريط بيفتح بأسماء الصفحات على الشاشات العريضة،
+                      // وبينضغط لأيقونات بس عشان يسيب مساحة للمحتوى.
+                      extended: box.maxWidth >= 1100,
                       indicatorColor: Theme.of(context)
                           .colorScheme
                           .primary

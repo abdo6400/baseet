@@ -1,3 +1,4 @@
+import 'add_customer_page.dart';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -97,7 +98,7 @@ class _DebtLedgerPageState extends State<DebtLedgerPage> {
                         ),
                         const SizedBox(width: AppSpacing.s2),
                         FilledButton.icon(
-                          onPressed: () => context.push(AppRoutes.addCustomer),
+                          onPressed: () => openAddCustomer(context),
                           icon: AppIcon(AppIcons.user, size: 18),
                           label: Text(StringsManager.debtsAddCustomer.lang),
                         ),
@@ -152,8 +153,7 @@ class _DebtLedgerPageState extends State<DebtLedgerPage> {
                               subtitle:
                                   StringsManager.debtsNoCustomersFound.lang,
                               action: FilledButton.icon(
-                                onPressed: () =>
-                                    context.push(AppRoutes.addCustomer),
+                                onPressed: () => openAddCustomer(context),
                                 icon: const Icon(
                                   Icons.person_add_alt,
                                   size: 18,

@@ -1,3 +1,7 @@
+import 'package:baseet/core/common/widgets/desktop/editor_overlay.dart';
+import 'package:baseet/core/common/breakpoints.dart';
+import 'package:baseet/app/router/app_routes.dart';
+import 'package:baseet/app/di/global_locator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +11,24 @@ import 'package:baseet/app/presentation/refresh_business.dart';
 import 'package:baseet/core/common/widgets/scanner/barcode_scanner_modal.dart';
 import '../cubits/product_editor_cubit.dart';
 import '../cubits/business_cubit.dart';
+
+/// فتح محرّر المنتج: على الديسكتوب حوار فوق الليستة، وعلى الموبايل صفحة كاملة.
+Future<void> openProductEditor(BuildContext context,
+    {String? productId}) async {
+  if (!AppBreakpoints.isDesktop(context)) {
+    await context.push(productId == null
+        ? AppRoutes.addProduct
+        : AppRoutes.editProductPath(productId));
+    return;
+  }
+  await showEditorOverlay<void>(
+    context,
+    child: BlocProvider(
+      create: (_) => sl<ProductEditorCubit>(),
+      child: ProductEditorPage(productId: productId),
+    ),
+  );
+}
 
 class ProductEditorPage extends StatefulWidget {
   final String? productId;

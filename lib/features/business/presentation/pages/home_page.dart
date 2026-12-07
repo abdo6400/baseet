@@ -1,3 +1,4 @@
+import 'package:baseet/core/common/breakpoints.dart';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -27,9 +28,7 @@ class HomePage extends StatelessWidget {
       appBar: AppBar(
         automaticallyImplyLeading: false,
         // على الشاشات الواسعة اسم التطبيق موجود في السايدبار، فمش بنكرره فوق.
-        title: MediaQuery.sizeOf(context).width > 1000
-            ? null
-            : Text('app_name'.lang),
+        title: AppBreakpoints.isDesktop(context) ? null : Text('app_name'.lang),
         actions: [
           const NotificationsBell(),
           IconButton(
@@ -44,7 +43,7 @@ class HomePage extends StatelessWidget {
           final data = state.data;
           final theme = Theme.of(context);
           final hasProducts = data.products.isNotEmpty;
-          if (MediaQuery.sizeOf(context).width >= 1000) {
+          if (AppBreakpoints.isDesktop(context)) {
             return _DesktopHome(data: data, state: state);
           }
           return RefreshIndicator(

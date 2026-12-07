@@ -1,3 +1,4 @@
+import 'package:baseet/core/common/breakpoints.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -78,7 +79,7 @@ class _PosPageState extends State<PosPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final wide = MediaQuery.sizeOf(context).width >= 1000;
+    final wide = AppBreakpoints.isDesktop(context);
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -187,8 +188,9 @@ class _PosPageState extends State<PosPage> {
                                   const EdgeInsets.fromLTRB(16, 0, 16, 100),
                               sliver: SliverGrid(
                                 gridDelegate:
-                                    const SliverGridDelegateWithMaxCrossAxisExtent(
-                                  maxCrossAxisExtent: 260,
+                                    SliverGridDelegateWithMaxCrossAxisExtent(
+                                  // على الديسكتوب بنكثّف الكروت عشان تشوف أصناف أكتر في نفس المساحة.
+                                  maxCrossAxisExtent: wide ? 200 : 260,
                                   mainAxisExtent: 190,
                                   crossAxisSpacing: 12,
                                   mainAxisSpacing: 12,
