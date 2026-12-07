@@ -214,7 +214,8 @@
     "invalid_category": "Enter a category name.",
     "category_required": "Select a category.",
     "duplicate_record": "A record with these details already exists.",
-    "storage_error": "Unable to save or load data. Please try again."
+    "storage_error": "Unable to save or load data. Please try again.",
+    "invalid_store_info": "Phone or address is too long."
   },
   "simple": {
     "home": "Home",
@@ -344,7 +345,9 @@
     "pdf_saved": "PDF saved at",
     "notifications": "Notifications",
     "notifications_empty": "No notifications right now",
-    "notifications_mark_all": "Mark all as read"
+    "notifications_mark_all": "Mark all as read",
+    "store_phone": "Shop phone",
+    "store_address": "Shop address"
   },
   "simple.theme_title": "App colors",
   "simple.theme_hint": "Pick how the app looks. Changes apply instantly and are saved.",

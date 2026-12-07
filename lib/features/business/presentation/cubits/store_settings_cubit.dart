@@ -8,12 +8,15 @@ class StoreSettingsState {
 }
 
 class StoreSettingsCubit extends Cubit<StoreSettingsState> {
-  final SaveStoreUseCase saveStore;
-  StoreSettingsCubit(this.saveStore) : super(const StoreSettingsState());
-  Future<void> save(String name) async {
+  final SaveStoreInfoUseCase saveStoreInfo;
+  StoreSettingsCubit(this.saveStoreInfo) : super(const StoreSettingsState());
+  Future<void> save(String name,
+      {String phone = '', String address = ''}) async {
     if (state.busy) return;
     emit(const StoreSettingsState(busy: true));
-    final result = await saveStore(StoreNameParams(name));
+    final result = await saveStoreInfo(
+      StoreInfoParams(name: name, phone: phone, address: address),
+    );
     if (!isClosed) {
       result.fold((f) => emit(StoreSettingsState(error: f.message)),
           (_) => emit(const StoreSettingsState(saved: true)));

@@ -15,6 +15,10 @@ class BusinessRepositoryImpl implements BusinessRepository {
   Future<Either<Failure, void>> saveProduct(ProductEntity product) =>
       repositoryCall(() => source.saveProduct(product));
   @override
-  Future<Either<Failure, void>> saveStore(String name) =>
-      repositoryCall(() => source.saveStore(name));
+  Future<Either<Failure, void>> saveStoreInfo(
+          {required String name,
+          required String phone,
+          required String address}) =>
+      repositoryCall(() =>
+          source.saveStoreInfo(name: name, phone: phone, address: address));
 }

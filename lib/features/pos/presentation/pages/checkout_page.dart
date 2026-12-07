@@ -66,8 +66,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
             // الفاتورة اللي اتسجلت للتو: بنعرضها في المعاينة بعد علامة
             // النجاح، فالكاشير يقدر يطبعها على طول أو يقفل.
             final order = state.completedOrder;
-            final storeName =
-                pageContext.read<BusinessCubit>().state.data.storeName;
+            final business = pageContext.read<BusinessCubit>().state.data;
             showAppSuccessOverlay(
               pageContext,
               StringsManager.checkoutSuccess.lang,
@@ -79,7 +78,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
                     builder: (_) => PrintPreviewPage(
                       document: InvoiceDocument.fromOrder(
                         order,
-                        storeName: storeName,
+                        storeName: business.storeName,
+                        storePhone: business.storePhone,
+                        storeAddress: business.storeAddress,
                       ),
                     ),
                   ),

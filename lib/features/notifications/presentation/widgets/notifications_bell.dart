@@ -13,6 +13,16 @@ class NotificationsBell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // لو الشاشة اتبنت لوحدها من غير مزوّد الإشعارات (زي اختبار شاشة)،
+    // الجرس مبيظهرش بدل ما يوقع الشاشة.
+    NotificationsCubit? cubit;
+    try {
+      cubit = context.read<NotificationsCubit>();
+    } catch (_) {
+      cubit = null;
+    }
+    if (cubit == null) return const SizedBox.shrink();
+
     return BlocBuilder<NotificationsCubit, NotificationsState>(
       builder: (context, state) {
         final count = state.unreadCount;

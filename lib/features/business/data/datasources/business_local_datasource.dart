@@ -13,8 +13,14 @@ class BusinessLocalDataSource {
   Future<BusinessData> load() async {
     final db = await database.database;
     return db.transaction((txn) async {
-      final settings = await txn
-          .query('store_settings', where: 'key = ?', whereArgs: ['name']);
+      final settings = await txn.query('store_settings',
+          where: 'key IN (?, ?, ?)', whereArgs: ['name', 'phone', 'address']);
+      String setting(String key) =>
+          settings
+              .where((row) => row['key'] == key)
+              .map((row) => row['value'] as String)
+              .firstOrNull ??
+          '';
       final products = (await txn.query('products', orderBy: 'name'))
           .map(ProductModel.fromMap)
           .toList();
@@ -52,7 +58,9 @@ class BusinessLocalDataSource {
           ]))
           .single;
       return BusinessData(
-          storeName: settings.isEmpty ? '' : settings.single['value'] as String,
+          storeName: setting('name'),
+          storePhone: setting('phone'),
+          storeAddress: setting('address'),
           todaySales: (totals['total'] as num).toDouble(),
           todayInvoices: totals['count'] as int,
           totalDebt:
@@ -78,10 +86,19 @@ class BusinessLocalDataSource {
     });
   }
 
-  Future<void> saveStore(String name) async {
+  /// بيانات المحل اللي بتظهر في أول الفاتورة وآخرها.
+  Future<void> saveStoreInfo(
+      {required String name,
+      required String phone,
+      required String address}) async {
     final db = await database.database;
-    await db.rawInsert(
-        'INSERT OR REPLACE INTO store_settings(key,value) VALUES(?,?)',
-        ['name', name]);
+    await db.transaction((txn) async {
+      for (final entry
+          in {'name': name, 'phone': phone, 'address': address}.entries) {
+        await txn.rawInsert(
+            'INSERT OR REPLACE INTO store_settings(key,value) VALUES(?,?)',
+            [entry.key, entry.value]);
+      }
+    });
   }
 }

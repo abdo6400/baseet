@@ -43,6 +43,8 @@ class SaleLine extends Equatable {
 
 class BusinessData extends Equatable {
   final String storeName;
+  final String storePhone;
+  final String storeAddress;
   final double todaySales, totalDebt;
   final int todayInvoices, lowStock;
   final List<ProductEntity> products;
@@ -50,6 +52,8 @@ class BusinessData extends Equatable {
   final List<SaleRecord> sales;
   const BusinessData(
       {this.storeName = '',
+      this.storePhone = '',
+      this.storeAddress = '',
       this.todaySales = 0,
       this.totalDebt = 0,
       this.todayInvoices = 0,
@@ -60,6 +64,8 @@ class BusinessData extends Equatable {
   @override
   List<Object?> get props => [
         storeName,
+        storePhone,
+        storeAddress,
         todaySales,
         totalDebt,
         todayInvoices,

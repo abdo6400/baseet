@@ -6,5 +6,9 @@ import '../entities/business_data.dart';
 abstract class BusinessRepository {
   Future<Either<Failure, BusinessData>> load();
   Future<Either<Failure, void>> saveProduct(ProductEntity product);
-  Future<Either<Failure, void>> saveStore(String name);
+  Future<Either<Failure, void>> saveStoreInfo({
+    required String name,
+    required String phone,
+    required String address,
+  });
 }

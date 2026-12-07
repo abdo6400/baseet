@@ -33,11 +33,16 @@ class SalesPage extends StatelessWidget {
   /// بيفتح معاينة الطباعة للفاتورة: نفس الورقة اللي الطابعة هتطلعها،
   /// ومعاها زرار الطباعة الحرارية وحفظ PDF.
   void _showInvoice(BuildContext context, SaleRecord sale) {
-    final storeName = context.read<BusinessCubit>().state.data.storeName;
+    final data = context.read<BusinessCubit>().state.data;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => PrintPreviewPage(
-          document: InvoiceDocument.fromSale(sale, storeName: storeName),
+          document: InvoiceDocument.fromSale(
+            sale,
+            storeName: data.storeName,
+            storePhone: data.storePhone,
+            storeAddress: data.storeAddress,
+          ),
         ),
       ),
     );

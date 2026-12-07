@@ -31,6 +31,7 @@ class HomePage extends StatelessWidget {
             ? null
             : Text('app_name'.lang),
         actions: [
+          const NotificationsBell(),
           IconButton(
             tooltip: 'simple.refresh'.lang,
             onPressed: () => context.read<BusinessCubit>().load(),
@@ -194,37 +195,26 @@ class _StoreHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Row(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // اسم المحل لو المستخدم كتبه؛ لو مش مكتوب منكررش اسم التطبيق اللي فوق.
-              if (storeName.isNotEmpty) ...[
-                Text(
-                  storeName,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: AppSpacing.s1),
-              ],
-              Text(
-                'simple.home_hint'.lang,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
+        // اسم المحل لو المستخدم كتبه؛ لو مش مكتوب منكررش اسم التطبيق اللي فوق.
+        if (storeName.isNotEmpty) ...[
+          Text(
+            storeName,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-        ),
-        const Padding(
-          padding: EdgeInsets.only(top: 2, right: AppSpacing.s2),
-          child: NotificationsBell(),
+          const SizedBox(height: AppSpacing.s1),
+        ],
+        Text(
+          'simple.home_hint'.lang,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
       ],
     );

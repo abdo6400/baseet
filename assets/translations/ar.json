@@ -214,7 +214,8 @@
     "invalid_category": "أدخل اسم التصنيف.",
     "category_required": "اختر تصنيفًا.",
     "duplicate_record": "يوجد سجل بهذه البيانات بالفعل.",
-    "storage_error": "تعذر حفظ أو تحميل البيانات. حاول مرة أخرى."
+    "storage_error": "تعذر حفظ أو تحميل البيانات. حاول مرة أخرى.",
+    "invalid_store_info": "رقم التليفون أو العنوان طويل أوي."
   },
   "simple": {
     "home": "الرئيسية",
@@ -344,7 +345,9 @@
     "pdf_saved": "اتحفظت نسخة PDF في",
     "notifications": "الإشعارات",
     "notifications_empty": "مفيش إشعارات دلوقتي",
-    "notifications_mark_all": "تعليم الكل كمقروء"
+    "notifications_mark_all": "تعليم الكل كمقروء",
+    "store_phone": "تليفون المحل",
+    "store_address": "عنوان المحل"
   },
   "simple.theme_title": "ألوان التطبيق",
   "simple.theme_hint": "اختار شكل التطبيق. التغيير بيتم على طول وبيتحفظ.",

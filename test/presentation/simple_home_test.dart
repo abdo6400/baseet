@@ -29,7 +29,11 @@ class HomeRepository implements BusinessRepository {
   Future<Either<Failure, void>> saveProduct(ProductEntity product) async =>
       const Right(null);
   @override
-  Future<Either<Failure, void>> saveStore(String name) async =>
+  Future<Either<Failure, void>> saveStoreInfo({
+    required String name,
+    required String phone,
+    required String address,
+  }) async =>
       const Right(null);
 }
 

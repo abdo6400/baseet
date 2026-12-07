@@ -39,21 +39,36 @@ class SaveProductUseCase extends ParamsUseCase<void, SaveProductParams> {
   }
 }
 
-class StoreNameParams extends Equatable {
+class StoreInfoParams extends Equatable {
   final String name;
-  const StoreNameParams(this.name);
+  final String phone;
+  final String address;
+  const StoreInfoParams({
+    required this.name,
+    this.phone = '',
+    this.address = '',
+  });
   @override
-  List<Object?> get props => [name];
+  List<Object?> get props => [name, phone, address];
 }
 
-class SaveStoreUseCase extends ParamsUseCase<void, StoreNameParams> {
+class SaveStoreInfoUseCase extends ParamsUseCase<void, StoreInfoParams> {
   final BusinessRepository repository;
-  SaveStoreUseCase(this.repository);
+  SaveStoreInfoUseCase(this.repository);
   @override
-  Future<Either<Failure, void>> call(StoreNameParams params) async {
-    if (params.name.trim().isEmpty || params.name.length > 100) {
+  Future<Either<Failure, void>> call(StoreInfoParams params) async {
+    final name = params.name.trim();
+    if (name.isEmpty || name.length > 100) {
       return const Left(ValidationFailure(message: 'simple.store_required'));
     }
-    return repository.saveStore(params.name.trim());
+    if (params.phone.trim().length > 30 || params.address.trim().length > 160) {
+      return const Left(
+          ValidationFailure(message: 'validation.invalid_store_info'));
+    }
+    return repository.saveStoreInfo(
+      name: name,
+      phone: params.phone.trim(),
+      address: params.address.trim(),
+    );
   }
 }

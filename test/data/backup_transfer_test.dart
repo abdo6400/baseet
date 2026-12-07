@@ -38,7 +38,8 @@ void main() {
     final inventory = InventoryLocalDataSourceImpl(database: database);
     await inventory.addProduct(ProductModel.fromEntity(product));
     final business = BusinessLocalDataSource(database, FixedContext());
-    await business.saveStore('My shop');
+    await business.saveStoreInfo(
+        name: 'My shop', phone: '0100', address: 'Cairo');
     final snapshot = await backup.export();
     expect(snapshot.products, 1);
     await business
@@ -92,7 +93,7 @@ void main() {
   test('unknown columns trigger rollback and preserve current records',
       () async {
     final business = BusinessLocalDataSource(database, FixedContext());
-    await business.saveStore('Keep me');
+    await business.saveStoreInfo(name: 'Keep me', phone: '', address: '');
     final data =
         jsonDecode((await backup.export()).contents) as Map<String, dynamic>;
     data['tables']['store_settings'][0]['unknown'] = 'bad';

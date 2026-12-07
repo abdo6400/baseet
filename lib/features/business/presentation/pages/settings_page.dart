@@ -21,16 +21,23 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   late final TextEditingController name;
+  late final TextEditingController phone;
+  late final TextEditingController address;
+
   @override
   void initState() {
     super.initState();
-    name = TextEditingController(
-        text: context.read<BusinessCubit>().state.data.storeName);
+    final data = context.read<BusinessCubit>().state.data;
+    name = TextEditingController(text: data.storeName);
+    phone = TextEditingController(text: data.storePhone);
+    address = TextEditingController(text: data.storeAddress);
   }
 
   @override
   void dispose() {
     name.dispose();
+    phone.dispose();
+    address.dispose();
     super.dispose();
   }
 
@@ -85,6 +92,18 @@ class _SettingsPageState extends State<SettingsPage> {
                                 controller: name,
                                 decoration: InputDecoration(
                                     labelText: 'simple.store_name'.lang)),
+                            const SizedBox(height: 12),
+                            // التليفون والعنوان بيطلعوا في آخر الإيصال.
+                            TextField(
+                                controller: phone,
+                                keyboardType: TextInputType.phone,
+                                decoration: InputDecoration(
+                                    labelText: 'simple.store_phone'.lang)),
+                            const SizedBox(height: 12),
+                            TextField(
+                                controller: address,
+                                decoration: InputDecoration(
+                                    labelText: 'simple.store_address'.lang)),
                             const SizedBox(height: 8),
                             BlocBuilder<StoreSettingsCubit, StoreSettingsState>(
                                 builder: (context, state) => Column(
@@ -101,7 +120,10 @@ class _SettingsPageState extends State<SettingsPage> {
                                                   : () => context
                                                       .read<
                                                           StoreSettingsCubit>()
-                                                      .save(name.text),
+                                                      .save(name.text,
+                                                          phone: phone.text,
+                                                          address:
+                                                              address.text),
                                               child: Text('simple.save'.lang)),
                                         ])),
                             const Divider(height: 40),

@@ -20,7 +20,7 @@ Future<void> initBusinessLocator(GetIt sl) async {
       () => BusinessRepositoryImpl(sl()));
   sl.registerLazySingleton(() => LoadBusinessUseCase(sl()));
   sl.registerLazySingleton(() => SaveProductUseCase(sl()));
-  sl.registerLazySingleton(() => SaveStoreUseCase(sl()));
+  sl.registerLazySingleton(() => SaveStoreInfoUseCase(sl()));
   sl.registerFactory(() => BusinessCubit(sl()));
   sl.registerFactory(() => ProductEditorCubit(sl(), sl()));
   sl.registerFactory(() => StoreSettingsCubit(sl()));
