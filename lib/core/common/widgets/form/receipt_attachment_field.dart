@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:baseet/core/common/widgets/icon/app_icon.dart';
 import 'package:baseet/core/common/widgets/scanner/receipt_preview_dialog.dart';
 import 'package:baseet/core/common/widgets/scanner/receipt_scanner_sheet.dart';
