@@ -1,7 +1,7 @@
 abstract class AppRoutes {
   static const String home = '/home';
   static const String sales = '/pos/sales';
-  static const String transfer = '/transfer';
+  static const String transfer = '/more/transfer';
   static String editProductPath(String id) =>
       '/inventory/edit/${Uri.encodeComponent(id)}';
   static const String splash = '/splash';

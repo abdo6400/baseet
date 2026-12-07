@@ -48,10 +48,6 @@ class AppRouter {
     initialLocation: AppRoutes.splash,
     routes: [
       GoRoute(
-          path: AppRoutes.transfer,
-          builder: (context, state) => BlocProvider(
-              create: (_) => sl<TransferCubit>(), child: const TransferPage())),
-      GoRoute(
         path: AppRoutes.splash,
         parentNavigatorKey: ConstantsManager.rootNavigatorKey,
         builder: (context, state) => const SplashPage(),
@@ -238,6 +234,14 @@ class AppRouter {
                         child: BlocProvider(
                             create: (_) => sl<TaxSettingsCubit>()..load(),
                             child: const SettingsPage()))),
+                routes: [
+                  // جوه الشل زي باقي الشاشات، عشان الشريط والشريط العلوي.
+                  GoRoute(
+                      path: 'transfer',
+                      builder: (context, state) => BlocProvider(
+                          create: (_) => sl<TransferCubit>(),
+                          child: const TransferPage())),
+                ],
               ),
             ],
           ),
