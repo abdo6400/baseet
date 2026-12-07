@@ -20,7 +20,10 @@ class HomePage extends StatelessWidget {
       // شاشة جذر: مفيش سهم رجوع.
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        title: Text('app_name'.lang),
+        // على الشاشات الواسعة اسم التطبيق موجود في السايدبار، فمش بنكرره فوق.
+        title: MediaQuery.sizeOf(context).width > 1000
+            ? null
+            : Text('app_name'.lang),
         actions: [
           IconButton(
             tooltip: 'simple.refresh'.lang,
@@ -110,13 +113,6 @@ class HomePage extends StatelessWidget {
                     _ToolsGrid(hasProducts: hasProducts),
                     const SizedBox(height: AppSpacing.s5),
                     _SettingsRow(onTap: () => context.go(AppRoutes.more)),
-                    const SizedBox(height: AppSpacing.s3),
-                    Text(
-                      'simple.local_only'.lang,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -126,6 +122,58 @@ class HomePage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// سهم "افتح" مرسوم بإيدينا عشان يتبع اتجاه اللغة بالظبط:
+/// في العربي بيشاور شمال، وفي الإنجليزي يمين (أيقونات Material بتتقلب لوحدها).
+class _ForwardChevron extends StatelessWidget {
+  final Color? color;
+  final double size;
+  const _ForwardChevron({this.color, this.size = 18});
+
+  @override
+  Widget build(BuildContext context) {
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final resolved = color ??
+        IconTheme.of(context).color ??
+        Theme.of(context).colorScheme.onSurface;
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(
+        painter: _ChevronPainter(color: resolved, pointsLeft: isRtl),
+      ),
+    );
+  }
+}
+
+class _ChevronPainter extends CustomPainter {
+  final Color color;
+  final bool pointsLeft;
+  const _ChevronPainter({required this.color, required this.pointsLeft});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.width * 0.12
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final w = size.width;
+    final h = size.height;
+    final path = Path();
+    final tip = pointsLeft ? w * 0.34 : w * 0.66;
+    final back = pointsLeft ? w * 0.66 : w * 0.34;
+    path.moveTo(back, h * 0.24);
+    path.lineTo(tip, h * 0.5);
+    path.lineTo(back, h * 0.76);
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(_ChevronPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.pointsLeft != pointsLeft;
 }
 
 class _StoreHeader extends StatelessWidget {
@@ -219,7 +267,7 @@ class _PrimaryAction extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.arrow_back, color: onPrimary, size: 20),
+              _ForwardChevron(color: onPrimary, size: 20),
             ],
           ),
         ),
@@ -320,7 +368,7 @@ class _LowStockBanner extends StatelessWidget {
                   style: theme.textTheme.bodyMedium,
                 ),
               ),
-              const Icon(Icons.arrow_back, size: 16),
+              const _ForwardChevron(size: 16),
             ],
           ),
         ),
@@ -512,7 +560,7 @@ class _SettingsRow extends StatelessWidget {
                 child: Text('simple.settings'.lang,
                     style: theme.textTheme.bodyMedium),
               ),
-              Icon(Icons.arrow_back,
+              _ForwardChevron(
                   size: 16, color: theme.colorScheme.onSurfaceVariant),
             ],
           ),

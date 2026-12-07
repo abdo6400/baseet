@@ -5,6 +5,12 @@ import 'package:baseet/core/theme/builder/app_input_theme_builder.dart';
 import 'package:baseet/core/theme/builder/app_text_theme_builder.dart';
 
 ThemeData buildAppLightTheme({String? fontFamily, Locale? locale}) {
+  // نفس الخط المستخدم في الثيم لازم يتحدد في ستايلات النافبار، وإلا النص العربي
+  // بيتحول لمربعات فاضية على الشاشات الكبيرة.
+  final effectiveFontFamily = fontFamily ??
+      (locale?.languageCode == 'ar'
+          ? AppTypographyTokens.arabicFontFamily
+          : AppTypographyTokens.englishFontFamily);
   final textTheme = buildAppTextTheme(
     defaultColor: AppLightSemanticTokens.onBackground,
     fontFamily: fontFamily,
@@ -94,6 +100,123 @@ ThemeData buildAppLightTheme({String? fontFamily, Locale? locale}) {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
       ),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: AppLightSemanticTokens.primary,
+        foregroundColor: AppLightSemanticTokens.onPrimary,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: AppLightSemanticTokens.primary,
+        textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+      ),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: AppLightSemanticTokens.surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      height: 68,
+      indicatorColor: AppLightSemanticTokens.primaryContainer.withValues(
+        alpha: 0.14,
+      ),
+      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+      iconTheme: WidgetStateProperty.resolveWith(
+        (states) => IconThemeData(
+          size: 22,
+          color: states.contains(WidgetState.selected)
+              ? AppLightSemanticTokens.primary
+              : AppLightSemanticTokens.onSurfaceVariant,
+        ),
+      ),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (states) => TextStyle(
+          fontFamily: effectiveFontFamily,
+          fontSize: 12,
+          fontWeight: states.contains(WidgetState.selected)
+              ? FontWeight.w700
+              : FontWeight.w500,
+          color: states.contains(WidgetState.selected)
+              ? AppLightSemanticTokens.primary
+              : AppLightSemanticTokens.onSurfaceVariant,
+        ),
+      ),
+    ),
+    navigationRailTheme: NavigationRailThemeData(
+      backgroundColor: AppLightSemanticTokens.surface,
+      indicatorColor: AppLightSemanticTokens.primaryContainer.withValues(
+        alpha: 0.14,
+      ),
+      selectedIconTheme: const IconThemeData(
+        size: 22,
+        color: AppLightSemanticTokens.primary,
+      ),
+      unselectedIconTheme: const IconThemeData(
+        size: 22,
+        color: AppLightSemanticTokens.onSurfaceVariant,
+      ),
+      selectedLabelTextStyle: TextStyle(
+        fontFamily: effectiveFontFamily,
+        fontSize: 13,
+        fontWeight: FontWeight.w700,
+        color: AppLightSemanticTokens.primary,
+      ),
+      unselectedLabelTextStyle: TextStyle(
+        fontFamily: effectiveFontFamily,
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
+        color: AppLightSemanticTokens.onSurfaceVariant,
+      ),
+    ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: AppLightSemanticTokens.primary,
+      foregroundColor: AppLightSemanticTokens.onPrimary,
+      elevation: 0,
+      focusElevation: 0,
+      hoverElevation: 0,
+      highlightElevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+    ),
+    dividerTheme: const DividerThemeData(
+      color: AppLightSemanticTokens.borderTertiary,
+      thickness: 1,
+      space: 1,
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: AppLightSemanticTokens.surfaceContainerLow,
+      selectedColor: AppLightSemanticTokens.primary,
+      side: const BorderSide(color: AppLightSemanticTokens.borderTertiary),
+      labelStyle: const TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
+        color: AppLightSemanticTokens.onSurface,
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.full),
+      ),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: AppLightSemanticTokens.surface,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: AppLightSemanticTokens.surface,
+      surfaceTintColor: Colors.transparent,
+    ),
+    listTileTheme: const ListTileThemeData(
+      iconColor: AppLightSemanticTokens.onSurfaceVariant,
+      textColor: AppLightSemanticTokens.onSurface,
     ),
     textTheme: textTheme,
   );
