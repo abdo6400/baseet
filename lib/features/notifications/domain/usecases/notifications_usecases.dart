@@ -2,14 +2,14 @@ import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
 import 'package:baseet/core/error/failures.dart';
 import 'package:baseet/core/usecase/usecase.dart';
-import '../entities/app_notification.dart';
+import '../entities/notifications_refresh.dart';
 import '../repositories/notifications_repository.dart';
 
-class LoadNotificationsUseCase extends NoParamsUseCase<List<AppNotification>> {
+class LoadNotificationsUseCase extends NoParamsUseCase<NotificationsRefresh> {
   final NotificationsRepository repository;
   LoadNotificationsUseCase(this.repository);
   @override
-  Future<Either<Failure, List<AppNotification>>> call() => repository.refresh();
+  Future<Either<Failure, NotificationsRefresh>> call() => repository.refresh();
 }
 
 class NotificationIdParams extends Equatable {

@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:baseet/core/services/system_notifications.dart';
 import '../../domain/entities/app_notification.dart';
 import '../../domain/usecases/notifications_usecases.dart';
 
@@ -20,18 +21,32 @@ class NotificationsCubit extends Cubit<NotificationsState> {
   final LoadNotificationsUseCase loadNotifications;
   final MarkNotificationReadUseCase markRead;
   final MarkAllNotificationsReadUseCase markAllRead;
+  final SystemNotifications systemNotifications;
 
-  NotificationsCubit(this.loadNotifications, this.markRead, this.markAllRead)
+  NotificationsCubit(this.loadNotifications, this.markRead, this.markAllRead,
+      this.systemNotifications)
       : super(const NotificationsState());
 
   Future<void> load() async {
     emit(NotificationsState(items: state.items, loading: true));
     final result = await loadNotifications();
     if (isClosed) return;
-    result.fold(
-      (failure) =>
+    await result.fold<Future<void>>(
+      (failure) async =>
           emit(NotificationsState(items: state.items, error: failure.message)),
-      (items) => emit(NotificationsState(items: items)),
+      (refresh) async {
+        emit(NotificationsState(items: refresh.items));
+        // الجديد بس بيطلع على نظام التشغيل، مرة واحدة لكل تنبيه،
+        // وبنفس الكلام اللي في الجرس بالظبط.
+        for (final item in refresh.created) {
+          await systemNotifications.show(SystemAlert(
+            id: item.id,
+            title: item.title,
+            body: item.body,
+            severity: item.severity,
+          ));
+        }
+      },
     );
   }
 

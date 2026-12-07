@@ -2,6 +2,7 @@ import 'package:baseet/core/database/app_database.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:baseet/core/services/operation_context.dart';
 import '../../domain/entities/app_notification.dart';
+import '../../domain/entities/notifications_refresh.dart';
 
 /// بيقرأ ويكتب الإشعارات في قاعدة البيانات، وبيولّد الإشعارات الجديدة
 /// من البيانات الحقيقية: المخزون، المديونيات، ومبيعات اليوم.
@@ -10,12 +11,13 @@ class NotificationsLocalDataSource {
   final OperationContext clock;
   NotificationsLocalDataSource(this.database, this.clock);
 
-  /// بيولّد الناقص ويرجع القائمة كاملة (الأحدث الأول).
-  Future<List<AppNotification>> refresh() async {
+  /// بيولّد الناقص ويرجع القائمة كاملة (الأحدث الأول)، ومعاها الجديد بس.
+  Future<NotificationsRefresh> refresh() async {
     final db = await database.database;
     final now = clock.now();
     final day = _dayKey(now);
     final week = _weekKey(now);
+    final created = <AppNotification>[];
 
     // 1) منتجات قربت تخلص
     final lowStock = await db.query(
@@ -27,7 +29,7 @@ class NotificationsLocalDataSource {
     for (final row in lowStock) {
       final name = row['name'] as String;
       final quantity = row['stockQuantity'] as int;
-      await _insert(
+      final inserted = await _insert(
         db,
         kind: 'low_stock',
         title: 'المنتج قرب يخلص',
@@ -36,6 +38,7 @@ class NotificationsLocalDataSource {
         dedupeKey: 'low_stock:${row['id']}:$day',
         now: now,
       );
+      if (inserted != null) created.add(inserted);
     }
 
     // 2) عملاء عليهم مديونية (تذكير مرة كل أسبوع)
@@ -47,7 +50,7 @@ class NotificationsLocalDataSource {
     );
     for (final row in debtors) {
       final amount = (row['totalDebt'] as num).toDouble();
-      await _insert(
+      final inserted = await _insert(
         db,
         kind: 'debt',
         title: 'عميل عليه مديونية',
@@ -56,6 +59,7 @@ class NotificationsLocalDataSource {
         dedupeKey: 'debt:${row['id']}:$week',
         now: now,
       );
+      if (inserted != null) created.add(inserted);
     }
 
     // 3) ملخص مبيعات اليوم (مرة واحدة في اليوم، ولو فيه مبيعات)
@@ -71,7 +75,7 @@ class NotificationsLocalDataSource {
     final count = totals['count'] as int;
     if (count > 0) {
       final total = (totals['total'] as num).toDouble();
-      await _insert(
+      final inserted = await _insert(
         db,
         kind: 'daily_summary',
         title: 'مبيعات النهاردة',
@@ -80,9 +84,10 @@ class NotificationsLocalDataSource {
         dedupeKey: 'daily:$day',
         now: now,
       );
+      if (inserted != null) created.add(inserted);
     }
 
-    return list();
+    return NotificationsRefresh(items: await list(), created: created);
   }
 
   Future<List<AppNotification>> list() async {
@@ -105,7 +110,8 @@ class NotificationsLocalDataSource {
   }
 
   /// الإشعار اللي ليه نفس المفتاح مش بيتكرر.
-  Future<void> _insert(
+  /// بترجع الإشعار لو اتكتب جديد، أو null لو كان موجود قبل كده.
+  Future<AppNotification?> _insert(
     Database db, {
     required String kind,
     required String title,
@@ -114,10 +120,18 @@ class NotificationsLocalDataSource {
     required String dedupeKey,
     required DateTime now,
   }) async {
-    await db.insert(
+    final notification = AppNotification(
+      id: clock.newId('ntf'),
+      kind: kind,
+      title: title,
+      body: body,
+      severity: severity,
+      createdAt: now,
+    );
+    final rowId = await db.insert(
       'notifications',
       {
-        'id': clock.newId('ntf'),
+        'id': notification.id,
         'kind': kind,
         'title': title,
         'body': body,
@@ -128,6 +142,8 @@ class NotificationsLocalDataSource {
       },
       conflictAlgorithm: ConflictAlgorithm.ignore,
     );
+    // sqflite بترجع صفر لو الصف اتجاهل بسبب التكرار.
+    return rowId == 0 ? null : notification;
   }
 
   AppNotification _fromMap(Map<String, Object?> row) => AppNotification(
