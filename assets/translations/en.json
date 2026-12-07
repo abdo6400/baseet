@@ -251,6 +251,8 @@
     "transfer_hint": "Save a copy or copy data to another device.",
     "settings": "Settings",
     "settings_hint": "Shop name, language and appearance.",
+    "store_admin": "Store management",
+    "backup": "Backup",
     "first_product": "Start with your first product",
     "first_product_hint": "Add a name, selling price and quantity. Then you can make your first sale.",
     "add_product": "Add product",

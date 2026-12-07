@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:baseet/core/common/widgets/layout/app_rail.dart';
 import 'package:baseet/core/utils/localization_delegates.dart';
 import 'dart:convert';
 import 'dart:ui' as ui;
@@ -118,7 +119,7 @@ void main() {
       expect(find.text('ابدأ بإضافة أول منتج'), findsOneWidget);
       expect(find.text('المنتجات'), findsWidgets);
       if (width > 1000) {
-        expect(find.byType(NavigationRail), findsOneWidget);
+        expect(find.byType(AppRail), findsOneWidget);
       } else {
         expect(find.byType(NavigationBar), findsOneWidget);
       }

@@ -1,7 +1,9 @@
 import 'package:baseet/core/common/breakpoints.dart';
+import 'package:baseet/core/common/widgets/layout/app_rail.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:baseet/app/router/app_routes.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/features/business/presentation/cubits/business_cubit.dart';
 
@@ -26,6 +28,11 @@ class MainLayoutPage extends StatelessWidget {
     Icons.receipt_long_outlined,
     Icons.settings_outlined
   ];
+
+  /// ترتيب الشريط الجانبي: جهات الشغل الأساسية الأول،
+  /// والحاجات الإدارية تحت.
+  static const railMain = [0, 1, 3, 2, 5, 4];
+
   void select(BuildContext context, int index) {
     context.read<BusinessCubit>().load();
     navigationShell.goBranch(index,
@@ -39,6 +46,8 @@ class MainLayoutPage extends StatelessWidget {
         final active = bottom.contains(navigationShell.currentIndex)
             ? bottom.indexOf(navigationShell.currentIndex)
             : 0;
+        final onTransfer =
+            GoRouterState.of(context).uri.path.endsWith('/transfer');
         return PopScope(
             canPop: navigationShell.currentIndex == 0,
             onPopInvokedWithResult: (didPop, result) {
@@ -50,28 +59,32 @@ class MainLayoutPage extends StatelessWidget {
               body: SafeArea(
                   child: Row(children: [
                 if (wide)
-                  NavigationRail(
-                      // الشريط بيفتح بأسماء الصفحات على الشاشات العريضة،
-                      // وبينضغط لأيقونات بس عشان يسيب مساحة للمحتوى.
-                      extended: box.maxWidth >= 1100,
-                      indicatorColor: Theme.of(context)
-                          .colorScheme
-                          .primary
-                          .withValues(alpha: 0.12),
-                      selectedIconTheme: IconThemeData(
-                          color: Theme.of(context).colorScheme.primary),
-                      minExtendedWidth: 210,
-                      selectedIndex: navigationShell.currentIndex,
-                      onDestinationSelected: (i) => select(context, i),
-                      leading: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 20),
-                          child: Text('app_name'.lang,
-                              style: Theme.of(context).textTheme.titleLarge)),
-                      destinations: List.generate(
-                          labels.length,
-                          (i) => NavigationRailDestination(
-                              icon: Icon(icons[i]),
-                              label: Text(labels[i].lang)))),
+                  AppRail(
+                    main: [
+                      for (final i in railMain)
+                        AppRailEntry(
+                          label: labels[i].lang,
+                          icon: icons[i],
+                          selected: navigationShell.currentIndex == i,
+                          onTap: () => select(context, i),
+                        ),
+                    ],
+                    bottom: [
+                      AppRailEntry(
+                        label: labels[6].lang,
+                        icon: Icons.settings_outlined,
+                        selected:
+                            navigationShell.currentIndex == 6 && !onTransfer,
+                        onTap: () => select(context, 6),
+                      ),
+                      AppRailEntry(
+                        label: 'simple.backup'.lang,
+                        icon: Icons.backup_outlined,
+                        selected: onTransfer,
+                        onTap: () => context.push(AppRoutes.transfer),
+                      ),
+                    ],
+                  ),
                 if (wide) const VerticalDivider(width: 1),
                 Expanded(
                     child: Align(

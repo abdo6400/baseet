@@ -50,6 +50,7 @@ ThemeData buildAppDarkTheme({String? fontFamily, Locale? locale}) {
       onTertiary: AppDarkSemanticTokens.onTertiary,
       surface: AppDarkSemanticTokens.surface,
       onSurface: AppDarkSemanticTokens.onSurface,
+      onSurfaceVariant: AppDarkSemanticTokens.onSurfaceVariant,
       surfaceContainerLowest: AppDarkSemanticTokens.surfaceContainerLowest,
       surfaceContainerLow: AppDarkSemanticTokens.surfaceContainerLow,
       surfaceContainer: AppDarkSemanticTokens.surfaceContainer,

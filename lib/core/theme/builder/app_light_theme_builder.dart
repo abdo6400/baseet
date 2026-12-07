@@ -50,6 +50,7 @@ ThemeData buildAppLightTheme({String? fontFamily, Locale? locale}) {
       onTertiary: AppLightSemanticTokens.onTertiary,
       surface: AppLightSemanticTokens.surface,
       onSurface: AppLightSemanticTokens.onSurface,
+      onSurfaceVariant: AppLightSemanticTokens.onSurfaceVariant,
       surfaceContainerLowest: AppLightSemanticTokens.surfaceContainerLowest,
       surfaceContainerLow: AppLightSemanticTokens.surfaceContainerLow,
       surfaceContainer: AppLightSemanticTokens.surfaceContainer,

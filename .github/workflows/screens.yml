@@ -26,6 +26,7 @@ jobs:
           test/presentation/screens_capture_360_test.dart
           test/presentation/screens_capture_1280_test.dart
           test/presentation/simple_home_test.dart
+          test/presentation/rail_states_capture_test.dart
       - uses: actions/upload-artifact@v4
         with:
           name: screenshots
