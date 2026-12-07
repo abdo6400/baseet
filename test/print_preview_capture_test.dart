@@ -156,5 +156,11 @@ void main() {
     expect(received, isNotEmpty, reason: 'الطابعة ما استلمتش أي بايت');
     await capture(tester, boundary, 'print-preview-sent-1280');
     await tester.runAsync(() => server.close());
+
+    // نستنى شغل قاعدة البيانات اللي شغال في الخلفية يخلص: لو التست قفل
+    // والاستعلام لسه مستني القفل، بيفضل مؤقت مفتوح والتست بيفشل.
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 600)));
+    await tester.pump();
   });
 }

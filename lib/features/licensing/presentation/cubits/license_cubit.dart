@@ -8,7 +8,12 @@ class LicenseCubit extends Cubit<LicenseStatus?> {
 
   final Future<LicenseStatus> Function() _read;
 
-  Future<void> load() async => emit(await _read());
+  Future<void> load() async {
+    final status = await _read();
+    // القراءة بتاخد وقت، وممكن الشاشة تكون اتقفلت قبل ما ترجع.
+    if (isClosed) return;
+    emit(status);
+  }
 
   /// بعد أي بيع أو شراء الأرقام بتتغير، فبنقراها من جديد.
   Future<void> refresh() => load();

@@ -109,5 +109,11 @@ void main() {
     await settle(tester, rounds: 10);
     expect(cubit.state.unreadCount, 0);
     await capture(tester, boundary, 'notifications-read-1280');
+
+    // نستنى شغل قاعدة البيانات اللي شغال في الخلفية يخلص: لو التست قفل
+    // والاستعلام لسه مستني القفل، بيفضل مؤقت مفتوح والتست بيفشل.
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 600)));
+    await tester.pump();
   });
 }

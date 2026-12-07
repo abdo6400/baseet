@@ -141,5 +141,11 @@ void main() {
     await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 400)));
     await tester.pump();
+
+    // نستنى شغل قاعدة البيانات اللي شغال في الخلفية يخلص: لو التست قفل
+    // والاستعلام لسه مستني القفل، بيفضل مؤقت مفتوح والتست بيفشل.
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 600)));
+    await tester.pump();
   });
 }
