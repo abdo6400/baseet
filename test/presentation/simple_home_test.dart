@@ -83,8 +83,9 @@ void main() {
                         debugShowCheckedModeBanner: false,
                         locale: context.locale,
                         // نصوص Material لازم تيجي من material_ui نفسه، مش من flutter_localizations،
-              // وإلا الشاشات بترمي "No MaterialLocalizations found".
-              localizationsDelegates: appLocalizationDelegates(context),
+                        // وإلا الشاشات بترمي "No MaterialLocalizations found".
+                        localizationsDelegates:
+                            appLocalizationDelegates(context),
                         supportedLocales: context.supportedLocales,
                         theme: AppTheme.buildLight(locale: const Locale('ar')),
                         routerConfig: appRouter.router,
