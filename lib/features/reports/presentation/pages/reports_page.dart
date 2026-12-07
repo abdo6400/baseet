@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:baseet/core/common/widgets/app_data_table.dart';
 import 'package:baseet/core/common/widgets/app_stat_tile.dart';
+import 'package:baseet/core/common/widgets/icon/app_icon.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
+import 'package:baseet/core/utils/app_icons.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
 import 'package:baseet/features/reports/domain/entities/report_period.dart';
 import '../blocs/reports/reports_bloc.dart';
@@ -40,7 +42,7 @@ class _ReportsPageState extends State<ReportsPage> {
             onPressed: () => context
                 .read<ReportsBloc>()
                 .add(const LoadReportsSummaryEvent()),
-            icon: const Icon(Icons.refresh),
+            icon: AppIcon(AppIcons.refresh),
           ),
         ],
       ),

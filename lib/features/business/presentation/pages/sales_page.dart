@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:baseet/core/common/widgets/app_data_table.dart';
+import 'package:baseet/core/common/widgets/icon/app_icon.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
+import 'package:baseet/core/utils/app_icons.dart';
 import 'package:baseet/core/theme/tokens/app_radius.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
 import '../../domain/entities/business_data.dart';
@@ -61,7 +63,7 @@ class SalesPage extends StatelessWidget {
           IconButton(
             tooltip: 'simple.refresh'.lang,
             onPressed: () => context.read<BusinessCubit>().load(),
-            icon: const Icon(Icons.refresh),
+            icon: AppIcon(AppIcons.refresh),
           ),
         ],
       ),

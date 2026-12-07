@@ -331,6 +331,7 @@
     "tools_section": "All tools",
     "cart": "Cart",
     "cart_empty": "Cart is empty",
-    "checkout": "Checkout"
+    "checkout": "Checkout",
+    "clear_cart": "Clear cart"
   }
 }

@@ -3,7 +3,9 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:baseet/core/common/widgets/icon/app_icon.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
+import 'package:baseet/core/utils/app_icons.dart';
 import 'package:baseet/app/router/app_routes.dart';
 import 'package:baseet/core/common/widgets/app_data_table.dart';
 import 'package:baseet/core/theme/tokens/app_radius.dart';
@@ -35,7 +37,7 @@ class _ProductsPageState extends State<ProductsPage> {
           IconButton(
             tooltip: 'simple.refresh'.lang,
             onPressed: () => context.read<BusinessCubit>().load(),
-            icon: const Icon(Icons.refresh),
+            icon: AppIcon(AppIcons.refresh),
           ),
         ],
       ),
@@ -117,7 +119,7 @@ class _Header extends StatelessWidget {
     final search = TextField(
       decoration: InputDecoration(
         isDense: true,
-        prefixIcon: const Icon(Icons.search),
+        prefixIcon: AppIcon(AppIcons.search),
         hintText: 'simple.product_search'.lang,
       ),
       onChanged: onQuery,
@@ -135,7 +137,7 @@ class _Header extends StatelessWidget {
     );
     final addButton = FilledButton.icon(
       onPressed: () => context.push(AppRoutes.addProduct),
-      icon: const Icon(Icons.add, size: 18),
+      icon: AppIcon(AppIcons.add, size: 18),
       label: Text('simple.add_product'.lang),
     );
     return LayoutBuilder(
@@ -362,7 +364,7 @@ class _EmptyProducts extends StatelessWidget {
               const SizedBox(height: AppSpacing.s4),
               FilledButton.icon(
                 onPressed: () => context.push(AppRoutes.addProduct),
-                icon: const Icon(Icons.add, size: 18),
+                icon: AppIcon(AppIcons.add, size: 18),
                 label: Text('simple.add_product'.lang),
               ),
             ],

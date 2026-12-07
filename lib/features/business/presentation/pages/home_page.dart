@@ -3,10 +3,15 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:baseet/core/common/widgets/icon/app_icon.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
+import 'package:baseet/core/utils/app_icons.dart';
 import 'package:baseet/app/router/app_routes.dart';
+import 'package:baseet/core/common/widgets/app_data_table.dart';
+import 'package:baseet/core/common/widgets/app_stat_tile.dart';
 import 'package:baseet/core/theme/tokens/app_radius.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
+import '../../domain/entities/business_data.dart';
 import '../cubits/business_cubit.dart';
 
 /// الرئيسية: مهمة واحدة واضحة (بيع جديد)، بعدها أرقام اليوم، وبعدها بقية الأدوات.
@@ -28,7 +33,7 @@ class HomePage extends StatelessWidget {
           IconButton(
             tooltip: 'simple.refresh'.lang,
             onPressed: () => context.read<BusinessCubit>().load(),
-            icon: const Icon(Icons.refresh),
+            icon: AppIcon(AppIcons.refresh),
           ),
         ],
       ),
@@ -37,6 +42,9 @@ class HomePage extends StatelessWidget {
           final data = state.data;
           final theme = Theme.of(context);
           final hasProducts = data.products.isNotEmpty;
+          if (MediaQuery.sizeOf(context).width >= 1000) {
+            return _DesktopHome(data: data, state: state);
+          }
           return RefreshIndicator(
             onRefresh: () => context.read<BusinessCubit>().load(),
             // على الشاشات الكبيرة المحتوى بيفضل في عمود مقروء بدل ما يتمدد.
@@ -242,8 +250,7 @@ class _PrimaryAction extends StatelessWidget {
                   color: onPrimary.withValues(alpha: 0.16),
                   borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
-                child: Icon(Icons.shopping_cart_outlined,
-                    color: onPrimary, size: 24),
+                child: AppIcon(AppIcons.cart, color: onPrimary, size: 24),
               ),
               const SizedBox(width: AppSpacing.s4),
               Expanded(
@@ -359,7 +366,7 @@ class _LowStockBanner extends StatelessWidget {
               horizontal: AppSpacing.s4, vertical: AppSpacing.s3),
           child: Row(
             children: [
-              Icon(Icons.warning_amber_rounded,
+              AppIcon(AppIcons.warning,
                   size: 18, color: theme.colorScheme.tertiary),
               const SizedBox(width: AppSpacing.s2),
               Expanded(
@@ -397,8 +404,7 @@ class _FirstProductCard extends StatelessWidget {
           padding: const EdgeInsets.all(AppSpacing.s4),
           child: Row(
             children: [
-              Icon(Icons.add_circle_outline,
-                  color: theme.colorScheme.primary, size: 24),
+              AppIcon(AppIcons.add, color: theme.colorScheme.primary, size: 24),
               const SizedBox(width: AppSpacing.s3),
               Expanded(
                 child: Column(
@@ -553,7 +559,7 @@ class _SettingsRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.s2),
           child: Row(
             children: [
-              Icon(Icons.settings_outlined,
+              AppIcon(AppIcons.settings,
                   size: 20, color: theme.colorScheme.onSurfaceVariant),
               const SizedBox(width: AppSpacing.s2),
               Text('simple.settings'.lang, style: theme.textTheme.bodyMedium),
@@ -563,6 +569,249 @@ class _SettingsRow extends StatelessWidget {
                   size: 16, color: theme.colorScheme.onSurfaceVariant),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// رئيسية الديسكتوب: لوحة واحدة فيها أرقام اليوم وآخر العمليات والنواقص،
+/// والأدوات على جنب. مش كروت الموبايل ممدودة.
+class _DesktopHome extends StatelessWidget {
+  final BusinessData data;
+  final BusinessState state;
+  const _DesktopHome({required this.data, required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final lowStockProducts =
+        data.products.where((p) => p.isLowStock).toList(growable: false);
+    final recentSales = data.sales.take(6).toList(growable: false);
+    final money = theme.textTheme.bodyMedium?.copyWith(
+      fontFeatures: [ui.FontFeature.tabularFigures()],
+    );
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1200),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.s4,
+            AppSpacing.s3,
+            AppSpacing.s4,
+            AppSpacing.s4,
+          ),
+          children: [
+            Row(
+              children: [
+                Expanded(child: _StoreHeader(storeName: data.storeName)),
+                FilledButton.icon(
+                  onPressed: () => context.go(AppRoutes.pos),
+                  icon: AppIcon(AppIcons.cart, size: 18),
+                  label: Text('simple.sell'.lang),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.s4),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: AppStatTile(
+                    label: 'simple.today_sales'.lang,
+                    value:
+                        '${data.todaySales.toStringAsFixed(2)} ${'pos_currency'.lang}',
+                    icon: Icons.trending_up,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.s3),
+                Expanded(
+                  child: AppStatTile(
+                    label: 'simple.customer_debt'.lang,
+                    value:
+                        '${data.totalDebt.toStringAsFixed(2)} ${'pos_currency'.lang}',
+                    icon: Icons.account_balance_wallet_outlined,
+                    tone: AppStatTone.debt,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.s3),
+                Expanded(
+                  child: AppStatTile(
+                    label: 'عدد المنتجات',
+                    value: '${data.products.length}',
+                    icon: Icons.inventory_2_outlined,
+                    tone: AppStatTone.normal,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.s3),
+                Expanded(
+                  child: AppStatTile(
+                    label: 'simple.low_stock'.lang,
+                    value: '${lowStockProducts.length}',
+                    icon: Icons.warning_amber_rounded,
+                    tone: lowStockProducts.isEmpty
+                        ? AppStatTone.normal
+                        : AppStatTone.warning,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.s4),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text('آخر العمليات', style: theme.textTheme.titleSmall),
+                      const SizedBox(height: AppSpacing.s2),
+                      SizedBox(
+                        height: 300,
+                        child: recentSales.isEmpty
+                            ? Text('simple.no_invoices'.lang)
+                            : AppDataTable(
+                                onRowTap: (_) => context.push(AppRoutes.sales),
+                                columns: const [
+                                  AppTableColumn(label: 'الفاتورة', flex: 3),
+                                  AppTableColumn(label: 'العميل', flex: 4),
+                                  AppTableColumn(
+                                    label: 'الإجمالي',
+                                    flex: 2,
+                                    align: TextAlign.end,
+                                  ),
+                                  AppTableColumn(
+                                    label: 'المتبقي',
+                                    flex: 2,
+                                    align: TextAlign.end,
+                                  ),
+                                ],
+                                rows: [
+                                  for (final sale in recentSales)
+                                    [
+                                      Text(
+                                        sale.number,
+                                        maxLines: 1,
+                                        style: money?.copyWith(
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      Text(
+                                        sale.customer ??
+                                            'simple.cash_customer'.lang,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      Text(
+                                        sale.total.toStringAsFixed(2),
+                                        maxLines: 1,
+                                        style: money,
+                                      ),
+                                      Text(
+                                        sale.remaining.toStringAsFixed(2),
+                                        maxLines: 1,
+                                        style: money?.copyWith(
+                                          color: sale.remaining > 0
+                                              ? theme.colorScheme.secondary
+                                              : theme
+                                                  .colorScheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ],
+                                ],
+                              ),
+                      ),
+                      const SizedBox(height: AppSpacing.s4),
+                      Text('simple.low_stock'.lang,
+                          style: theme.textTheme.titleSmall),
+                      const SizedBox(height: AppSpacing.s2),
+                      if (lowStockProducts.isEmpty)
+                        Text(
+                          'كل المنتجات كمياتها كويسة.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        )
+                      else
+                        for (final product in lowStockProducts)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: AppSpacing.s1,
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.warning_amber_rounded,
+                                  size: 16,
+                                  color: theme.colorScheme.tertiary,
+                                ),
+                                const SizedBox(width: AppSpacing.s1),
+                                Expanded(
+                                  child: Text(
+                                    product.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                Text(
+                                  '${product.stockQuantity}',
+                                  style: money?.copyWith(
+                                    color: theme.colorScheme.tertiary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.s4),
+                SizedBox(
+                  width: 300,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text('simple.tools_section'.lang,
+                          style: theme.textTheme.titleSmall),
+                      const SizedBox(height: AppSpacing.s2),
+                      _ToolTile(
+                        label: 'simple.products'.lang,
+                        icon: Icons.inventory_2_outlined,
+                        onTap: () => context.go(AppRoutes.inventory),
+                      ),
+                      const SizedBox(height: AppSpacing.s2),
+                      _ToolTile(
+                        label: 'simple.customers'.lang,
+                        icon: Icons.people_outline,
+                        onTap: () => context.go(AppRoutes.debts),
+                      ),
+                      const SizedBox(height: AppSpacing.s2),
+                      _ToolTile(
+                        label: 'simple.invoices'.lang,
+                        icon: Icons.receipt_long_outlined,
+                        onTap: () => context.push(AppRoutes.sales),
+                      ),
+                      const SizedBox(height: AppSpacing.s2),
+                      _ToolTile(
+                        label: 'simple.reports'.lang,
+                        icon: Icons.bar_chart_outlined,
+                        onTap: () => context.go(AppRoutes.reports),
+                      ),
+                      const SizedBox(height: AppSpacing.s2),
+                      _ToolTile(
+                        label: 'simple.transfer'.lang,
+                        icon: Icons.qr_code_2,
+                        onTap: () => context.push(AppRoutes.transfer),
+                      ),
+                      const SizedBox(height: AppSpacing.s2),
+                      _SettingsRow(onTap: () => context.go(AppRoutes.more)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

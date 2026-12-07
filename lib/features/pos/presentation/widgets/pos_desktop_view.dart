@@ -5,9 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:baseet/app/router/app_routes.dart';
+import 'package:baseet/core/common/widgets/icon/app_icon.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/core/theme/tokens/app_radius.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
+import 'package:baseet/core/utils/app_icons.dart';
 import 'package:baseet/features/catalog/domain/entities/product_entity.dart';
 import 'package:baseet/features/pos/presentation/blocs/cart/cart_bloc.dart';
 import 'package:baseet/features/pos/presentation/blocs/cart/cart_event.dart';
@@ -17,7 +19,8 @@ import 'package:baseet/features/pos/presentation/blocs/catalog/pos_catalog_event
 import 'package:baseet/features/pos/presentation/blocs/catalog/pos_catalog_state.dart';
 
 /// كاشير الديسكتوب: بحث في النص، Enter يضيف أول نتيجة، F2 دفع، F4 يرجع للبحث.
-/// المنتجات في جدول طويل على اليمين والسلة ثابتة على الشمال.
+/// الأصناف شبكة كروت مضغوطة، وفي زر تبديل لسطور للي بيشتغل بالباركود،
+/// والسلة ثابتة على جنب الشاشة.
 class PosDesktopView extends StatefulWidget {
   final TextEditingController searchController;
   const PosDesktopView({super.key, required this.searchController});
@@ -28,6 +31,9 @@ class PosDesktopView extends StatefulWidget {
 
 class _PosDesktopViewState extends State<PosDesktopView> {
   final FocusNode _searchFocus = FocusNode();
+
+  // الافتراضي شبكة كروت؛ اللي بيشتغل بالباركود بيبدلها سطور.
+  bool _asGrid = true;
 
   @override
   void dispose() {
@@ -89,19 +95,22 @@ class _PosDesktopViewState extends State<PosDesktopView> {
           ),
         },
         child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.s4),
+          padding: const EdgeInsets.all(AppSpacing.s3),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                  child: _ProductsPanel(
-                searchController: widget.searchController,
-                searchFocus: _searchFocus,
-                onAdd: _addProduct,
-                onSubmitSearch: _submitSearch,
-              )),
+                child: _ProductsPanel(
+                  searchController: widget.searchController,
+                  searchFocus: _searchFocus,
+                  onAdd: _addProduct,
+                  onSubmitSearch: _submitSearch,
+                  asGrid: _asGrid,
+                  onToggleLayout: () => setState(() => _asGrid = !_asGrid),
+                ),
+              ),
               const SizedBox(width: AppSpacing.s4),
-              SizedBox(width: 360, child: _CartPanel()),
+              SizedBox(width: 320, child: _CartPanel()),
             ],
           ),
         ),
@@ -123,12 +132,16 @@ class _ProductsPanel extends StatelessWidget {
   final FocusNode searchFocus;
   final ValueChanged<ProductEntity> onAdd;
   final ValueChanged<String> onSubmitSearch;
+  final bool asGrid;
+  final VoidCallback onToggleLayout;
 
   const _ProductsPanel({
     required this.searchController,
     required this.searchFocus,
     required this.onAdd,
     required this.onSubmitSearch,
+    required this.asGrid,
+    required this.onToggleLayout,
   });
 
   @override
@@ -139,31 +152,48 @@ class _ProductsPanel extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TextField(
-              controller: searchController,
-              focusNode: searchFocus,
-              autofocus: true,
-              textInputAction: TextInputAction.done,
-              onSubmitted: onSubmitSearch,
-              onChanged: (q) =>
-                  context.read<PosCatalogBloc>().add(SearchCatalogEvent(q)),
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                hintText: 'simple.product_search'.lang,
-                suffixIcon: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.s2,
-                  ),
-                  child: Center(
-                    widthFactor: 1,
-                    child: Text(
-                      'Enter يضيف · F2 دفع · F4 بحث',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: searchController,
+                    focusNode: searchFocus,
+                    autofocus: true,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: onSubmitSearch,
+                    onChanged: (q) => context
+                        .read<PosCatalogBloc>()
+                        .add(SearchCatalogEvent(q)),
+                    decoration: InputDecoration(
+                      prefixIcon: AppIcon(AppIcons.search),
+                      hintText: 'simple.product_search'.lang,
                     ),
                   ),
                 ),
+                const SizedBox(width: AppSpacing.s2),
+                Tooltip(
+                  message: asGrid ? 'عرض سطور' : 'عرض شبكة',
+                  child: OutlinedButton(
+                    onPressed: onToggleLayout,
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.s3,
+                        vertical: 18,
+                      ),
+                    ),
+                    child: Icon(
+                      asGrid ? Icons.view_list_outlined : Icons.grid_view,
+                      size: 20,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.s1),
+            Text(
+              'Enter يضيف · F2 دفع · F4 بحث',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: AppSpacing.s2),
@@ -195,9 +225,97 @@ class _ProductsPanel extends StatelessWidget {
               const Expanded(child: Center(child: CircularProgressIndicator()))
             else
               Expanded(
-                child: _ProductRows(products: state.products, onAdd: onAdd),
+                child: asGrid
+                    ? _ProductGrid(products: state.products, onAdd: onAdd)
+                    : _ProductRows(products: state.products, onAdd: onAdd),
               ),
           ],
+        );
+      },
+    );
+  }
+}
+
+/// شبكة كروت مضغوطة: الاسم، السعر، والكمية في لمحة.
+/// عدد الأعمدة بيتحدد من عرض الشاشة (حوالي 5-6 على ويندوز).
+class _ProductGrid extends StatelessWidget {
+  final List<ProductEntity> products;
+  final ValueChanged<ProductEntity> onAdd;
+  const _ProductGrid({required this.products, required this.onAdd});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    if (products.isEmpty) {
+      return Center(child: Text('simple.no_products'.lang));
+    }
+    return GridView.builder(
+      padding: EdgeInsets.zero,
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 165,
+        mainAxisExtent: 124,
+        crossAxisSpacing: AppSpacing.s2,
+        mainAxisSpacing: AppSpacing.s2,
+      ),
+      itemCount: products.length,
+      itemBuilder: (context, index) {
+        final product = products[index];
+        final soldOut = product.stockQuantity <= 0;
+        return Material(
+          color: theme.colorScheme.surface,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            hoverColor: theme.colorScheme.primary.withValues(alpha: 0.06),
+            onTap: soldOut ? null : () => onAdd(product),
+            child: Container(
+              padding: const EdgeInsets.all(AppSpacing.s3),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                border: Border.all(color: theme.colorScheme.outlineVariant),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    product.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: soldOut
+                          ? theme.colorScheme.onSurfaceVariant
+                          : theme.colorScheme.onSurface,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    '${product.sellPrice.toStringAsFixed(2)} ${'pos_currency'.lang}',
+                    maxLines: 1,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: theme.colorScheme.primary,
+                      fontFeatures: [ui.FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    soldOut
+                        ? 'خلص'
+                        : '${'simple.quantity'.lang}: ${product.stockQuantity}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: soldOut || product.isLowStock
+                          ? theme.colorScheme.tertiary
+                          : theme.colorScheme.onSurfaceVariant,
+                      fontWeight: soldOut ? FontWeight.w700 : FontWeight.w400,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         );
       },
     );
@@ -229,6 +347,7 @@ class _ProductRows extends StatelessWidget {
           final product = products[index];
           final soldOut = product.stockQuantity <= 0;
           return InkWell(
+            hoverColor: theme.colorScheme.primary.withValues(alpha: 0.05),
             onTap: soldOut ? null : () => onAdd(product),
             child: Padding(
               padding: const EdgeInsets.symmetric(
@@ -277,7 +396,7 @@ class _ProductRows extends StatelessWidget {
                   const SizedBox(width: AppSpacing.s2),
                   IconButton(
                     onPressed: soldOut ? null : () => onAdd(product),
-                    icon: const Icon(Icons.add_circle_outline, size: 20),
+                    icon: AppIcon(AppIcons.add, size: 20),
                     tooltip: 'simple.add'.lang,
                   ),
                 ],
@@ -291,6 +410,8 @@ class _ProductRows extends StatelessWidget {
 }
 
 class _CartPanel extends StatelessWidget {
+  const _CartPanel();
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -309,6 +430,8 @@ class _CartPanel extends StatelessWidget {
                 padding: const EdgeInsets.all(AppSpacing.s4),
                 child: Row(
                   children: [
+                    AppIcon(AppIcons.cart, size: 18),
+                    const SizedBox(width: AppSpacing.s1),
                     Text(
                       'simple.cart'.lang,
                       style: theme.textTheme.titleMedium?.copyWith(
@@ -327,7 +450,7 @@ class _CartPanel extends StatelessWidget {
                       TextButton(
                         onPressed: () =>
                             context.read<CartBloc>().add(ClearCartEvent()),
-                        child: Text('simple.clear'.lang),
+                        child: Text('simple.clear_cart'.lang),
                       ),
                   ],
                 ),

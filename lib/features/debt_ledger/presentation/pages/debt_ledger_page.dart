@@ -8,6 +8,7 @@ import 'package:baseet/core/common/widgets/app_data_table.dart';
 import 'package:baseet/core/common/widgets/app_stat_tile.dart';
 import 'package:baseet/core/common/widgets/feedback/empty_state_widget.dart';
 import 'package:baseet/core/common/widgets/form/app_search_field.dart';
+import 'package:baseet/core/common/widgets/icon/app_icon.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
 import 'package:baseet/core/utils/app_icons.dart';
@@ -57,7 +58,7 @@ class _DebtLedgerPageState extends State<DebtLedgerPage> {
             onPressed: () => context
                 .read<CustomersListBloc>()
                 .add(const LoadCustomersListEvent()),
-            icon: const Icon(Icons.refresh),
+            icon: AppIcon(AppIcons.refresh),
           ),
         ],
       ),
@@ -94,7 +95,7 @@ class _DebtLedgerPageState extends State<DebtLedgerPage> {
                         const SizedBox(width: AppSpacing.s2),
                         FilledButton.icon(
                           onPressed: () => context.push(AppRoutes.addCustomer),
-                          icon: const Icon(Icons.person_add_alt, size: 18),
+                          icon: AppIcon(AppIcons.user, size: 18),
                           label: Text(StringsManager.debtsAddCustomer.lang),
                         ),
                       ],

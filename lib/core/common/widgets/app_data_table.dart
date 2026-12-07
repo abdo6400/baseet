@@ -44,7 +44,7 @@ class AppDataTable extends StatelessWidget {
             vertical: AppSpacing.s3,
           ),
           decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceContainerLow,
+            color: theme.colorScheme.primaryContainer.withValues(alpha: 0.10),
             borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           child: Row(
@@ -82,6 +82,15 @@ class AppDataTable extends StatelessWidget {
               return Material(
                 color: Colors.transparent,
                 child: InkWell(
+                  hoverColor: theme.colorScheme.primary.withValues(
+                    alpha: 0.05,
+                  ),
+                  focusColor: theme.colorScheme.primary.withValues(
+                    alpha: 0.08,
+                  ),
+                  mouseCursor: onRowTap == null
+                      ? SystemMouseCursors.basic
+                      : SystemMouseCursors.click,
                   onTap: onRowTap == null ? null : () => onRowTap!(index),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
