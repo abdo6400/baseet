@@ -1,21 +1,21 @@
 import 'dart:math';
 
 import 'package:baseet/core/database/app_database.dart';
+import 'package:baseet/features/licensing/domain/services/license_store.dart';
 import 'package:sqflite/sqflite.dart';
 
 /// تخزين حالة التفعيل في جدول الإعدادات، من غير أي سيرفر.
-class LicenseLocalDataSource {
-  static const deviceIdKey = 'license_device_id';
-  static const codeKey = 'license_code';
-  static const activatedAtKey = 'license_activated_at';
-  static const trialStartKey = 'license_trial_started_at';
-
-  /// المفاتيح دي مابتتنقلش مع النسخة الاحتياطية: التفعيل لكل جهاز لوحده.
-  static const keys = [deviceIdKey, codeKey, activatedAtKey, trialStartKey];
+class LicenseLocalDataSource implements LicenseStore {
+  static const deviceIdKey = LicenseStore.deviceIdKey;
+  static const codeKey = LicenseStore.codeKey;
+  static const activatedAtKey = LicenseStore.activatedAtKey;
+  static const trialStartKey = LicenseStore.trialStartKey;
+  static const keys = LicenseStore.keys;
 
   final AppDatabase database;
   LicenseLocalDataSource(this.database);
 
+  @override
   Future<String?> read(String key) async {
     final db = await database.database;
     final rows = await db.query('store_settings',
@@ -23,6 +23,7 @@ class LicenseLocalDataSource {
     return rows.isEmpty ? null : rows.first['value'] as String?;
   }
 
+  @override
   Future<void> write(String key, String value) async {
     final db = await database.database;
     await db.insert('store_settings', {'key': key, 'value': value},
@@ -30,6 +31,7 @@ class LicenseLocalDataSource {
   }
 
   /// هوية الجهاز بتتولد مرة واحدة وتفضل ثابتة على الجهاز.
+  @override
   Future<String> deviceId() async {
     final existing = await read(deviceIdKey);
     if (existing != null && existing.length >= 16) return existing;
@@ -43,6 +45,7 @@ class LicenseLocalDataSource {
 
   /// عدد الفواتير اللي اتسجلت على الجهاز (كل الفواتير، حتى المرتجعة،
   /// لأن الفاتورة اتسجلت فعلًا).
+  @override
   Future<int> invoiceCount() async {
     final db = await database.database;
     final rows = await db.rawQuery('SELECT COUNT(*) AS c FROM orders');

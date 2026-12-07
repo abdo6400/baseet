@@ -1,15 +1,15 @@
 import 'dart:io';
 
-import 'package:baseet/features/licensing/data/datasources/license_local_datasource.dart';
 import 'package:baseet/features/licensing/domain/entities/license_status.dart';
 import 'package:baseet/features/licensing/domain/services/activation_code.dart';
+import 'package:baseet/features/licensing/domain/services/license_store.dart';
 
 /// كل حسابات التجربة والتفعيل في مكان واحد.
 class LicenseService {
   static const int invoicesLimit = 50;
   static const int daysLimit = 30;
 
-  final LicenseLocalDataSource local;
+  final LicenseStore local;
   final ActivationVerifier verifier;
 
   LicenseService(this.local, this.verifier);
@@ -30,12 +30,11 @@ class LicenseService {
 
   /// أول تشغيل بيسجّل بداية التجربة، وبعدها المدة بتتحسب منها.
   Future<DateTime> _trialStart() async {
-    final raw = await local.read(LicenseLocalDataSource.trialStartKey);
+    final raw = await local.read(LicenseStore.trialStartKey);
     final parsed = raw == null ? null : DateTime.tryParse(raw);
     if (parsed != null) return parsed;
     final now = DateTime.now();
-    await local.write(
-        LicenseLocalDataSource.trialStartKey, now.toIso8601String());
+    await local.write(LicenseStore.trialStartKey, now.toIso8601String());
     return now;
   }
 
@@ -44,7 +43,7 @@ class LicenseService {
     final start = await _trialStart();
     final days = DateTime.now().difference(start).inDays;
     var activated = false;
-    final code = await local.read(LicenseLocalDataSource.codeKey);
+    final code = await local.read(LicenseStore.codeKey);
     if (code != null && code.isNotEmpty) {
       final result = await verifier.verify(
         rawCode: code,
@@ -73,9 +72,9 @@ class LicenseService {
     if (!result.ok) return result.failure;
     final cleaned =
         rawCode.replaceAll(RegExp(r'[^0-9A-Za-z]'), '').toUpperCase();
-    await local.write(LicenseLocalDataSource.codeKey, cleaned);
-    await local.write(LicenseLocalDataSource.activatedAtKey,
-        DateTime.now().toIso8601String());
+    await local.write(LicenseStore.codeKey, cleaned);
+    await local.write(
+        LicenseStore.activatedAtKey, DateTime.now().toIso8601String());
     return null;
   }
 }

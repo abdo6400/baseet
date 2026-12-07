@@ -207,25 +207,39 @@ class _ActivationPageState extends State<ActivationPage> {
             const SizedBox(height: AppSpacing.s6),
             _stepLabel(theme, scheme, 'license.step_code'.lang),
             const SizedBox(height: AppSpacing.s3),
+            // العنوان فوق الخانة كفاية، فمفيش عنوان جواها.
             TextField(
               controller: _controller,
               focusNode: _focus,
               textDirection: TextDirection.ltr,
-              textAlign: TextAlign.start,
+              textAlign: TextAlign.right,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _submit(),
               style: theme.textTheme.bodyLarge?.copyWith(letterSpacing: 1),
               decoration: InputDecoration(
-                labelText: 'license.code_label'.lang,
-                // العنوان فوق والخانة فاضية بتوري «الصق الكود هنا»،
-                // عشان اللي يفتح الشاشة أول مرة يلاقي تعليمات مش عنوان.
-                floatingLabelBehavior: FloatingLabelBehavior.always,
                 hintText: 'license.code_hint'.lang,
-                errorText: _errorText,
-                errorMaxLines: 3,
-                border: const OutlineInputBorder(),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.s3,
+                  vertical: AppSpacing.s4,
+                ),
+                border: _fieldBorder(scheme, false),
+                enabledBorder: _fieldBorder(scheme, false),
+                focusedBorder: _fieldBorder(scheme, true),
               ),
             ),
+            // سطر الخطأ تحت الخانة، على نفس حرف النص اللي جواها.
+            if (_errorText != null)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  top: AppSpacing.s1,
+                  start: AppSpacing.s3,
+                ),
+                child: Text(
+                  _errorText!,
+                  style:
+                      theme.textTheme.bodySmall?.copyWith(color: scheme.error),
+                ),
+              ),
             const SizedBox(height: AppSpacing.s5),
             SizedBox(
               height: 48,
@@ -259,6 +273,20 @@ class _ActivationPageState extends State<ActivationPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// إطار الخانة: أحمر لما فيه خطأ، وأخضر لما تكون شغالة عليها.
+  OutlineInputBorder _fieldBorder(ColorScheme scheme, bool focused) {
+    final hasError = _errorText != null;
+    return OutlineInputBorder(
+      borderRadius: BorderRadius.circular(4),
+      borderSide: BorderSide(
+        color: hasError
+            ? scheme.error
+            : (focused ? scheme.primary : scheme.outline),
+        width: hasError ? 2 : 1,
       ),
     );
   }
