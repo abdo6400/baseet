@@ -7,6 +7,10 @@ class OrderEntity extends Equatable {
   final String invoiceNumber;
   final List<CartItemEntity> items;
   final double totalAmount;
+
+  /// الضريبة اللي على الفاتورة، ونسبتها وقت البيع.
+  final double taxAmount;
+  final double taxRate;
   final double paidAmount;
   final double remainingAmount;
   final PaymentMethod paymentMethod;
@@ -21,6 +25,8 @@ class OrderEntity extends Equatable {
     required this.invoiceNumber,
     required this.items,
     required this.totalAmount,
+    this.taxAmount = 0,
+    this.taxRate = 0,
     required this.paidAmount,
     required this.remainingAmount,
     required this.paymentMethod,
@@ -37,6 +43,8 @@ class OrderEntity extends Equatable {
         invoiceNumber,
         items,
         totalAmount,
+        taxAmount,
+        taxRate,
         paidAmount,
         remainingAmount,
         paymentMethod,

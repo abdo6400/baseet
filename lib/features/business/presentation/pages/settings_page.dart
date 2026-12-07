@@ -12,6 +12,7 @@ import '../cubits/business_cubit.dart';
 import '../widgets/theme_picker.dart';
 import 'package:baseet/features/printing/presentation/printer_settings_section.dart';
 import '../cubits/store_settings_cubit.dart';
+import '../widgets/tax_settings_section.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -126,6 +127,8 @@ class _SettingsPageState extends State<SettingsPage> {
                                                               address.text),
                                               child: Text('simple.save'.lang)),
                                         ])),
+                            const Divider(height: 40),
+                            const TaxSettingsSection(),
                             const Divider(height: 40),
                             const ThemePicker(),
                             const Divider(height: 40),

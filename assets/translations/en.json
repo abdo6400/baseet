@@ -432,5 +432,19 @@
     "reason_purchase": "Purchase",
     "empty": "No stock movements yet. Your first sale or purchase will show up here.",
     "loading": "Loading movements…"
+  },
+  "tax": {
+    "settings_title": "VAT",
+    "settings_hint": "When it is on, it is added to every invoice and shows on the receipt and in reports.",
+    "enabled": "Enable VAT",
+    "rate": "VAT rate",
+    "report_title": "VAT report",
+    "report_hint": "VAT collected on invoices minus VAT on returns.",
+    "taxable_sales": "Sales before VAT",
+    "collected": "VAT collected",
+    "returns": "VAT on returns",
+    "net": "Net VAT",
+    "invoices": "Invoices",
+    "empty": "No invoice activity in this period."
   }
 }

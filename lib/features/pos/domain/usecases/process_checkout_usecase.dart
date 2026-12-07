@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 import 'package:baseet/core/error/failures.dart';
 import 'package:baseet/core/enums/enums.dart';
 import 'package:baseet/core/services/operation_context.dart';
+import 'package:baseet/core/services/tax_settings.dart';
 import 'package:baseet/core/usecase/usecase.dart';
 import 'package:baseet/features/pos/domain/entities/cart_item_entity.dart';
 import 'package:baseet/features/pos/domain/entities/order_entity.dart';
@@ -38,7 +39,10 @@ class ProcessCheckoutUseCase
     extends ParamsUseCase<OrderEntity, ProcessCheckoutParams> {
   final PosRepository repository;
   final OperationContext context;
-  ProcessCheckoutUseCase(this.repository, this.context);
+
+  /// من غيرها الفاتورة بتطلع بدون ضريبة (زي الاختبارات).
+  final TaxSettingsStore? taxSettings;
+  ProcessCheckoutUseCase(this.repository, this.context, {this.taxSettings});
 
   @override
   Future<Either<Failure, OrderEntity>> call(
@@ -52,11 +56,16 @@ class ProcessCheckoutUseCase
             item.quantity > 1000000)) {
       return const Left(ValidationFailure(message: 'validation.invalid_cart'));
     }
-    final total = params.items.fold<int>(
+    final subtotal = params.items.fold<int>(
             0,
             (sum, item) =>
                 sum + Money.cents(item.customPrice) * item.quantity) /
         100;
+    // الضريبة بتتحسب هنا، عشان الفاتورة المحفوظة هي المصدر الوحيد للحقيقة.
+    final tax =
+        taxSettings == null ? const TaxSettings() : await taxSettings!.read();
+    final taxAmount = tax.taxFor(subtotal);
+    final total = Money.round(subtotal + taxAmount);
     if (!total.isFinite ||
         !params.paidAmount.isFinite ||
         params.paidAmount < 0 ||
@@ -76,6 +85,8 @@ class ProcessCheckoutUseCase
         invoiceNumber: invoice,
         items: List.unmodifiable(params.items),
         totalAmount: total,
+        taxAmount: taxAmount,
+        taxRate: tax.active ? tax.ratePercent : 0,
         paidAmount: debt ? Money.round(params.paidAmount) : total,
         remainingAmount: debt ? Money.round(total - params.paidAmount) : 0,
         paymentMethod: params.paymentMethod,

@@ -14,6 +14,8 @@ import 'package:baseet/features/printing/domain/invoice_document.dart';
 import 'package:baseet/features/printing/presentation/print_preview_page.dart';
 import 'package:baseet/core/extensions/state_handle_extension.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
+import 'package:baseet/app/di/global_locator.dart';
+import 'package:baseet/core/services/tax_settings.dart';
 import 'package:baseet/core/theme/tokens/app_tokens.dart';
 import 'package:baseet/core/utils/app_icons.dart';
 import 'package:baseet/core/utils/strings_manager.dart';
@@ -37,6 +39,32 @@ class _CheckoutPageState extends State<CheckoutPage> {
   final TextEditingController _notesController = TextEditingController();
   final TextEditingController _paidAmountController = TextEditingController();
   String? _receiptPath;
+
+  /// الضريبة بتتقري مرة واحدة وقت فتح الشاشة.
+  TaxSettings _tax = const TaxSettings();
+
+  @override
+  void initState() {
+    super.initState();
+    sl<TaxSettingsStore>().read().then((settings) {
+      if (mounted) setState(() => _tax = settings);
+    });
+  }
+
+  /// سطر مبلغ صغير (قبل الضريبة / الضريبة).
+  Widget _amountRow(String label, double value, TextStyle style) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: style),
+          Text('${value.toStringAsFixed(2)} ${StringsManager.posCurrency.lang}',
+              style: style),
+        ],
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -236,21 +264,43 @@ class _CheckoutPageState extends State<CheckoutPage> {
                             color: theme.colorScheme.primary
                                 .withValues(alpha: 0.2)),
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text(
-                            StringsManager.posTotal.lang,
-                            style: const TextStyle(
-                                fontSize: 16, fontWeight: FontWeight.w700),
-                          ),
-                          Text(
-                            '${cartState.totalPrice.toStringAsFixed(2)} ${StringsManager.posCurrency.lang}',
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w800,
-                              color: theme.colorScheme.primary,
+                          if (_tax.active) ...[
+                            _amountRow(
+                              'الإجمالي قبل الضريبة',
+                              cartState.totalPrice,
+                              TextStyle(
+                                  fontSize: 13,
+                                  color: theme.colorScheme.onSurfaceVariant),
                             ),
+                            _amountRow(
+                              'الضريبة (${_tax.ratePercent.toStringAsFixed(_tax.ratePercent % 1 == 0 ? 0 : 2)}%)',
+                              _tax.taxFor(cartState.totalPrice),
+                              TextStyle(
+                                  fontSize: 13,
+                                  color: theme.colorScheme.onSurfaceVariant),
+                            ),
+                            const SizedBox(height: 4),
+                          ],
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                StringsManager.posTotal.lang,
+                                style: const TextStyle(
+                                    fontSize: 16, fontWeight: FontWeight.w700),
+                              ),
+                              Text(
+                                '${cartState.totalPrice.toStringAsFixed(2)} ${StringsManager.posCurrency.lang}',
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                  color: theme.colorScheme.primary,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),

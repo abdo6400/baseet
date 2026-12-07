@@ -3,6 +3,8 @@ import 'package:baseet/features/reports/data/datasources/reports_local_datasourc
 import 'package:baseet/features/reports/data/repositories/reports_repository_impl.dart';
 import 'package:baseet/features/reports/domain/repositories/reports_repository.dart';
 import 'package:baseet/features/reports/domain/usecases/get_report_summary_usecase.dart';
+import 'package:baseet/features/reports/domain/usecases/get_tax_summary_usecase.dart';
+import 'package:baseet/features/reports/presentation/cubits/tax_report_cubit.dart';
 import 'package:baseet/features/reports/presentation/blocs/reports/reports_bloc.dart';
 
 void initReportsLocator(GetIt sl) {
@@ -16,6 +18,8 @@ void initReportsLocator(GetIt sl) {
 
   // UseCases
   sl.registerLazySingleton(() => GetReportSummaryUseCase(sl()));
+  sl.registerLazySingleton(() => GetTaxSummaryUseCase(sl()));
+  sl.registerFactory(() => TaxReportCubit(sl()));
 
   // BLoCs
   sl.registerFactory(() => ReportsBloc(getReportSummaryUseCase: sl()));

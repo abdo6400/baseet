@@ -168,6 +168,28 @@ class InvoicePdfService {
             ),
             child: pw.Column(
               children: [
+                if (doc.hasTax) ...[
+                  pw.Row(
+                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                    children: [
+                      pw.Text('الإجمالي قبل الضريبة',
+                          style: pw.TextStyle(fontSize: 11, color: muted)),
+                      pw.Text('${doc.subtotalBeforeTax.toStringAsFixed(2)} ج.م',
+                          style: pw.TextStyle(fontSize: 11, color: ink)),
+                    ],
+                  ),
+                  pw.SizedBox(height: 4),
+                  pw.Row(
+                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                    children: [
+                      pw.Text(doc.taxLabel,
+                          style: pw.TextStyle(fontSize: 11, color: muted)),
+                      pw.Text('${doc.taxAmount.toStringAsFixed(2)} ج.م',
+                          style: pw.TextStyle(fontSize: 11, color: ink)),
+                    ],
+                  ),
+                  pw.SizedBox(height: 6),
+                ],
                 pw.Row(
                   mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                   children: [

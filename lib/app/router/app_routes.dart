@@ -36,6 +36,7 @@ abstract class AppRoutes {
   static const String newPurchase = '/purchases/new';
 
   // Reports & Settings
+  static const String taxReport = '/tax-report';
   static const String reports = '/reports';
   static const String more = '/more';
 }

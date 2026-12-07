@@ -258,6 +258,26 @@ class ReceiptRasterService {
 
     // الإجمالي بارز، وتحته المدفوع والمتبقي.
     rule(weight: 2, gap: 10);
+    if (doc.hasTax) {
+      row([
+        cell('الإجمالي قبل الضريبة',
+            x: right - _nameW, width: _nameW, size: 18),
+        cell('${doc.subtotalBeforeTax.toStringAsFixed(2)} ج.م',
+            x: _pad,
+            width: _priceW + _totalW + _qtyW,
+            size: 18,
+            align: TextAlign.left),
+      ], gap: 4);
+      row([
+        cell(doc.taxLabel, x: right - _nameW, width: _nameW, size: 18),
+        cell('${doc.taxAmount.toStringAsFixed(2)} ج.م',
+            x: _pad,
+            width: _priceW + _totalW + _qtyW,
+            size: 18,
+            align: TextAlign.left),
+      ], gap: 4);
+      rule(gap: 6);
+    }
     row([
       cell('الإجمالي',
           x: right - _nameW, width: _nameW, size: 24, weight: FontWeight.w700),

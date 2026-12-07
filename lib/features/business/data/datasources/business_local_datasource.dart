@@ -40,6 +40,8 @@ class BusinessLocalDataSource {
             total: (row['totalAmount'] as num).toDouble(),
             paid: (row['paidAmount'] as num).toDouble(),
             remaining: (row['remainingAmount'] as num).toDouble(),
+            tax: ((row['taxAmount'] as num?) ?? 0).toDouble(),
+            taxRate: ((row['taxRate'] as num?) ?? 0).toDouble(),
             paymentMethod: row['paymentMethod'] as String,
             customer: row['customerName'] as String?,
             lines: items

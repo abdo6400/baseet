@@ -6,6 +6,9 @@ class SaleRecord extends Equatable {
   final String id, number, paymentMethod;
   final DateTime date;
   final double total, paid, remaining;
+
+  /// ضريبة الفاتورة ونسبتها (صفر لو الفاتورة قديمة أو الضريبة مقفولة).
+  final double tax, taxRate;
   final String? customer;
   final List<SaleLine> lines;
   const SaleRecord(
@@ -15,6 +18,8 @@ class SaleRecord extends Equatable {
       required this.total,
       required this.paid,
       required this.remaining,
+      this.tax = 0,
+      this.taxRate = 0,
       required this.paymentMethod,
       this.customer,
       this.lines = const []});
@@ -26,6 +31,8 @@ class SaleRecord extends Equatable {
         total,
         paid,
         remaining,
+        tax,
+        taxRate,
         paymentMethod,
         customer,
         lines

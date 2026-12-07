@@ -1,11 +1,14 @@
 import 'package:baseet/core/services/operation_context.dart';
+import 'package:baseet/core/utils/money.dart';
 import 'package:baseet/features/reports/domain/entities/report_period.dart';
 import 'package:baseet/core/database/app_database.dart';
 import 'package:baseet/features/reports/data/models/report_summary_model.dart';
 import 'package:baseet/features/reports/domain/entities/report_summary_entity.dart';
+import 'package:baseet/features/reports/domain/entities/tax_summary.dart';
 
 abstract class ReportsLocalDataSource {
   Future<ReportSummaryModel> getReportSummary(ReportPeriod period);
+  Future<TaxSummary> getTaxSummary(ReportPeriod period);
 }
 
 class ReportsLocalDataSourceImpl implements ReportsLocalDataSource {
@@ -15,6 +18,45 @@ class ReportsLocalDataSourceImpl implements ReportsLocalDataSource {
   ReportsLocalDataSourceImpl(
       {required AppDatabase database, required this.context})
       : appDatabase = database;
+
+  @override
+  Future<TaxSummary> getTaxSummary(ReportPeriod period) async {
+    final db = await appDatabase.database;
+    final now = context.now();
+    final startStr = period.startAt(now).toIso8601String();
+    final endStr = period.endBefore(now).toIso8601String();
+
+    // الفواتير: الإجمالي قبل الضريبة والضريبة اللي اتجمعت.
+    final sales = await db.rawQuery('''
+      SELECT SUM(totalAmount - taxAmount) as taxable, SUM(taxAmount) as tax,
+             COUNT(*) as invoices
+      FROM orders
+      WHERE COALESCE(status, '') <> 'void' AND createdAt >= ? AND createdAt < ?
+    ''', [startStr, endStr]);
+
+    // المرتجعات: نفس الحساب بالعكس.
+    final returns = await db.rawQuery('''
+      SELECT SUM(totalAmount - taxAmount) as taxable, SUM(taxAmount) as tax,
+             COUNT(*) as returns
+      FROM sales_returns
+      WHERE isVoid = 0 AND createdAt >= ? AND createdAt < ?
+    ''', [startStr, endStr]);
+
+    double value(List<Map<String, Object?>> rows, String key) =>
+        rows.isNotEmpty && rows.first[key] != null
+            ? (rows.first[key] as num).toDouble()
+            : 0;
+
+    return TaxSummary(
+      // بالقرش، عشان الجمع في SQLite بيرجّع كسور عشرية.
+      taxableSales: Money.round(value(sales, 'taxable')),
+      taxCollected: Money.round(value(sales, 'tax')),
+      returnsTaxable: Money.round(value(returns, 'taxable')),
+      taxOnReturns: Money.round(value(returns, 'tax')),
+      invoicesCount: value(sales, 'invoices').toInt(),
+      returnsCount: value(returns, 'returns').toInt(),
+    );
+  }
 
   @override
   Future<ReportSummaryModel> getReportSummary(ReportPeriod period) async {

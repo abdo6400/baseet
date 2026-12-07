@@ -1,4 +1,5 @@
 import 'package:get_it/get_it.dart';
+import 'package:baseet/core/services/tax_settings.dart';
 import 'package:baseet/features/catalog/domain/usecases/get_categories_usecase.dart';
 import 'package:baseet/features/pos/data/datasources/pos_local_datasource.dart';
 import 'package:baseet/features/pos/data/repositories/pos_repository_impl.dart';
@@ -20,7 +21,9 @@ void initPosLocator(GetIt sl) {
 
   // UseCases
   sl.registerLazySingleton(() => GetPosCatalogUseCase(sl()));
-  sl.registerLazySingleton(() => ProcessCheckoutUseCase(sl(), sl()));
+  sl.registerLazySingleton(() => TaxSettingsStore(sl()));
+  sl.registerLazySingleton(
+      () => ProcessCheckoutUseCase(sl(), sl(), taxSettings: sl()));
   sl.registerLazySingleton(() => GetTodaySalesUseCase(sl()));
 
   // BLoCs

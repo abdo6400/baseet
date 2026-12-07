@@ -31,6 +31,9 @@ class InvoiceDocument {
     required this.customerName,
     required this.paymentLabel,
     required this.lines,
+    this.subtotal,
+    this.taxAmount = 0,
+    this.taxRate = 0,
     required this.total,
     required this.paid,
     required this.remaining,
@@ -44,11 +47,24 @@ class InvoiceDocument {
   final String customerName;
   final String paymentLabel;
   final List<InvoiceLine> lines;
+
+  /// قيمة الضريبة ونسبتها (صفر لو مش متفعلة)، والإجمالي قبلها.
+  final double taxAmount;
+  final double taxRate;
+  final double? subtotal;
   final double total;
+
+  /// الإجمالي قبل الضريبة: المحفوظ لو موجود، وإلا الإجمالي ناقص الضريبة.
+  double get subtotalBeforeTax => subtotal ?? (total - taxAmount);
   final double paid;
   final double remaining;
 
   bool get isCredit => remaining > 0;
+
+  bool get hasTax => taxAmount > 0;
+
+  String get taxLabel =>
+      'الضريبة ${taxRate.toStringAsFixed(taxRate % 1 == 0 ? 0 : 2)}%';
 
   String get dateText =>
       '${createdAt.year}/${_two(createdAt.month)}/${_two(createdAt.day)}';
@@ -84,6 +100,9 @@ class InvoiceDocument {
             total: item.subtotal,
           ),
       ],
+      subtotal: order.totalAmount - order.taxAmount,
+      taxAmount: order.taxAmount,
+      taxRate: order.taxRate,
       total: order.totalAmount,
       paid: order.paidAmount,
       remaining: order.remainingAmount,
@@ -115,6 +134,9 @@ class InvoiceDocument {
             total: line.price * line.quantity,
           ),
       ],
+      subtotal: sale.total - sale.tax,
+      taxAmount: sale.tax,
+      taxRate: sale.taxRate,
       total: sale.total,
       paid: sale.paid,
       remaining: sale.remaining,

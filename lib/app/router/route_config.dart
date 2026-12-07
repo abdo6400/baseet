@@ -1,6 +1,7 @@
 import 'package:baseet/features/device_transfer/presentation/cubits/transfer_cubit.dart';
 import 'package:baseet/features/device_transfer/presentation/pages/transfer_page.dart';
 import 'package:baseet/features/business/presentation/cubits/store_settings_cubit.dart';
+import 'package:baseet/features/business/presentation/cubits/tax_settings_cubit.dart';
 import 'package:baseet/features/business/presentation/cubits/product_editor_cubit.dart';
 import 'package:baseet/features/business/presentation/pages/settings_page.dart';
 import 'package:baseet/features/business/presentation/pages/sales_page.dart';
@@ -34,6 +35,8 @@ import 'package:baseet/features/purchases/presentation/pages/purchases_page.dart
 import 'package:baseet/features/inventory/presentation/cubits/stock_movements/stock_movements_cubit.dart';
 import 'package:baseet/features/inventory/presentation/pages/stock_movements_page.dart';
 import 'package:baseet/features/reports/presentation/pages/reports_page.dart';
+import 'package:baseet/features/reports/presentation/pages/tax_report_page.dart';
+import 'package:baseet/features/reports/presentation/cubits/tax_report_cubit.dart';
 import 'package:baseet/features/splash/presentation/pages/splash_page.dart';
 import 'package:baseet/app/router/app_routes.dart';
 
@@ -45,6 +48,11 @@ class AppRouter {
       GoRoute(
           path: AppRoutes.sales,
           builder: (context, state) => const SalesPage()),
+      GoRoute(
+          path: AppRoutes.taxReport,
+          builder: (context, state) => BlocProvider(
+              create: (_) => sl<TaxReportCubit>()..load(),
+              child: const TaxReportPage())),
       GoRoute(
           path: AppRoutes.stockMovements,
           builder: (context, state) => BlocProvider(
@@ -200,7 +208,9 @@ class AppRouter {
                     create: (_) => sl<DataManagementBloc>(),
                     child: BlocProvider(
                         create: (_) => sl<StoreSettingsCubit>(),
-                        child: const SettingsPage())),
+                        child: BlocProvider(
+                            create: (_) => sl<TaxSettingsCubit>()..load(),
+                            child: const SettingsPage()))),
               ),
             ],
           ),

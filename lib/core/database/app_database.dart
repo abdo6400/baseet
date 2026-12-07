@@ -24,7 +24,7 @@ class AppDatabase {
 
     final db = await openDatabase(
       path,
-      version: 6,
+      version: 7,
       onUpgrade: upgradeSchema,
       onCreate: (db, version) async {
         await createSchema(db);
@@ -47,6 +47,16 @@ class AppDatabase {
     return db;
   }
 
+  /// بتضيف العمود لو مش موجود، عشان الترقية تشتغل على أي نسخة قديمة.
+  static Future<void> _addColumnIfMissing(
+      Database db, String table, String column, String definition) async {
+    final columns = await db.rawQuery('PRAGMA table_info($table)');
+    final exists = columns.any((row) => row['name'] == column);
+    if (!exists) {
+      await db.execute('ALTER TABLE $table ADD COLUMN $column $definition');
+    }
+  }
+
   static Future<void> upgradeSchema(
       Database db, int oldVersion, int newVersion) async {
     if (oldVersion < 2) {
@@ -66,6 +76,15 @@ class AppDatabase {
     }
     if (oldVersion < 6) {
       await db.execute(_stockMovementsTable);
+    }
+    // 7: الضريبة على الفاتورة والمرتجع.
+    if (oldVersion < 7) {
+      await _addColumnIfMissing(
+          db, 'orders', 'taxAmount', 'REAL NOT NULL DEFAULT 0');
+      await _addColumnIfMissing(
+          db, 'orders', 'taxRate', 'REAL NOT NULL DEFAULT 0');
+      await _addColumnIfMissing(
+          db, 'sales_returns', 'taxAmount', 'REAL NOT NULL DEFAULT 0');
     }
   }
 
@@ -92,6 +111,7 @@ class AppDatabase {
         invoiceNumber TEXT NOT NULL,
         createdAt TEXT NOT NULL,
         totalAmount REAL NOT NULL,
+        taxAmount REAL NOT NULL DEFAULT 0,
         cashRefund REAL NOT NULL DEFAULT 0,
         debtReduction REAL NOT NULL DEFAULT 0,
         reason TEXT,
@@ -248,6 +268,8 @@ class AppDatabase {
         createdAt TEXT NOT NULL,
         notes TEXT,
         receiptPath TEXT,
+        taxAmount REAL NOT NULL DEFAULT 0,
+        taxRate REAL NOT NULL DEFAULT 0,
         status TEXT NOT NULL DEFAULT 'completed'
       )
     ''');

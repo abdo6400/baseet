@@ -166,6 +166,8 @@ class PosLocalDataSourceImpl implements PosLocalDataSource {
       invoiceNumber: invoiceNumber,
       items: order.items,
       totalAmount: order.totalAmount,
+      taxAmount: order.taxAmount,
+      taxRate: order.taxRate,
       paidAmount: order.paidAmount,
       remainingAmount: order.remainingAmount,
       paymentMethod: order.paymentMethod,

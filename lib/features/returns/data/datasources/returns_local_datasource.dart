@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 import 'package:baseet/core/database/app_database.dart';
+import 'package:baseet/core/utils/money.dart';
 import 'package:baseet/core/enums/enums.dart';
 import 'package:baseet/core/error/exceptions.dart';
 import 'package:baseet/core/services/operation_context.dart';
@@ -74,7 +75,15 @@ class ReturnsLocalDataSource {
         throw const ValidationException(message: 'validation.return_empty');
       }
 
-      final total = lines.fold<double>(0, (sum, line) => sum + line.total);
+      final subtotal = lines.fold<double>(0, (sum, line) => sum + line.total);
+      // ضريبة المرتجع بنسبة الفاتورة الأصلية، عشان الفلوس ترجع كاملة.
+      final orderTotal = (order['totalAmount'] as num).toDouble();
+      final orderTax = ((order['taxAmount'] as num?) ?? 0).toDouble();
+      final orderSubtotal = orderTotal - orderTax;
+      final taxOnReturn = orderTax <= 0 || orderSubtotal <= 0
+          ? 0.0
+          : Money.round(orderTax * subtotal / orderSubtotal);
+      final total = Money.round(subtotal + taxOnReturn);
       final returnId = clock.newId('ret');
       final createdAt = clock.now();
 
@@ -86,6 +95,7 @@ class ReturnsLocalDataSource {
         'invoiceNumber': order['invoiceNumber'],
         'createdAt': createdAt.toIso8601String(),
         'totalAmount': total,
+        'taxAmount': taxOnReturn,
         'cashRefund': 0,
         'debtReduction': 0,
         'reason': reason,

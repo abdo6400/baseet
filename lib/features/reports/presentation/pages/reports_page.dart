@@ -1,6 +1,8 @@
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
+import 'package:baseet/app/router/app_routes.dart';
 import 'package:baseet/core/common/widgets/app_states.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:baseet/core/common/widgets/app_data_table.dart';
@@ -38,6 +40,11 @@ class _ReportsPageState extends State<ReportsPage> {
         automaticallyImplyLeading: false,
         title: Text('simple.reports'.lang),
         actions: [
+          IconButton(
+            tooltip: 'tax.report_title'.lang,
+            onPressed: () => context.push(AppRoutes.taxReport),
+            icon: const Icon(Icons.percent),
+          ),
           IconButton(
             tooltip: 'simple.refresh'.lang,
             onPressed: () => context
