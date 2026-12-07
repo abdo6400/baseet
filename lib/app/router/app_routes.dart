@@ -1,6 +1,6 @@
 abstract class AppRoutes {
   static const String home = '/home';
-  static const String sales = '/sales';
+  static const String sales = '/pos/sales';
   static const String transfer = '/transfer';
   static String editProductPath(String id) =>
       '/inventory/edit/${Uri.encodeComponent(id)}';
@@ -29,7 +29,7 @@ abstract class AppRoutes {
   static const String addCategory = '/inventory/add-category';
 
   // Stock movements log
-  static const String stockMovements = '/stock-movements';
+  static const String stockMovements = '/inventory/stock-movements';
 
   // Purchases & suppliers
   static const String purchases = '/purchases';
@@ -38,7 +38,7 @@ abstract class AppRoutes {
       '/purchases/supplier/${Uri.encodeComponent(id)}';
 
   // Reports & Settings
-  static const String taxReport = '/tax-report';
+  static const String taxReport = '/reports/tax-report';
   static const String reports = '/reports';
   static const String more = '/more';
 }

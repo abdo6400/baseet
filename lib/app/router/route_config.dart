@@ -48,38 +48,6 @@ class AppRouter {
     initialLocation: AppRoutes.splash,
     routes: [
       GoRoute(
-          path: AppRoutes.sales,
-          builder: (context, state) => const SalesPage()),
-      GoRoute(
-          path: AppRoutes.taxReport,
-          builder: (context, state) => BlocProvider(
-              create: (_) => sl<TaxReportCubit>()..load(),
-              child: const TaxReportPage())),
-      GoRoute(
-          path: AppRoutes.stockMovements,
-          builder: (context, state) => BlocProvider(
-              create: (_) => sl<StockMovementsCubit>()..load(),
-              child: const StockMovementsPage())),
-      GoRoute(
-          path: '/purchases/supplier/:id',
-          builder: (context, state) {
-            final supplierId = state.pathParameters['id']!;
-            return BlocProvider(
-                create: (_) =>
-                    sl<SupplierStatementCubit>(param1: supplierId)..load(),
-                child: const SupplierStatementPage());
-          }),
-      GoRoute(
-          path: AppRoutes.purchases,
-          builder: (context, state) => BlocProvider(
-              create: (_) => sl<PurchasesCubit>()..load(),
-              child: const PurchasesPage())),
-      GoRoute(
-          path: AppRoutes.newPurchase,
-          builder: (context, state) => BlocProvider(
-              create: (_) => sl<PurchaseEditorCubit>()..load(),
-              child: const PurchaseEditorPage())),
-      GoRoute(
           path: AppRoutes.transfer,
           builder: (context, state) => BlocProvider(
               create: (_) => sl<TransferCubit>(), child: const TransferPage())),
@@ -105,6 +73,9 @@ class AppRouter {
                 path: AppRoutes.pos,
                 builder: (context, state) => const PosPage(),
                 routes: [
+                  GoRoute(
+                      path: 'sales',
+                      builder: (context, state) => const SalesPage()),
                   GoRoute(
                     path: 'checkout',
                     parentNavigatorKey: ConstantsManager.rootNavigatorKey,
@@ -175,6 +146,11 @@ class AppRouter {
                 builder: (context, state) => const ProductsPage(),
                 routes: [
                   GoRoute(
+                      path: 'stock-movements',
+                      builder: (context, state) => BlocProvider(
+                          create: (_) => sl<StockMovementsCubit>()..load(),
+                          child: const StockMovementsPage())),
+                  GoRoute(
                     path: 'add-product',
                     parentNavigatorKey: ConstantsManager.rootNavigatorKey,
                     builder: (context, state) => BlocProvider(
@@ -206,11 +182,47 @@ class AppRouter {
               GoRoute(
                 path: AppRoutes.reports,
                 builder: (context, state) => const ReportsPage(),
+                routes: [
+                  GoRoute(
+                      path: 'tax-report',
+                      builder: (context, state) => BlocProvider(
+                          create: (_) => sl<TaxReportCubit>()..load(),
+                          child: const TaxReportPage())),
+                ],
               ),
             ],
           ),
 
-          // Branch 4: More
+          // Branch 5: Purchases
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.purchases,
+                builder: (context, state) => BlocProvider(
+                    create: (_) => sl<PurchasesCubit>()..load(),
+                    child: const PurchasesPage()),
+                routes: [
+                  GoRoute(
+                      path: 'supplier/:id',
+                      builder: (context, state) {
+                        final supplierId = state.pathParameters['id']!;
+                        return BlocProvider(
+                            create: (_) =>
+                                sl<SupplierStatementCubit>(param1: supplierId)
+                                  ..load(),
+                            child: const SupplierStatementPage());
+                      }),
+                  GoRoute(
+                      path: 'new',
+                      builder: (context, state) => BlocProvider(
+                          create: (_) => sl<PurchaseEditorCubit>()..load(),
+                          child: const PurchaseEditorPage())),
+                ],
+              ),
+            ],
+          ),
+
+          // Branch 6: More
           StatefulShellBranch(
             routes: [
               GoRoute(

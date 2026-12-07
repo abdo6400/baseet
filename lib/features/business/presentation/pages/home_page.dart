@@ -28,7 +28,9 @@ class HomePage extends StatelessWidget {
       appBar: AppBar(
         automaticallyImplyLeading: false,
         // على الشاشات الواسعة اسم التطبيق موجود في السايدبار، فمش بنكرره فوق.
-        title: AppBreakpoints.isDesktop(context) ? null : Text('app_name'.lang),
+        title: AppBreakpoints.isDesktop(context)
+            ? Text('simple.home'.lang)
+            : Text('app_name'.lang),
         actions: [
           const NotificationsBell(),
           IconButton(

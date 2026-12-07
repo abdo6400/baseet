@@ -78,12 +78,12 @@ void main() {
     ('home', '/home'),
     ('pos', '/pos'),
     ('products', '/inventory'),
-    ('sales', '/sales'),
+    ('sales', '/pos/sales'),
     ('customers', '/debt-ledger'),
     ('purchases', '/purchases'),
-    ('stock-movements', '/stock-movements'),
+    ('stock-movements', '/inventory/stock-movements'),
     ('reports', '/reports'),
-    ('tax-report', '/tax-report'),
+    ('tax-report', '/reports/tax-report'),
     ('settings', '/more'),
   ];
 
@@ -141,54 +141,34 @@ void main() {
       final err = tester.takeException();
       if (err != null) debugPrint('EXCEPTION on $name: $err');
       await shoot(name);
+    }
 
-      // على الديسكتوب إضافة منتج لازم تفتح حوار فوق الليستة، مش صفحة تانية.
-      if (name == 'products') {
-        await tester.tap(find.text('إضافة منتج').first, warnIfMissed: false);
-        await settle(tester);
-        for (var i = 0; i < 3; i++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 300)),
-          );
-          await settle(tester);
-        }
-        final dialogErr = tester.takeException();
-        if (dialogErr != null) debugPrint('EXCEPTION on dialog: $dialogErr');
-        await shoot('product-dialog');
-        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    // الحوارات بتتصور بعد كل الشاشات، عشان أي حوار سايبه ما يفسدش صورة شاشة.
+    for (final (path, label, shot) in [
+      ('/inventory', 'إضافة منتج', 'product-dialog'),
+      ('/debt-ledger', 'إضافة عميل جديد', 'customer-dialog'),
+      ('/purchases', 'فاتورة شراء', 'purchase-dialog'),
+    ]) {
+      await tester.runAsync(() async {
+        sl<AppRouter>().router.go('/home');
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+        sl<AppRouter>().router.go(path);
+        await Future<void>.delayed(const Duration(milliseconds: 900));
+      });
+      await settle(tester);
+      await tester.tap(find.text(label).first, warnIfMissed: false);
+      await settle(tester);
+      for (var i = 0; i < 4; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 300)),
+        );
         await settle(tester);
       }
-
-      if (name == 'customers') {
-        await tester.tap(find.text('إضافة عميل جديد').first,
-            warnIfMissed: false);
-        await settle(tester);
-        for (var i = 0; i < 3; i++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 300)),
-          );
-          await settle(tester);
-        }
-        await shoot('customer-dialog');
-        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-        await settle(tester);
-      }
-
-      if (name == 'purchases') {
-        await tester.tap(find.text('فاتورة شراء').first, warnIfMissed: false);
-        await settle(tester);
-        for (var i = 0; i < 4; i++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 300)),
-          );
-          await settle(tester);
-        }
-        final perr = tester.takeException();
-        if (perr != null) debugPrint('EXCEPTION on purchase dialog: $perr');
-        await shoot('purchase-dialog');
-        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-        await settle(tester);
-      }
+      final err = tester.takeException();
+      if (err != null) debugPrint('EXCEPTION on $shot: $err');
+      await shoot(shot);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settle(tester);
     }
     await tester.pump(const Duration(seconds: 2));
   });

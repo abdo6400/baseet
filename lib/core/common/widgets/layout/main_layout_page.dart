@@ -14,6 +14,7 @@ class MainLayoutPage extends StatelessWidget {
     'simple.customers',
     'simple.products',
     'simple.reports',
+    'simple.purchases',
     'simple.settings'
   ];
   static const icons = [
@@ -22,6 +23,7 @@ class MainLayoutPage extends StatelessWidget {
     Icons.people_outline,
     Icons.inventory_2_outlined,
     Icons.bar_chart_outlined,
+    Icons.receipt_long_outlined,
     Icons.settings_outlined
   ];
   void select(BuildContext context, int index) {
@@ -33,7 +35,7 @@ class MainLayoutPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
         final wide = box.maxWidth >= AppBreakpoints.desktop;
-        const bottom = [0, 1, 2, 5];
+        const bottom = [0, 1, 2, 6];
         final active = bottom.contains(navigationShell.currentIndex)
             ? bottom.indexOf(navigationShell.currentIndex)
             : 0;

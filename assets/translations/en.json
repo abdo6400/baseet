@@ -231,6 +231,7 @@
     "product_missing": "The product no longer exists."
   },
   "simple": {
+    "purchases": "Purchases",
     "home": "Home",
     "home_hint": "Your shop at a glance. Choose what you need to do.",
     "today_sales": "Today’s sales",

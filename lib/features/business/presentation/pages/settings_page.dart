@@ -90,48 +90,70 @@ class _SettingsPageState extends State<SettingsPage> {
                       child: ListView(
                           padding: const EdgeInsets.all(20),
                           children: [
-                            Text('simple.store_name'.lang,
-                                style: Theme.of(context).textTheme.titleLarge),
-                            const SizedBox(height: 12),
-                            TextField(
-                                controller: name,
-                                decoration: InputDecoration(
-                                    labelText: 'simple.store_name'.lang)),
-                            const SizedBox(height: 12),
-                            // التليفون والعنوان بيطلعوا في آخر الإيصال.
-                            TextField(
-                                controller: phone,
-                                keyboardType: TextInputType.phone,
-                                decoration: InputDecoration(
-                                    labelText: 'simple.store_phone'.lang)),
-                            const SizedBox(height: 12),
-                            TextField(
-                                controller: address,
-                                decoration: InputDecoration(
-                                    labelText: 'simple.store_address'.lang)),
-                            const SizedBox(height: 8),
-                            BlocBuilder<StoreSettingsCubit, StoreSettingsState>(
-                                builder: (context, state) => Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.stretch,
-                                        children: [
-                                          if (state.error != null)
-                                            Text(state.error!.lang),
-                                          if (state.saved)
-                                            Text('simple.saved'.lang),
-                                          FilledButton(
-                                              onPressed: state.busy
-                                                  ? null
-                                                  : () => context
-                                                      .read<
-                                                          StoreSettingsCubit>()
-                                                      .save(name.text,
-                                                          phone: phone.text,
-                                                          address:
-                                                              address.text),
-                                              child: Text(
-                                                  'simple.save_store'.lang)),
-                                        ])),
+                            // بيانات المحل: قيم قصيرة، فمش بتاخد عرض الصفحة كله.
+                            Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: ConstrainedBox(
+                                constraints:
+                                    const BoxConstraints(maxWidth: 560),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Text('simple.store_name'.lang,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleLarge),
+                                    const SizedBox(height: 12),
+                                    TextField(
+                                        controller: name,
+                                        decoration: InputDecoration(
+                                            labelText:
+                                                'simple.store_name'.lang)),
+                                    const SizedBox(height: 12),
+                                    // التليفون والعنوان بيطلعوا في آخر الإيصال.
+                                    TextField(
+                                        controller: phone,
+                                        keyboardType: TextInputType.phone,
+                                        decoration: InputDecoration(
+                                            labelText:
+                                                'simple.store_phone'.lang)),
+                                    const SizedBox(height: 12),
+                                    TextField(
+                                        controller: address,
+                                        decoration: InputDecoration(
+                                            labelText:
+                                                'simple.store_address'.lang)),
+                                    const SizedBox(height: 12),
+                                    BlocBuilder<StoreSettingsCubit,
+                                            StoreSettingsState>(
+                                        builder: (context, state) => Row(
+                                              children: [
+                                                FilledButton(
+                                                    onPressed: state.busy
+                                                        ? null
+                                                        : () => context
+                                                            .read<
+                                                                StoreSettingsCubit>()
+                                                            .save(name.text,
+                                                                phone:
+                                                                    phone.text,
+                                                                address: address
+                                                                    .text),
+                                                    child: Text(
+                                                        'simple.save_store'
+                                                            .lang)),
+                                                const SizedBox(width: 12),
+                                                if (state.saved)
+                                                  Text('simple.saved'.lang),
+                                                if (state.error != null)
+                                                  Text(state.error!.lang),
+                                              ],
+                                            )),
+                                  ],
+                                ),
+                              ),
+                            ),
                             const Divider(height: 40),
                             const TaxSettingsSection(),
                             const Divider(height: 40),
