@@ -22,6 +22,7 @@ jobs:
         # والـ navigator key عامّين على مستوى التطبيق.
         run: >
           flutter test
+          --dart-define=DEMO_MODE=true
           test/presentation/screens_capture_360_test.dart
           test/presentation/screens_capture_1280_test.dart
           test/presentation/simple_home_test.dart
