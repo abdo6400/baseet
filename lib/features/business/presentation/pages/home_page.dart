@@ -902,7 +902,7 @@ class _DesktopHomeState extends State<_DesktopHome> {
             for (final sale in shown)
               [
                 Text(
-                  '\u2066${arabicNumber(sale.number)}\u2069',
+                  '\u2066${sale.number}\u2069',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: money?.copyWith(fontWeight: FontWeight.w600),

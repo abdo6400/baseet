@@ -477,7 +477,8 @@ class _ProductCardState extends State<_ProductCard> {
                 Text(
                   soldOut
                       ? 'خلص'
-                      : '${'simple.quantity'.lang}: ${product.stockQuantity}',
+                      : '${'simple.quantity'.lang}: '
+                          '${arabicNumber(product.stockQuantity)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelMedium?.copyWith(
@@ -550,7 +551,7 @@ class _ProductRows extends StatelessWidget {
                   Expanded(
                     flex: 2,
                     child: Text(
-                      '${product.stockQuantity}',
+                      arabicNumber(product.stockQuantity),
                       textAlign: TextAlign.end,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: product.isLowStock
@@ -619,7 +620,7 @@ class _CartPanel extends StatelessWidget {
                     PulseOnChange(
                       value: cart.totalItemCount,
                       child: Text(
-                        '${cart.totalItemCount}',
+                        arabicNumber(cart.totalItemCount),
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -719,7 +720,7 @@ class _CartPanel extends StatelessWidget {
                                     icon:
                                         const Icon(Icons.remove_circle_outline),
                                   ),
-                                  Text('${item.quantity}'),
+                                  Text(arabicNumber(item.quantity)),
                                   IconButton(
                                     iconSize: 18,
                                     onPressed: () => context
