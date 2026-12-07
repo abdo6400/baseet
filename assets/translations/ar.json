@@ -328,6 +328,9 @@
     "record_payment": "تسجيل سداد",
     "opening_debt": "مبلغ قديم على العميل (اختياري)",
     "general": "عام",
-    "tools_section": "كل الأدوات"
+    "tools_section": "كل الأدوات",
+    "cart": "السلة",
+    "cart_empty": "السلة فاضية",
+    "checkout": "الدفع"
   }
 }

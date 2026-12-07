@@ -5,8 +5,6 @@ import 'package:baseet/app/app.dart';
 import 'package:baseet/app/di/global_locator.dart';
 import 'package:baseet/app/di/locator.dart';
 import 'package:baseet/app/router/route_config.dart';
-import 'package:baseet/features/debt_ledger/presentation/blocs/customers_list/customers_list_bloc.dart';
-import 'package:baseet/features/pos/presentation/blocs/catalog/pos_catalog_bloc.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -97,18 +95,6 @@ void main() {
           await settle(tester);
         }
         expect(tester.takeException(), isNull, reason: 'screen $name');
-        if (name == 'debts') {
-          final bloc = sl<CustomersListBloc>();
-          // ignore: avoid_print
-          print('DEBTS status=${bloc.state.status} '
-              'count=${bloc.state.customers.length} '
-              'err=${bloc.state.errorMessage}');
-        }
-        if (name == 'pos') {
-          final bloc = sl<PosCatalogBloc>();
-          // ignore: avoid_print
-          print('POS state=${bloc.state.runtimeType}');
-        }
         if (capture == null) continue;
         await tester.runAsync(() async {
           final image = await (boundary.currentContext!.findRenderObject()!

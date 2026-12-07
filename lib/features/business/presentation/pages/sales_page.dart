@@ -162,7 +162,7 @@ class _SalesTable extends StatelessWidget {
         for (final sale in sales)
           [
             Text(
-              '#${sale.number}',
+              sale.number,
               maxLines: 1,
               style: money,
             ),
@@ -240,7 +240,7 @@ class _SalesCards extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '#${sale.number} · ${sale.lines.length} ${'simple.items'.lang}',
+                          '${sale.number} · ${sale.lines.length} ${'simple.items'.lang}',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),

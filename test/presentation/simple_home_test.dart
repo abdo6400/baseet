@@ -130,7 +130,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(appRouter.router.routeInformationProvider.value.uri.path,
           '/inventory');
-      expect(find.text('إضافة منتج'), findsOneWidget);
+      // زرار الإضافة موجود في الهيدر وفي الحالة الفاضية.
+      expect(find.text('إضافة منتج'), findsWidgets);
       expect(tester.takeException(), isNull);
       if (capture != null) {
         await captureScreen(tester, boundary, capture, 'inventory-ar-$tag');

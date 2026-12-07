@@ -19,6 +19,7 @@ import 'package:baseet/features/pos/presentation/blocs/catalog/pos_catalog_state
 import 'package:baseet/features/pos/presentation/widgets/pos_category_filter_row.dart';
 import 'package:baseet/features/pos/presentation/widgets/pos_floating_cart_bar.dart';
 import 'package:baseet/features/pos/presentation/widgets/pos_header_sales_card.dart';
+import 'package:baseet/features/pos/presentation/widgets/pos_desktop_view.dart';
 import 'package:baseet/features/pos/presentation/widgets/pos_product_grid_card.dart';
 
 class PosPage extends StatefulWidget {
@@ -78,6 +79,7 @@ class _PosPageState extends State<PosPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final wide = MediaQuery.sizeOf(context).width >= 1000;
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -106,141 +108,150 @@ class _PosPageState extends State<PosPage> {
           ),
         ),
       ),
-      body: Stack(
-        children: [
-          BlocBuilder<PosCatalogBloc, PosCatalogState>(
-            builder: (context, state) {
-              if (state.status == PosCatalogStatus.loading &&
-                  state.products.isEmpty) {
-                return const Center(child: CircularProgressIndicator());
-              }
+      // على الديسكتوب كاشير بالكيبورد وسلة ثابتة، وعلى الموبايل الشكل المعتاد.
+      body: wide
+          ? PosDesktopView(searchController: _searchController)
+          : Stack(
+              children: [
+                BlocBuilder<PosCatalogBloc, PosCatalogState>(
+                  builder: (context, state) {
+                    if (state.status == PosCatalogStatus.loading &&
+                        state.products.isEmpty) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
 
-              return RefreshIndicator(
-                onRefresh: () async {
-                  context
-                      .read<PosCatalogBloc>()
-                      .add(const LoadPosCatalogEvent());
-                },
-                child: CustomScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          children: [
-                            // Daily Sales Card
-                            PosHeaderSalesCard(todaySales: state.todaySales),
-                            const SizedBox(height: 14),
+                    return RefreshIndicator(
+                      onRefresh: () async {
+                        context
+                            .read<PosCatalogBloc>()
+                            .add(const LoadPosCatalogEvent());
+                      },
+                      child: CustomScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        slivers: [
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                children: [
+                                  // Daily Sales Card
+                                  PosHeaderSalesCard(
+                                      todaySales: state.todaySales),
+                                  const SizedBox(height: 14),
 
-                            // Search Field
-                            AppSearchField(
-                              controller: _searchController,
-                              hint: StringsManager.posSearchProduct.lang,
-                              onBarcodeTap: _startBarcodeScanning,
-                              onChanged: (q) {
-                                context
-                                    .read<PosCatalogBloc>()
-                                    .add(SearchCatalogEvent(q));
-                              },
-                            ),
-                            const SizedBox(height: 14),
+                                  // Search Field
+                                  AppSearchField(
+                                    controller: _searchController,
+                                    hint: StringsManager.posSearchProduct.lang,
+                                    onBarcodeTap: _startBarcodeScanning,
+                                    onChanged: (q) {
+                                      context
+                                          .read<PosCatalogBloc>()
+                                          .add(SearchCatalogEvent(q));
+                                    },
+                                  ),
+                                  const SizedBox(height: 14),
 
-                            // Category Filters
-                            if (state.categories.isNotEmpty)
-                              PosCategoryFilterRow(
-                                categories: state.categories,
-                                selectedCategoryId: state.selectedCategoryId,
-                                onSelect: (catId) {
-                                  context
-                                      .read<PosCatalogBloc>()
-                                      .add(SelectCategoryEvent(catId));
-                                },
+                                  // Category Filters
+                                  if (state.categories.isNotEmpty)
+                                    PosCategoryFilterRow(
+                                      categories: state.categories,
+                                      selectedCategoryId:
+                                          state.selectedCategoryId,
+                                      onSelect: (catId) {
+                                        context
+                                            .read<PosCatalogBloc>()
+                                            .add(SelectCategoryEvent(catId));
+                                      },
+                                    ),
+                                ],
                               ),
-                          ],
-                        ),
-                      ),
-                    ),
+                            ),
+                          ),
 
-                    // Products Grid
-                    if (state.products.isEmpty)
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 40),
-                          child: EmptyStateWidget(
-                            title: StringsManager.commonEmpty.lang,
-                            subtitle: StringsManager.posNoProductsFound.lang,
-                            icon: AppIcons.inventory,
-                          ),
-                        ),
-                      )
-                    else
-                      SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
-                        sliver: SliverGrid(
-                          gridDelegate:
-                              const SliverGridDelegateWithMaxCrossAxisExtent(
-                            maxCrossAxisExtent: 260,
-                            mainAxisExtent: 190,
-                            crossAxisSpacing: 12,
-                            mainAxisSpacing: 12,
-                          ),
-                          delegate: SliverChildBuilderDelegate(
-                            (context, index) {
-                              final product = state.products[index];
-                              return PosProductGridCard(
-                                product: product,
-                                onAddToCart: () {
-                                  final quantity = context
-                                      .read<CartBloc>()
-                                      .state
-                                      .items
-                                      .where((item) =>
-                                          item.product.id == product.id)
-                                      .fold<int>(0,
-                                          (sum, item) => sum + item.quantity);
-                                  if (quantity >= product.stockQuantity) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(
-                                            content: Text(
-                                                'simple.stock_limit'.lang)));
-                                    return;
-                                  }
-                                  context
-                                      .read<CartBloc>()
-                                      .add(AddProductToCartEvent(product));
-                                },
-                              );
-                            },
-                            childCount: state.products.length,
-                          ),
-                        ),
+                          // Products Grid
+                          if (state.products.isEmpty)
+                            SliverToBoxAdapter(
+                              child: Padding(
+                                padding: const EdgeInsets.only(top: 40),
+                                child: EmptyStateWidget(
+                                  title: StringsManager.commonEmpty.lang,
+                                  subtitle:
+                                      StringsManager.posNoProductsFound.lang,
+                                  icon: AppIcons.inventory,
+                                ),
+                              ),
+                            )
+                          else
+                            SliverPadding(
+                              padding:
+                                  const EdgeInsets.fromLTRB(16, 0, 16, 100),
+                              sliver: SliverGrid(
+                                gridDelegate:
+                                    const SliverGridDelegateWithMaxCrossAxisExtent(
+                                  maxCrossAxisExtent: 260,
+                                  mainAxisExtent: 190,
+                                  crossAxisSpacing: 12,
+                                  mainAxisSpacing: 12,
+                                ),
+                                delegate: SliverChildBuilderDelegate(
+                                  (context, index) {
+                                    final product = state.products[index];
+                                    return PosProductGridCard(
+                                      product: product,
+                                      onAddToCart: () {
+                                        final quantity = context
+                                            .read<CartBloc>()
+                                            .state
+                                            .items
+                                            .where((item) =>
+                                                item.product.id == product.id)
+                                            .fold<int>(
+                                                0,
+                                                (sum, item) =>
+                                                    sum + item.quantity);
+                                        if (quantity >= product.stockQuantity) {
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(SnackBar(
+                                                  content: Text(
+                                                      'simple.stock_limit'
+                                                          .lang)));
+                                          return;
+                                        }
+                                        context.read<CartBloc>().add(
+                                            AddProductToCartEvent(product));
+                                      },
+                                    );
+                                  },
+                                  childCount: state.products.length,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
-                  ],
-                ),
-              );
-            },
-          ),
-
-          // Floating Cart Bar
-          Positioned(
-            left: 20,
-            right: 20,
-            bottom: 20,
-            child: BlocBuilder<CartBloc, CartState>(
-              builder: (context, cartState) {
-                return PosFloatingCartBar(
-                  itemCount: cartState.totalItemCount,
-                  totalPrice: cartState.totalPrice,
-                  onCheckout: () {
-                    context.push(AppRoutes.checkout);
+                    );
                   },
-                );
-              },
+                ),
+
+                // Floating Cart Bar
+                Positioned(
+                  left: 20,
+                  right: 20,
+                  bottom: 20,
+                  child: BlocBuilder<CartBloc, CartState>(
+                    builder: (context, cartState) {
+                      return PosFloatingCartBar(
+                        itemCount: cartState.totalItemCount,
+                        totalPrice: cartState.totalPrice,
+                        onCheckout: () {
+                          context.push(AppRoutes.checkout);
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
     );
   }
 }

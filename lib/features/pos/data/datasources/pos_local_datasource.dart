@@ -57,12 +57,19 @@ class PosLocalDataSourceImpl implements PosLocalDataSource {
   @override
   Future<OrderModel> checkout(OrderModel order) async {
     final db = await appDatabase.database;
+    var invoiceNumber = order.invoiceNumber;
 
     await db.transaction((txn) async {
+      // رقم الفاتورة متسلسل (INV-0001, INV-0002...) وبيتحسب جوه نفس
+      // المعاملة عشان مفيش فاتورتين ياخدوا نفس الرقم.
+      invoiceNumber = await _nextInvoiceNumber(txn);
+      final orderMap = Map<String, Object?>.from(order.toMap())
+        ..['invoiceNumber'] = invoiceNumber;
+
       // 1. Insert Order
       await txn.insert(
         'orders',
-        order.toMap(),
+        orderMap,
         conflictAlgorithm: ConflictAlgorithm.abort,
       );
 
@@ -135,14 +142,37 @@ class PosLocalDataSourceImpl implements PosLocalDataSource {
             'type': TransactionType.saleCredit.name,
             'amount': order.remainingAmount,
             'date': context.now().toIso8601String(),
-            'notes': 'فاتورة مبيعات آجل #${order.invoiceNumber}',
+            'notes': 'فاتورة مبيعات آجل $invoiceNumber',
             'remainingBalance': newDebt,
           });
         }
       }
     });
 
-    return order;
+    return OrderModel(
+      id: order.id,
+      invoiceNumber: invoiceNumber,
+      items: order.items,
+      totalAmount: order.totalAmount,
+      paidAmount: order.paidAmount,
+      remainingAmount: order.remainingAmount,
+      paymentMethod: order.paymentMethod,
+      customerId: order.customerId,
+      customerName: order.customerName,
+      createdAt: order.createdAt,
+      notes: order.notes,
+      receiptPath: order.receiptPath,
+    );
+  }
+
+  /// آخر رقم فاتورة + 1. بيقرأ من الأرقام الموجودة نفسها، فمفيش عدّاد يضيع.
+  Future<String> _nextInvoiceNumber(DatabaseExecutor txn) async {
+    final rows = await txn.rawQuery(
+      "SELECT MAX(CAST(SUBSTR(invoiceNumber, 5) AS INTEGER)) AS maxNo "
+      "FROM orders WHERE invoiceNumber LIKE 'INV-%'",
+    );
+    final maxNo = (rows.first['maxNo'] as num?)?.toInt() ?? 0;
+    return 'INV-${(maxNo + 1).toString().padLeft(4, '0')}';
   }
 
   @override

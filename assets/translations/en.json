@@ -328,6 +328,9 @@
     "record_payment": "Record payment",
     "opening_debt": "Previous amount owed (optional)",
     "general": "General",
-    "tools_section": "All tools"
+    "tools_section": "All tools",
+    "cart": "Cart",
+    "cart_empty": "Cart is empty",
+    "checkout": "Checkout"
   }
 }
