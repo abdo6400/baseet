@@ -268,9 +268,11 @@ class _ProductGrid extends StatelessWidget {
     }
     return GridView.builder(
       padding: EdgeInsets.zero,
+      // على 1280 ده بيطلع ٤ أعمدة عرض ١٧٠ بكسل بدل ٥ أعمدة ضيقة،
+      // فالاسم العربي بياخد سطر واحد أكتر والضغط بالإصبع أسهل.
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 165,
-        mainAxisExtent: 124,
+        maxCrossAxisExtent: 200,
+        mainAxisExtent: 132,
         crossAxisSpacing: AppSpacing.s2,
         mainAxisSpacing: AppSpacing.s2,
       ),
