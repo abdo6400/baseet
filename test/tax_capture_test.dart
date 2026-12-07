@@ -88,14 +88,21 @@ void main() {
         .tap(find.descendant(of: section, matching: find.byType(FilledButton)));
     await settle(tester, rounds: 10);
 
-    late TaxSettings saved;
-    await tester.runAsync(() async {
-      saved = await sl<TaxSettingsStore>().read();
-    });
+    // الحفظ بيتم في قاعدة البيانات على isolate حقيقي، فالوقت الوهمي في
+    // التست مش مستني حد. بنقرا القيمة لحد ما تتكتب فعلًا بدل ما نفترض
+    // إن عدد لفات معين كفاية (ده اللي كان بيخلي التست يفشل أحيانًا في CI).
+    TaxSettings? saved;
+    for (var tries = 0; tries < 25; tries++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await settle(tester, rounds: 2);
+      saved = await tester.runAsync(() => sl<TaxSettingsStore>().read());
+      if (saved != null && saved.enabled && saved.ratePercent == 14) break;
+    }
     // ignore: avoid_print
-    print('SETTINGS: enabled=${saved.enabled} rate=${saved.ratePercent}');
-    expect(saved.enabled, isTrue);
-    expect(saved.ratePercent, 14);
+    print('SETTINGS: enabled=${saved?.enabled} rate=${saved?.ratePercent}');
+    expect(saved?.enabled, isTrue);
+    expect(saved?.ratePercent, 14);
 
     await tester.drag(find.byType(ListView).first, const Offset(0, -260));
     await settle(tester, rounds: 6);
