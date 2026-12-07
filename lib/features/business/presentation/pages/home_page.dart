@@ -672,6 +672,14 @@ class _DesktopHome extends StatelessWidget {
                 ),
               ],
             ),
+            if (!state.loading && data.products.isEmpty) ...[
+              const SizedBox(height: AppSpacing.s3),
+              // أول منتج: نفس البطاقة اللي على الموبايل، عشان الديسكتوب
+              // ما يبقاش فاضي من غير أي دعوة للبدء.
+              _FirstProductCard(
+                onTap: () => context.push(AppRoutes.addProduct),
+              ),
+            ],
             const SizedBox(height: AppSpacing.s4),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,

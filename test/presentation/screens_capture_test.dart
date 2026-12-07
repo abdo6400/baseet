@@ -12,6 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:baseet/features/business/presentation/widgets/theme_picker.dart';
+import 'package:baseet/core/theme/palettes/app_palette.dart';
 
 /// يفتح التطبيق الحقيقي (نفس الـ DI ونفس قاعدة البيانات) وبيصور كل شاشة أساسية
 /// على مقاس موبايل ومقاس ويندوز. الصور بتتحفظ في BASEET_CAPTURE_DIR.
@@ -220,7 +222,13 @@ void main() {
 
       // نغيّر اللوحة من الإعدادات زي المستخدم بالظبط
       await go('/more');
-      await tester.tap(find.text('كحلي + تركواز'), warnIfMissed: false);
+      // أسماء اللوحات اتغيرت مع التصميم الجديد، فبندوس على تاني لوحة في القايمة.
+      final palettes = find.descendant(
+        of: find.byType(ThemePicker),
+        matching: find.byType(InkWell),
+      );
+      final navyIndex = AppPalettes.all.indexWhere((p) => p.id == 'navy');
+      await tester.tap(palettes.at(navyIndex), warnIfMissed: false);
       await settle(tester);
       await shoot('theme-settings-navy');
       await go('/home');
