@@ -32,6 +32,23 @@ void main() {
     await folder.delete(recursive: true);
   });
 
+  test('مفاتيح التفعيل مابتطلعش في النسخة ومابتتمسحش في الرجوع', () async {
+    await db.insert('store_settings', {'key': 'name', 'value': 'My shop'});
+    await db.insert('store_settings',
+        {'key': 'license_device_id', 'value': 'abc123def456abc1'});
+    await db.insert('store_settings', {'key': 'license_code', 'value': 'CODE'});
+    final snapshot = await backup.export();
+    final contents = snapshot.contents;
+    expect(contents.contains('license_device_id'), isFalse);
+    expect(contents.contains('license_code'), isFalse);
+    expect(contents.contains('My shop'), isTrue);
+    // الرجوع على نفس الجهاز مابيمسحش التفعيل.
+    await backup.restore(snapshot);
+    final rows = await db.query('store_settings',
+        where: 'key = ?', whereArgs: ['license_device_id']);
+    expect(rows, hasLength(1));
+  });
+
   test('backup roundtrip restores data and store name atomically', () async {
     await db
         .insert('categories', {'id': 'c1', 'name': 'Food', 'iconName': 'grid'});

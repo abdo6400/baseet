@@ -117,6 +117,20 @@ void main() {
     expect((await service.status()).state, LicenseState.trial);
   });
 
+  test('نسخة مش متظبطة بمفتاح بتقولها صريحة', () async {
+    final unset = LicenseService(
+        local,
+        const ActivationVerifier(
+            '0000000000000000000000000000000000000000000000000000'));
+    final device = await unset.deviceCode();
+    final signature = await algorithm.sign(
+      utf8.encode('baseet1|$device'),
+      keyPair: keyPair,
+    );
+    final code = base32Encode([...utf8.encode(device), ...signature.bytes]);
+    expect(await unset.activate(code), ActivationFailure.notConfigured);
+  });
+
   test('مفاتيح التفعيل مابتتكتبش في النسخة الاحتياطية', () async {
     await local.deviceId();
     expect(await local.read(LicenseLocalDataSource.deviceIdKey), isNotNull);
