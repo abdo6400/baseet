@@ -112,6 +112,7 @@ class ReceiptRasterService {
       List<_Cell> cells, {
       double gap = 8,
       double? ruleAfter,
+      bool columns = false,
     }) {
       final painters = <_Painted>[];
       var h = 0.0;
@@ -132,7 +133,18 @@ class ReceiptRasterService {
         painters.add(_Painted(painter, c.x));
         h = math.max(h, painter.height);
       }
-      ops.add(_Op.row(painters, h + gap, ruleAfter));
+      ops.add(_Op.row(
+        painters,
+        h + gap,
+        ruleAfter,
+        columns
+            ? const [
+                right - _nameW,
+                right - _nameW - _qtyW,
+                right - _nameW - _qtyW - _priceW,
+              ]
+            : const [],
+      ));
     }
 
     // سطر نص واحد بعرض الورقة (عناوين، إجماليات).
@@ -209,8 +221,7 @@ class ReceiptRasterService {
           size: 18,
           weight: FontWeight.w700,
           align: TextAlign.center),
-    ], gap: 8, ruleAfter: 1);
-    ops.add(_Op.rule(1, 10));
+    ], gap: 8, ruleAfter: 1, columns: true);
 
     // الأصناف: كل صنف سطر واحد بأربع خلايا.
     for (final line in lines) {
@@ -226,7 +237,7 @@ class ReceiptRasterService {
             x: totalCenter - _totalW / 2,
             width: _totalW,
             align: TextAlign.center),
-      ], gap: 6, ruleAfter: 0.5);
+      ], gap: 6, ruleAfter: 0.5, columns: true);
     }
 
     // الإجمالي بارز، وتحته المدفوع والمتبقي.
@@ -299,19 +310,31 @@ class _Painted {
 }
 
 class _Op {
-  _Op.row(this.cells, this.height, this.ruleAfter) : thickness = 0;
+  _Op.row(this.cells, this.height, this.ruleAfter, this.columns)
+      : thickness = 0;
   _Op.rule(this.thickness, this.height)
       : cells = const [],
-        ruleAfter = null;
+        ruleAfter = null,
+        columns = const [];
 
   final List<_Painted> cells;
   final double height;
   final double thickness;
   final double? ruleAfter;
+  final List<double> columns;
 
   void paint(Canvas canvas, double y) {
     for (final c in cells) {
       c.painter.paint(canvas, Offset(c.x, y));
+    }
+    for (final x in columns) {
+      canvas.drawLine(
+        Offset(x, y),
+        Offset(x, y + height),
+        Paint()
+          ..color = const Color(0xFF9E9E9E)
+          ..strokeWidth = 0.6,
+      );
     }
     final rule = ruleAfter;
     if (rule != null) {

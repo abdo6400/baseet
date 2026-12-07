@@ -1,4 +1,3 @@
-
 import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -115,6 +114,11 @@ class InvoicePdfService {
           ),
           pw.SizedBox(height: 14),
           pw.Table(
+            // فواصل رأسية بين الأعمدة عشان حدود كل عمود تبان بوضوح.
+            border: pw.TableBorder(
+              verticalInside:
+                  pw.BorderSide(color: PdfColors.grey400, width: .5),
+            ),
             columnWidths: {
               0: const pw.FlexColumnWidth(5),
               1: const pw.FixedColumnWidth(42),
