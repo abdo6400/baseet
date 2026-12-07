@@ -4,6 +4,7 @@ import 'package:baseet/core/error/failures.dart';
 import 'package:baseet/core/usecase/usecase.dart';
 import '../entities/purchase.dart';
 import '../entities/supplier.dart';
+import '../entities/supplier_statement.dart';
 import '../repositories/purchases_repository.dart';
 
 class GetSuppliersUseCase extends NoParamsUseCase<List<Supplier>> {
@@ -123,4 +124,13 @@ class TotalSupplierDebtUseCase extends NoParamsUseCase<double> {
   TotalSupplierDebtUseCase(this.repository);
   @override
   Future<Either<Failure, double>> call() => repository.totalSupplierDebt();
+}
+
+class GetSupplierStatementUseCase
+    extends ParamsUseCase<SupplierStatement, String> {
+  final PurchasesRepository repository;
+  GetSupplierStatementUseCase(this.repository);
+  @override
+  Future<Either<Failure, SupplierStatement>> call(String supplierId) =>
+      repository.supplierStatement(supplierId);
 }

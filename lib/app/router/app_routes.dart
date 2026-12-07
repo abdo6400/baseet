@@ -34,6 +34,8 @@ abstract class AppRoutes {
   // Purchases & suppliers
   static const String purchases = '/purchases';
   static const String newPurchase = '/purchases/new';
+  static String supplierStatementPath(String id) =>
+      '/purchases/supplier/${Uri.encodeComponent(id)}';
 
   // Reports & Settings
   static const String taxReport = '/tax-report';

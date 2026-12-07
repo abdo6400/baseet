@@ -5,6 +5,7 @@ import '../../domain/entities/purchase.dart';
 import '../../domain/entities/supplier.dart';
 import '../../domain/repositories/purchases_repository.dart';
 import '../datasources/purchases_local_datasource.dart';
+import '../../domain/entities/supplier_statement.dart';
 
 class PurchasesRepositoryImpl implements PurchasesRepository {
   final PurchasesLocalDataSource source;
@@ -65,4 +66,9 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
   @override
   Future<Either<Failure, double>> totalSupplierDebt() =>
       repositoryCall(source.totalSupplierDebt);
+
+  @override
+  Future<Either<Failure, SupplierStatement>> supplierStatement(
+          String supplierId) =>
+      repositoryCall(() => source.supplierStatement(supplierId));
 }

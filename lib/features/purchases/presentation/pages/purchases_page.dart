@@ -82,8 +82,8 @@ class PurchasesPage extends StatelessWidget {
                               flex: 2,
                               align: TextAlign.end),
                           AppTableColumn(
-                              label: 'purchases.pay'.lang,
-                              flex: 1,
+                              label: 'purchases.statement'.lang,
+                              flex: 2,
                               align: TextAlign.end),
                         ],
                         rows: [
@@ -95,11 +95,22 @@ class PurchasesPage extends StatelessWidget {
                                   textAlign: TextAlign.end),
                               Align(
                                 alignment: AlignmentDirectional.centerEnd,
-                                child: TextButton(
-                                  onPressed: supplier.totalDebt <= 0
-                                      ? null
-                                      : () => _paySupplier(context, supplier),
-                                  child: Text('purchases.pay'.lang),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: [
+                                    TextButton(
+                                      onPressed: () =>
+                                          _openStatement(context, supplier.id),
+                                      child: Text('purchases.statement'.lang),
+                                    ),
+                                    TextButton(
+                                      onPressed: supplier.totalDebt <= 0
+                                          ? null
+                                          : () =>
+                                              _paySupplier(context, supplier),
+                                      child: Text('purchases.pay'.lang),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
@@ -115,6 +126,8 @@ class PurchasesPage extends StatelessWidget {
                             onPay: supplier.totalDebt <= 0
                                 ? null
                                 : () => _paySupplier(context, supplier),
+                            onStatement: () =>
+                                _openStatement(context, supplier.id),
                           ),
                       ],
                     ),
@@ -182,6 +195,11 @@ class PurchasesPage extends StatelessWidget {
     final d = purchase.createdAt;
     return '${d.year}/${d.month.toString().padLeft(2, '0')}/'
         '${d.day.toString().padLeft(2, '0')}';
+  }
+
+  /// كشف حساب المورد: فواتير الشراء والدفعات.
+  void _openStatement(BuildContext context, String supplierId) {
+    context.push(AppRoutes.supplierStatementPath(supplierId));
   }
 
   Future<void> _addSupplier(BuildContext context) async {
@@ -412,7 +430,8 @@ class _EmptyNote extends StatelessWidget {
 class _SupplierCard extends StatelessWidget {
   final Supplier supplier;
   final VoidCallback? onPay;
-  const _SupplierCard({required this.supplier, this.onPay});
+  final VoidCallback? onStatement;
+  const _SupplierCard({required this.supplier, this.onPay, this.onStatement});
 
   @override
   Widget build(BuildContext context) {
@@ -443,6 +462,10 @@ class _SupplierCard extends StatelessWidget {
           Text(supplier.totalDebt.toStringAsFixed(2),
               style: theme.textTheme.titleSmall
                   ?.copyWith(color: theme.colorScheme.error)),
+          if (onStatement != null)
+            TextButton(
+                onPressed: onStatement,
+                child: Text('purchases.statement'.lang)),
           if (onPay != null)
             TextButton(onPressed: onPay, child: Text('purchases.pay'.lang)),
         ],

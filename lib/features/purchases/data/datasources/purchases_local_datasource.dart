@@ -1,10 +1,12 @@
 import 'package:sqflite/sqflite.dart';
 import 'package:baseet/core/database/app_database.dart';
+import 'package:baseet/core/utils/money.dart';
 import 'package:baseet/core/error/exceptions.dart';
 import 'package:baseet/core/services/operation_context.dart';
 import '../../domain/entities/purchase.dart';
 import 'package:baseet/features/inventory/data/datasources/stock_movement_recorder.dart';
 import '../../domain/entities/supplier.dart';
+import '../../domain/entities/supplier_statement.dart';
 
 /// المشتريات والموردين: فاتورة الشراء بتزود المخزون، وبتحدّث تكلفة الصنف،
 /// وبتسجّل اللي علينا للمورد لو مش دافعها كاش.
@@ -269,6 +271,91 @@ class PurchasesLocalDataSource {
       });
     });
     return (await suppliers()).firstWhere((s) => s.id == supplierId);
+  }
+
+  /// كشف حساب المورد: فواتير الشراء والدفعات بترتيب الوقت،
+  /// وكل سطر معاه الرصيد اللي علينا بعده.
+  Future<SupplierStatement> supplierStatement(String supplierId) async {
+    final db = await database.database;
+    final supplierRows = await db.query('suppliers',
+        where: 'id = ?', whereArgs: [supplierId], limit: 1);
+    if (supplierRows.isEmpty) {
+      throw const ValidationException(message: 'validation.supplier_missing');
+    }
+    final supplier = _supplierFromMap(supplierRows.single);
+
+    final purchaseRows = await db
+        .query('purchases', where: 'supplierId = ?', whereArgs: [supplierId]);
+    final paymentRows = await db.query('supplier_payments',
+        where: 'supplierId = ?', whereArgs: [supplierId]);
+
+    final entries = <SupplierStatementEntry>[];
+    for (final row in purchaseRows) {
+      final total = (row['totalAmount'] as num).toDouble();
+      final paid = (row['paidAmount'] as num).toDouble();
+      final date = DateTime.parse(row['createdAt'] as String);
+      final number = row['purchaseNumber'] as String;
+      entries.add(SupplierStatementEntry(
+        id: '${row['id']}_buy',
+        kind: SupplierStatementKind.purchase,
+        date: date,
+        amount: total,
+        balanceAfter: 0,
+        reference: number,
+      ));
+      // الفاتورة الكاش بتتسدد في نفس اللحظة، فبتظهر كدفعة معاها.
+      if (paid > 0) {
+        entries.add(SupplierStatementEntry(
+          id: '${row['id']}_paid',
+          kind: SupplierStatementKind.payment,
+          date: date,
+          amount: paid,
+          balanceAfter: 0,
+          reference: number,
+          note: 'purchases.paid_with_invoice',
+        ));
+      }
+    }
+    for (final row in paymentRows) {
+      entries.add(SupplierStatementEntry(
+        id: row['id'] as String,
+        kind: SupplierStatementKind.payment,
+        date: DateTime.parse(row['date'] as String),
+        amount: (row['amount'] as num).toDouble(),
+        balanceAfter: 0,
+        reference: (row['notes'] as String?) ?? '',
+      ));
+    }
+
+    entries.sort((a, b) {
+      final byDate = a.date.compareTo(b.date);
+      // في نفس اليوم: الفاتورة قبل الدفعة اللي عليها.
+      return byDate != 0 ? byDate : a.id.compareTo(b.id);
+    });
+
+    // بنحسب الرصيد بعد كل حركة، وبعدين نعرض الأحدث الأول.
+    var running = 0.0;
+    final withBalance = <SupplierStatementEntry>[];
+    for (final entry in entries) {
+      running += entry.isPayment ? -entry.amount : entry.amount;
+      withBalance.add(SupplierStatementEntry(
+        id: entry.id,
+        kind: entry.kind,
+        date: entry.date,
+        amount: entry.amount,
+        balanceAfter: Money.round(running),
+        reference: entry.reference,
+        note: entry.note,
+      ));
+    }
+
+    return SupplierStatement(
+      supplierId: supplier.id,
+      supplierName: supplier.name,
+      phone: supplier.phone,
+      totalDebt: supplier.totalDebt,
+      entries: withBalance.reversed.toList(),
+    );
   }
 
   /// إجمالي اللي علينا لكل الموردين.

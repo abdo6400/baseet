@@ -32,6 +32,8 @@ import 'package:baseet/features/purchases/presentation/cubits/purchase_editor_cu
 import 'package:baseet/features/purchases/presentation/cubits/purchases_cubit.dart';
 import 'package:baseet/features/purchases/presentation/pages/purchase_editor_page.dart';
 import 'package:baseet/features/purchases/presentation/pages/purchases_page.dart';
+import 'package:baseet/features/purchases/presentation/pages/supplier_statement_page.dart';
+import 'package:baseet/features/purchases/presentation/cubits/supplier_statement_cubit.dart';
 import 'package:baseet/features/inventory/presentation/cubits/stock_movements/stock_movements_cubit.dart';
 import 'package:baseet/features/inventory/presentation/pages/stock_movements_page.dart';
 import 'package:baseet/features/reports/presentation/pages/reports_page.dart';
@@ -58,6 +60,15 @@ class AppRouter {
           builder: (context, state) => BlocProvider(
               create: (_) => sl<StockMovementsCubit>()..load(),
               child: const StockMovementsPage())),
+      GoRoute(
+          path: '/purchases/supplier/:id',
+          builder: (context, state) {
+            final supplierId = state.pathParameters['id']!;
+            return BlocProvider(
+                create: (_) =>
+                    sl<SupplierStatementCubit>(param1: supplierId)..load(),
+                child: const SupplierStatementPage());
+          }),
       GoRoute(
           path: AppRoutes.purchases,
           builder: (context, state) => BlocProvider(

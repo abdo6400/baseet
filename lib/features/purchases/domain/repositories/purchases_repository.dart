@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import 'package:baseet/core/error/failures.dart';
 import '../entities/purchase.dart';
 import '../entities/supplier.dart';
+import '../entities/supplier_statement.dart';
 
 abstract class PurchasesRepository {
   Future<Either<Failure, List<Supplier>>> suppliers();
@@ -30,4 +31,7 @@ abstract class PurchasesRepository {
     String? notes,
   });
   Future<Either<Failure, double>> totalSupplierDebt();
+
+  Future<Either<Failure, SupplierStatement>> supplierStatement(
+      String supplierId);
 }

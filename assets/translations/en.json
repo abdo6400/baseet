@@ -414,7 +414,18 @@
     "saved": "Purchase saved and stock updated.",
     "payment_saved": "Supplier payment recorded.",
     "no_products_yet": "No products in stock yet. Add them from the Products screen first, then come back here.",
-    "pick_products_phone": "Tap an item above to add it to the invoice, then set its quantity and cost."
+    "pick_products_phone": "Tap an item above to add it to the invoice, then set its quantity and cost.",
+    "statement": "Statement",
+    "statement_title": "Supplier statement",
+    "movement": "Movement",
+    "movement_purchase": "Purchase",
+    "movement_payment": "Payment",
+    "debit": "Debit",
+    "balance": "Balance",
+    "total_purchases": "Total purchases",
+    "total_paid": "Total paid",
+    "paid_with_invoice": "Paid with the invoice",
+    "statement_empty": "No activity with this supplier yet."
   },
   "stock": {
     "title": "Stock movements",
