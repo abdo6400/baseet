@@ -12,37 +12,39 @@ abstract class AppTypographyTokens {
   static const FontWeight weightSemibold = FontWeight.w600;
   static const FontWeight weightBold = FontWeight.w700;
 
-  // Font Sizes
-  static const double displayLarge = 32.0;
+  // مقياس واحد بأربع درجات بس: 28 للمبلغ، 20 لعنوان قسم، 15 للنص
+  // وخلايا الجداول، 12 للتسميات والنص الهادي. أي درجة زيادة بتخلي
+  // الصفحة تبان كتلة واحدة من غير هرمية.
+  static const double displayLarge = 28.0;
   static const double displayMedium = 28.0;
-  static const double displaySmall = 24.0;
+  static const double displaySmall = 28.0;
 
-  static const double headlineLarge = 22.0;
+  static const double headlineLarge = 20.0;
   static const double headlineMedium = 20.0;
-  static const double headlineSmall = 18.0;
+  static const double headlineSmall = 20.0;
 
-  static const double titleLarge = 17.0;
-  static const double titleMedium = 16.0;
+  static const double titleLarge = 15.0;
+  static const double titleMedium = 15.0;
   static const double titleSmall = 15.0;
 
-  static const double bodyLarge = 16.0;
-  static const double bodyMedium = 14.0;
+  static const double bodyLarge = 15.0;
+  static const double bodyMedium = 15.0;
   static const double bodySmall = 12.0;
 
-  static const double labelLarge = 14.0;
+  static const double labelLarge = 15.0;
   static const double labelMedium = 12.0;
-  static const double labelSmall = 10.0;
+  static const double labelSmall = 12.0;
 
   // Line Heights
-  static const double lineDisplayLarge = 40.0;
-  static const double lineDisplayMedium = 36.0;
-  static const double lineDisplaySmall = 32.0;
+  static const double lineDisplayLarge = 34.0;
+  static const double lineDisplayMedium = 34.0;
+  static const double lineDisplaySmall = 34.0;
 
-  static const double lineHeadlineLarge = 28.0;
+  static const double lineHeadlineLarge = 26.0;
   static const double lineHeadlineMedium = 26.0;
-  static const double lineHeadlineSmall = 24.0;
+  static const double lineHeadlineSmall = 26.0;
 
-  static const double lineBodyLarge = 24.0;
-  static const double lineBodyMedium = 20.0;
-  static const double lineBodySmall = 16.0;
+  static const double lineBodyLarge = 22.0;
+  static const double lineBodyMedium = 22.0;
+  static const double lineBodySmall = 17.0;
 }
