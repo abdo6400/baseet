@@ -556,10 +556,9 @@ class _SettingsRow extends StatelessWidget {
               Icon(Icons.settings_outlined,
                   size: 20, color: theme.colorScheme.onSurfaceVariant),
               const SizedBox(width: AppSpacing.s2),
-              Expanded(
-                child: Text('simple.settings'.lang,
-                    style: theme.textTheme.bodyMedium),
-              ),
+              Text('simple.settings'.lang, style: theme.textTheme.bodyMedium),
+              const SizedBox(width: AppSpacing.s1),
+              // السهم جنب الكلام نفسه، مش على الطرف التاني من الشاشة.
               _ForwardChevron(
                   size: 16, color: theme.colorScheme.onSurfaceVariant),
             ],
