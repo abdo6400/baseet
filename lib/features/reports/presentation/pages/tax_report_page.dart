@@ -27,28 +27,27 @@ class TaxReportPage extends StatelessWidget {
         builder: (context, state) {
           final theme = Theme.of(context);
           final wide = MediaQuery.sizeOf(context).width >= 900;
-          final currency = 'pos_currency'.lang;
           final summary = state.summary;
           final tiles = [
             AppStatTile(
               label: 'tax.taxable_sales'.lang,
-              value: '${summary.taxableSales.money} $currency',
+              value: summary.taxableSales.money,
               icon: Icons.receipt_long_outlined,
             ),
             AppStatTile(
               label: 'tax.collected'.lang,
-              value: '${summary.taxCollected.money} $currency',
+              value: summary.taxCollected.money,
               icon: Icons.percent,
             ),
             AppStatTile(
               label: 'tax.returns'.lang,
-              value: '${summary.taxOnReturns.money} $currency',
+              value: summary.taxOnReturns.money,
               icon: Icons.assignment_return_outlined,
               tone: AppStatTone.debt,
             ),
             AppStatTile(
               label: 'tax.net'.lang,
-              value: '${summary.netTax.money} $currency',
+              value: summary.netTax.money,
               icon: Icons.account_balance_outlined,
             ),
           ];

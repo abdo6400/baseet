@@ -24,13 +24,25 @@ Future<bool?> openPurchaseEditor(BuildContext context) async {
     maxWidth: 760,
     child: BlocProvider(
       create: (_) => sl<PurchaseEditorCubit>()..load(),
-      child: const PurchaseEditorPage(),
+      child: const PurchaseEditorPage(embedded: true),
     ),
   );
 }
 
+/// حفظ الفاتورة، وأي خطأ بيظهر للمستخدم على طول.
+Future<void> _submitPurchase(BuildContext context) async {
+  final cubit = context.read<PurchaseEditorCubit>();
+  final error = await cubit.submit();
+  if (error != null && context.mounted) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(error.lang)));
+  }
+}
+
 class PurchaseEditorPage extends StatefulWidget {
-  const PurchaseEditorPage({super.key});
+  /// لما بتفتح جوه حوار على الديسكتوب: عنوان، محتوى، وشريط أزرار تحت.
+  final bool embedded;
+  const PurchaseEditorPage({super.key, this.embedded = false});
 
   @override
   State<PurchaseEditorPage> createState() => _PurchaseEditorPageState();
@@ -49,55 +61,108 @@ class _PurchaseEditorPageState extends State<PurchaseEditorPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text('purchases.new_purchase'.lang)),
-      body: BlocConsumer<PurchaseEditorCubit, PurchaseEditorState>(
-        listenWhen: (previous, current) => current.saving != previous.saving,
-        listener: (context, state) {
-          if (state.saving || state.error != null) return;
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text('purchases.saved'.lang)));
-          Navigator.of(context).pop(true);
-        },
-        builder: (context, state) {
-          final wide = AppBreakpoints.isDesktop(context);
-          final lines = _LinesPanel(state: state, paid: _paid);
-          final picker = _ProductPicker(search: _search, state: state);
-          return Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1100),
-              child: wide
-                  ? Padding(
-                      padding: const EdgeInsets.all(AppSpacing.s4),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                              flex: 3,
-                              child: SingleChildScrollView(child: lines)),
-                          const SizedBox(width: AppSpacing.s4),
-                          Expanded(flex: 2, child: picker),
-                        ],
-                      ),
-                    )
-                  : ListView(
-                      padding: const EdgeInsets.all(AppSpacing.s4),
+    final body = BlocConsumer<PurchaseEditorCubit, PurchaseEditorState>(
+      listenWhen: (previous, current) => current.saving != previous.saving,
+      listener: (context, state) {
+        if (state.saving || state.error != null) return;
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('purchases.saved'.lang)));
+        Navigator.of(context).pop(true);
+      },
+      builder: (context, state) {
+        final wide = AppBreakpoints.isDesktop(context);
+        final lines =
+            _LinesPanel(state: state, paid: _paid, showSave: !widget.embedded);
+        final picker = _ProductPicker(search: _search, state: state);
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1100),
+            child: wide
+                ? Padding(
+                    padding: const EdgeInsets.all(AppSpacing.s4),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // على الموبايل: المورد الأول، بعدين الأصناف، بعدين الحساب.
-                        _SupplierField(state: state),
-                        const SizedBox(height: AppSpacing.s3),
-                        SizedBox(
-                            height: _pickerHeight(state.products.length),
-                            child: picker),
-                        const SizedBox(height: AppSpacing.s3),
-                        _LinesPanel(
-                            state: state, paid: _paid, showSupplier: false),
+                        Expanded(
+                            flex: 3,
+                            child: SingleChildScrollView(child: lines)),
+                        const SizedBox(width: AppSpacing.s4),
+                        Expanded(flex: 2, child: picker),
                       ],
                     ),
+                  )
+                : ListView(
+                    padding: const EdgeInsets.all(AppSpacing.s4),
+                    children: [
+                      // على الموبايل: المورد الأول، بعدين الأصناف، بعدين الحساب.
+                      _SupplierField(state: state),
+                      const SizedBox(height: AppSpacing.s3),
+                      SizedBox(
+                          height: _pickerHeight(state.products.length),
+                          child: picker),
+                      const SizedBox(height: AppSpacing.s3),
+                      _LinesPanel(
+                          state: state, paid: _paid, showSupplier: false),
+                    ],
+                  ),
+          ),
+        );
+      },
+    );
+    if (!widget.embedded) {
+      return Scaffold(
+        appBar: AppBar(title: Text('purchases.new_purchase'.lang)),
+        body: body,
+      );
+    }
+    // جوه الحوار: نفس شكل باقي الحوارات — عنوان، محتوى، وشريط أزرار في الآخر.
+    return BlocBuilder<PurchaseEditorCubit, PurchaseEditorState>(
+      builder: (context, state) {
+        final theme = Theme.of(context);
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(20, 14, 8, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text('purchases.new_purchase'.lang,
+                        style: theme.textTheme.titleLarge),
+                  ),
+                  IconButton(
+                      tooltip: 'common_cancel'.lang,
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.of(context).maybePop()),
+                ],
+              ),
             ),
-          );
-        },
-      ),
+            Flexible(child: body),
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(20, 12, 20, 14),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      child: Text('common_cancel'.lang)),
+                  const SizedBox(width: 12),
+                  FilledButton.icon(
+                    onPressed:
+                        state.saving ? null : () => _submitPurchase(context),
+                    icon: const Icon(Icons.check),
+                    label: Text(state.saving
+                        ? 'purchases.saving'.lang
+                        : 'purchases.save_purchase'.lang),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -117,10 +182,12 @@ class _LinesPanel extends StatelessWidget {
   final PurchaseEditorState state;
   final TextEditingController paid;
   final bool showSupplier;
+  final bool showSave;
   const _LinesPanel({
     required this.state,
     required this.paid,
     this.showSupplier = true,
+    this.showSave = true,
   });
 
   @override
@@ -207,22 +274,16 @@ class _LinesPanel extends StatelessWidget {
           Text(state.error!.lang,
               style: TextStyle(color: theme.colorScheme.error)),
         ],
-        const SizedBox(height: AppSpacing.s4),
-        FilledButton.icon(
-          onPressed: state.saving
-              ? null
-              : () async {
-                  final error = await cubit.submit();
-                  if (error != null && context.mounted) {
-                    ScaffoldMessenger.of(context)
-                        .showSnackBar(SnackBar(content: Text(error.lang)));
-                  }
-                },
-          icon: const Icon(Icons.save_outlined),
-          label: Text(state.saving
-              ? 'purchases.saving'.lang
-              : 'purchases.save_purchase'.lang),
-        ),
+        if (showSave) ...[
+          const SizedBox(height: AppSpacing.s4),
+          FilledButton.icon(
+            onPressed: state.saving ? null : () => _submitPurchase(context),
+            icon: const Icon(Icons.save_outlined),
+            label: Text(state.saving
+                ? 'purchases.saving'.lang
+                : 'purchases.save_purchase'.lang),
+          ),
+        ],
       ],
     );
   }

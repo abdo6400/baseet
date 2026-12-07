@@ -17,6 +17,7 @@ import '../blocs/reports/reports_bloc.dart';
 import '../blocs/reports/reports_event.dart';
 import '../blocs/reports/reports_state.dart';
 import 'package:baseet/core/utils/money.dart';
+import 'package:baseet/features/reports/domain/entities/report_summary_entity.dart';
 
 /// التقارير: فترة في الهيدر، والأرقام الأساسية فوق، وأكثر المنتجات مبيعًا تحت.
 /// على الديسكتوب الأرقام بتقف جنب بعض والتفاصيل في عمودين.
@@ -160,40 +161,39 @@ class _ReportsPageState extends State<ReportsPage> {
 }
 
 class _Stats extends StatelessWidget {
-  final dynamic summary;
+  final ReportSummaryEntity summary;
   final bool wide;
   const _Stats({required this.summary, required this.wide});
 
   @override
   Widget build(BuildContext context) {
-    final currency = 'pos_currency'.lang;
     final tiles = [
       AppStatTile(
         label: 'simple.total_sales'.lang,
-        value: '${summary.totalSales.money} $currency',
+        value: summary.totalSales.money,
         icon: Icons.point_of_sale_outlined,
       ),
       AppStatTile(
         label: 'simple.returns_total'.lang,
-        value: '${summary.returnsTotal.money} $currency',
+        value: summary.returnsTotal.money,
         icon: Icons.assignment_return_outlined,
         tone: AppStatTone.debt,
       ),
       AppStatTile(
         label: 'simple.cash_sales'.lang,
-        value: '${summary.cashSales.money} $currency',
+        value: summary.cashSales.money,
         icon: Icons.payments_outlined,
         tone: AppStatTone.normal,
       ),
       AppStatTile(
         label: 'simple.credit_sales'.lang,
-        value: '${summary.debtSales.money} $currency',
+        value: summary.debtSales.money,
         icon: Icons.account_balance_wallet_outlined,
         tone: AppStatTone.debt,
       ),
       AppStatTile(
         label: 'simple.estimated_profit'.lang,
-        value: '${summary.netProfit.money} $currency',
+        value: summary.netProfit.money,
         icon: Icons.trending_up,
       ),
     ];
@@ -220,7 +220,7 @@ class _Stats extends StatelessWidget {
 }
 
 class _TopProducts extends StatelessWidget {
-  final dynamic summary;
+  final ReportSummaryEntity summary;
   final bool wide;
   const _TopProducts({required this.summary, required this.wide});
 
