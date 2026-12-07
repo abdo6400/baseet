@@ -5,7 +5,7 @@ import 'package:baseet/core/theme/tokens/app_spacing.dart';
 
 enum AppStatTone { normal, money, debt, warning }
 
-/// رقم واحد مهم في كارت صغير: عنوان + قيمة + أيقونة.
+/// رقم واحد مهم في كارت صغير: تسمية + رقم + سطر صغير تحت الرقم.
 /// مستخدم في الرئيسية والديون والتقارير عشان الأرقام تبان بنفس الشكل.
 class AppStatTile extends StatelessWidget {
   final String label;
@@ -13,6 +13,15 @@ class AppStatTile extends StatelessWidget {
   final IconData icon;
   final AppStatTone tone;
   final String? hint;
+
+  /// سطر صغير تحت الرقم (زي «٢٣ عميل عليهم ديون»).
+  final String? secondary;
+
+  /// السطر الصغير بلون تحذير (أحمر) بدل الرمادي.
+  final bool secondaryIsAlarm;
+
+  /// كارت إنذار: حد برتقالي على الطرف وأيقونة تحذير.
+  final bool alarm;
 
   /// true: الرقم بحجم أصغر. للعدادات (عدد المنتجات مثلًا) عشان الفلوس
   /// تفضل هي أكبر حاجة في الشاشة.
@@ -25,6 +34,9 @@ class AppStatTile extends StatelessWidget {
     required this.icon,
     this.tone = AppStatTone.money,
     this.hint,
+    this.secondary,
+    this.secondaryIsAlarm = false,
+    this.alarm = false,
     this.compactValue = false,
   });
 
@@ -45,13 +57,24 @@ class AppStatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final accent = alarm ? scheme.tertiary : scheme.outlineVariant;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.s3),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
+        color: scheme.surface,
         // من غير ظل: حدود رفيعة على خلفية فاتحة هي اللغة.
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
+        border: Border(
+          top: BorderSide(color: accent),
+          right: BorderSide(color: accent),
+          bottom: BorderSide(color: accent),
+          // كارت الإنذار: حد برتقالي أعرض على الطرف.
+          left: BorderSide(
+            color: alarm ? scheme.tertiary : scheme.outlineVariant,
+            width: alarm ? 3 : 1,
+          ),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -63,29 +86,21 @@ class AppStatTile extends StatelessWidget {
               Flexible(
                 child: Text(
                   label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  maxLines: 2,
                   style: theme.textTheme.labelMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                    color: scheme.onSurfaceVariant,
                     fontWeight: FontWeight.w500,
+                    height: 1.2,
                   ),
                 ),
               ),
-              // التفصيل الصغير جنب التسمية، مش سطر لوحده تحت الرقم،
-              // عشان التسمية والرقم يبقوا مجموعة واحدة.
-              if (hint != null) ...[
-                const SizedBox(width: AppSpacing.s1),
-                Text(
-                  hint!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
+              const SizedBox(width: AppSpacing.s1),
               const Spacer(),
-              Icon(icon, size: 16, color: theme.colorScheme.onSurfaceVariant),
+              Icon(
+                icon,
+                size: 16,
+                color: alarm ? scheme.tertiary : scheme.onSurfaceVariant,
+              ),
             ],
           ),
           const SizedBox(height: AppSpacing.s1),
@@ -98,12 +113,26 @@ class AppStatTile extends StatelessWidget {
                     : theme.textTheme.displaySmall)
                 ?.copyWith(
               height: 1.2,
-              color: _valueColor(theme.colorScheme),
+              color: _valueColor(scheme),
               fontWeight: FontWeight.w700,
               letterSpacing: 0,
               fontFeatures: [ui.FontFeature.tabularFigures()],
             ),
           ),
+          if (secondary != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              secondary!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color:
+                    secondaryIsAlarm ? scheme.error : scheme.onSurfaceVariant,
+                fontWeight:
+                    secondaryIsAlarm ? FontWeight.w600 : FontWeight.w400,
+              ),
+            ),
+          ],
         ],
       ),
     );

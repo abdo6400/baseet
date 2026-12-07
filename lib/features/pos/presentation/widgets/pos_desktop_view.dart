@@ -342,7 +342,7 @@ class _ProductGrid extends StatelessWidget {
       // فالاسم العربي بياخد سطر واحد أكتر والضغط بالإصبع أسهل.
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
         maxCrossAxisExtent: 210,
-        mainAxisExtent: 108,
+        mainAxisExtent: 114,
         crossAxisSpacing: AppSpacing.s2,
         mainAxisSpacing: AppSpacing.s2,
       ),
@@ -357,6 +357,15 @@ class _ProductGrid extends StatelessWidget {
       },
     );
   }
+}
+
+/// بيمنع الوحدة إنها تنزل لوحدها سطر: «500 جم» بتفضل كلمة واحدة
+/// بمسافة غير قابلة للكسر.
+String _keepUnitWithNumber(String name) {
+  return name.replaceAllMapped(
+    RegExp(r'(\d)\s+(\S{1,4})$'),
+    (match) => '${match[1]}\u00A0${match[2]}',
+  );
 }
 
 /// كارت صنف في شبكة الكاشير. الضغطة بتصغّر الكارت لحظة وبعدين بتلمّع
@@ -433,10 +442,12 @@ class _ProductCardState extends State<_ProductCard> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // مساحة الاسم ثابتة على سطرين عشان كل الكروت تبقى بنفس الارتفاع.
+                // مساحة الاسم سطرين دايمًا، فالسعر في كل كروت السطر
+                // بيقعد على نفس الخط.
                 SizedBox(
-                  height: 34,
+                  height: 40,
                   child: Text(
-                    product.name,
+                    _keepUnitWithNumber(product.name),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium?.copyWith(
@@ -759,14 +770,19 @@ class _CartPanel extends StatelessWidget {
                       child: FilledButton(
                         style: FilledButton.styleFrom(
                           foregroundColor: theme.colorScheme.onPrimary,
-                          textStyle: theme.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
                         ),
                         onPressed: cart.items.isEmpty
                             ? null
                             : () => context.push(AppRoutes.checkout),
-                        child: Text('simple.checkout'.lang),
+                        // اللون على النص نفسه، مش على ستايل الزرار: لو
+                        // الستايل فيه لون بيغلب foregroundColor.
+                        child: Text(
+                          'simple.checkout'.lang,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onPrimary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                     ),
                   ],

@@ -335,6 +335,7 @@
     "profit_hint": "Selling price minus recorded purchase cost. This is not net profit: it excludes expenses, and missing costs can overstate it.",
     "invoice_count": "Number of sales",
     "invoice_count_today": "Sales today: {}",
+    "invoices_today": "Today: {} invoices",
     "showing_latest_invoices": "Showing the latest {} invoices",
     "shown_total": "Shown total: {}",
     "remaining_qty": "Left: {}",

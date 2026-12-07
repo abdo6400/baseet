@@ -30,8 +30,9 @@ class HomePage extends StatelessWidget {
       appBar: AppBar(
         automaticallyImplyLeading: false,
         // على الشاشات الواسعة اسم التطبيق موجود في السايدبار، فمش بنكرره فوق.
+        // على الديسكتوب العنوان مكتوب جوه الصفحة، فمفيش داعي نكرره فوق.
         title: AppBreakpoints.isDesktop(context)
-            ? Text('simple.home'.lang)
+            ? const SizedBox.shrink()
             : Text('app_name'.lang),
         actions: [
           const NotificationsBell(),
@@ -608,18 +609,29 @@ enum _InvoiceFilter { all, cash, credit, unpaid }
 
 class _DesktopHomeState extends State<_DesktopHome> {
   _InvoiceFilter filter = _InvoiceFilter.all;
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
 
-  bool _matches(SaleRecord sale) => switch (filter) {
-        _InvoiceFilter.all => true,
-        _InvoiceFilter.cash => sale.paymentMethod == 'cash',
-        _InvoiceFilter.credit => sale.paymentMethod != 'cash',
-        _InvoiceFilter.unpaid => sale.remaining > 0,
-      };
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
-  String _time(DateTime date) {
-    final local = date.toLocal();
-    String two(int n) => n.toString().padLeft(2, '0');
-    return '${two(local.hour)}:${two(local.minute)}';
+  /// الفلتر + البحث: البحث بيلاقي برقم الفاتورة أو باسم العميل.
+  bool _matches(SaleRecord sale) {
+    final q = _query.trim();
+    if (q.isNotEmpty &&
+        !sale.number.contains(q) &&
+        !(sale.customer ?? '').contains(q)) {
+      return false;
+    }
+    return switch (filter) {
+      _InvoiceFilter.all => true,
+      _InvoiceFilter.cash => sale.paymentMethod == 'cash',
+      _InvoiceFilter.credit => sale.paymentMethod != 'cash',
+      _InvoiceFilter.unpaid => sale.remaining > 0,
+    };
   }
 
   @override
@@ -630,6 +642,8 @@ class _DesktopHomeState extends State<_DesktopHome> {
     final state = widget.state;
     final lowStockProducts =
         data.products.where((p) => p.isLowStock).toList(growable: false);
+    final outOfStock = data.products.where((p) => p.stockQuantity <= 0).length;
+    final debtors = data.customers.where((c) => c.totalDebt > 0).length;
     final shown = data.sales.where(_matches).take(8).toList(growable: false);
     final shownTotal = shown.fold<double>(0, (sum, sale) => sum + sale.total);
 
@@ -657,79 +671,114 @@ class _DesktopHomeState extends State<_DesktopHome> {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.s4),
           children: [
+            // شريط علوي واحد: العنوان والتاريخ، البحث، وبيع جديد.
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        data.storeName.isEmpty
-                            ? 'simple.home'.lang
-                            : data.storeName,
-                        style: theme.textTheme.headlineLarge,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('لوحة التحكم', style: theme.textTheme.displaySmall),
+                    const SizedBox(height: 2),
+                    Text(
+                      formatArabicDate(DateTime.now()),
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        formatDate(DateTime.now()),
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
+                    ),
+                  ],
+                ),
+                const Spacer(),
+                SizedBox(
+                  width: 300,
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: (value) => setState(() => _query = value),
+                    style: theme.textTheme.bodyMedium,
+                    decoration: InputDecoration(
+                      hintText: 'ابحث عن منتج أو فاتورة...',
+                      hintStyle: theme.textTheme.bodyMedium
+                          ?.copyWith(color: scheme.onSurfaceVariant),
+                      prefixIcon: Icon(
+                        Icons.search,
+                        size: 18,
+                        color: scheme.onSurfaceVariant,
                       ),
-                    ],
+                      isDense: true,
+                      filled: true,
+                      fillColor: scheme.surface,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: BorderSide(color: scheme.outlineVariant),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: BorderSide(color: scheme.primary),
+                      ),
+                    ),
                   ),
                 ),
+                const SizedBox(width: AppSpacing.s2),
                 FilledButton.icon(
                   onPressed: () => context.go(AppRoutes.pos),
-                  icon: AppIcon(AppIcons.cart, size: 18),
-                  label: Text('simple.sell'.lang),
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('بيع جديد'),
                 ),
               ],
             ),
             const SizedBox(height: AppSpacing.s4),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: AppStatTile(
-                    label: 'simple.today_sales'.lang,
-                    value: data.todaySales.money,
-                    icon: Icons.trending_up,
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: AppStatTile(
+                      label: 'مبيعات اليوم',
+                      value: data.todaySales.money,
+                      icon: Icons.trending_up,
+                      secondary:
+                          '${arabicNumber(data.todayInvoices)} فاتورة النهاردة',
+                    ),
                   ),
-                ),
-                const SizedBox(width: AppSpacing.s3),
-                Expanded(
-                  child: AppStatTile(
-                    label: 'simple.customer_debt'.lang,
-                    value: data.totalDebt.money,
-                    icon: Icons.account_balance_wallet_outlined,
-                    tone: AppStatTone.debt,
+                  const SizedBox(width: AppSpacing.s3),
+                  Expanded(
+                    child: AppStatTile(
+                      label: 'مستحقات العملاء',
+                      value: data.totalDebt.money,
+                      icon: Icons.account_balance_wallet_outlined,
+                      tone: AppStatTone.debt,
+                      secondary: '${arabicNumber(debtors)} عميل عليهم ديون',
+                    ),
                   ),
-                ),
-                const SizedBox(width: AppSpacing.s3),
-                Expanded(
-                  child: AppStatTile(
-                    label: 'عدد المنتجات',
-                    value: '${data.products.length}',
-                    icon: Icons.inventory_2_outlined,
-                    tone: AppStatTone.normal,
+                  const SizedBox(width: AppSpacing.s3),
+                  Expanded(
+                    child: AppStatTile(
+                      label: 'عدد المنتجات',
+                      value: arabicNumber(data.products.length),
+                      icon: Icons.inventory_2_outlined,
+                      tone: AppStatTone.normal,
+                      compactValue: true,
+                      secondary:
+                          '${arabicNumber(lowStockProducts.length)} صنف قارب على النفاد',
+                    ),
                   ),
-                ),
-                const SizedBox(width: AppSpacing.s3),
-                Expanded(
-                  child: AppStatTile(
-                    label: 'simple.low_stock'.lang,
-                    value: '${lowStockProducts.length}',
-                    icon: Icons.warning_amber_rounded,
-                    tone: lowStockProducts.isEmpty
-                        ? AppStatTone.normal
-                        : AppStatTone.warning,
+                  const SizedBox(width: AppSpacing.s3),
+                  Expanded(
+                    child: AppStatTile(
+                      label: 'أصناف منخفضة المخزون',
+                      value: arabicNumber(lowStockProducts.length),
+                      icon: Icons.warning_amber_rounded,
+                      tone: AppStatTone.warning,
+                      compactValue: true,
+                      alarm: lowStockProducts.isNotEmpty,
+                      secondary: outOfStock == 0
+                          ? 'مفيش صنف نفد بالكامل'
+                          : '${arabicNumber(outOfStock)} صنف نفد بالكامل',
+                      secondaryIsAlarm: outOfStock > 0,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             if (!state.loading && data.products.isEmpty) ...[
               const SizedBox(height: AppSpacing.s3),
@@ -788,11 +837,11 @@ class _DesktopHomeState extends State<_DesktopHome> {
     return _card(context, [
       Row(
         children: [
-          Text('أحدث الفواتير', style: theme.textTheme.headlineSmall),
-          const Spacer(),
+          Text('أحدث الفواتير', style: theme.textTheme.headlineLarge),
+          const SizedBox(width: AppSpacing.s2),
           Text(
-            'simple.invoice_count_today'
-                .trArgs(args: ['${widget.data.todayInvoices}']),
+            'simple.invoices_today'
+                .trArgs(args: [arabicNumber(widget.data.todayInvoices)]),
             style: theme.textTheme.labelMedium?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
@@ -800,9 +849,7 @@ class _DesktopHomeState extends State<_DesktopHome> {
         ],
       ),
       const SizedBox(height: AppSpacing.s3),
-      Wrap(
-        spacing: AppSpacing.s2,
-        runSpacing: AppSpacing.s1,
+      Row(
         children: [
           for (final (value, label) in [
             (_InvoiceFilter.all, 'الكل'),
@@ -810,11 +857,21 @@ class _DesktopHomeState extends State<_DesktopHome> {
             (_InvoiceFilter.credit, 'آجل'),
             (_InvoiceFilter.unpaid, 'غير مسددة'),
           ])
-            ChoiceChip(
-              label: Text(label),
-              selected: filter == value,
-              onSelected: (_) => setState(() => filter = value),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: AppSpacing.s2),
+              child: _FilterChip(
+                label: label,
+                selected: filter == value,
+                onTap: () => setState(() => filter = value),
+              ),
             ),
+          const Spacer(),
+          Text(
+            'عرض ${arabicNumber(shown.length)} فواتير',
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
         ],
       ),
       const SizedBox(height: AppSpacing.s2),
@@ -833,10 +890,10 @@ class _DesktopHomeState extends State<_DesktopHome> {
           dense: true,
           onRowTap: (_) => context.push(AppRoutes.sales),
           columns: const [
-            AppTableColumn(label: 'الفاتورة', flex: 4),
+            AppTableColumn(label: 'رقم الفاتورة', flex: 4),
             AppTableColumn(label: 'العميل', flex: 4),
-            AppTableColumn(label: 'أصناف', flex: 2, align: TextAlign.center),
-            AppTableColumn(label: 'الدفع', flex: 2),
+            AppTableColumn(label: 'الأصناف', flex: 3, align: TextAlign.center),
+            AppTableColumn(label: 'طريقة الدفع', flex: 4),
             AppTableColumn(label: 'الإجمالي', flex: 3, align: TextAlign.end),
             AppTableColumn(label: 'الحالة', flex: 4),
             AppTableColumn(label: 'الوقت', flex: 3),
@@ -845,18 +902,17 @@ class _DesktopHomeState extends State<_DesktopHome> {
             for (final sale in shown)
               [
                 Text(
-                  sale.number,
+                  '\u2066${arabicNumber(sale.number)}\u2069',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: money?.copyWith(fontWeight: FontWeight.w600),
                 ),
                 Text(
-                  // اسم قصير في الجدول: العميل لو موجود، وإلا بدون اسم.
                   sale.customer ?? 'بدون اسم',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                Text('${sale.lines.length}', style: money),
+                Text(arabicNumber(sale.lines.length), style: money),
                 Text(sale.paymentMethod == 'cash' ? 'نقدي' : 'آجل'),
                 Text(
                   sale.total.money,
@@ -874,7 +930,7 @@ class _DesktopHomeState extends State<_DesktopHome> {
                   ),
                 ),
                 Text(
-                  _time(sale.date),
+                  formatArabicTime(sale.date),
                   maxLines: 1,
                   style: money?.copyWith(color: scheme.onSurfaceVariant),
                 ),
@@ -893,7 +949,7 @@ class _DesktopHomeState extends State<_DesktopHome> {
           ),
           const Spacer(),
           Text(
-            'simple.showing_latest_invoices'.trArgs(args: ['${shown.length}']),
+            'عرض أحدث ${arabicNumber(shown.length)} فواتير من سجل اليوم',
             style: theme.textTheme.labelMedium?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
@@ -909,30 +965,37 @@ class _DesktopHomeState extends State<_DesktopHome> {
     return _card(context, [
       Row(
         children: [
-          Text('تنبيهات المخزون', style: theme.textTheme.headlineSmall),
-          // العدد جنب العنوان، مش معلّق في الطرف التاني.
-          if (products.isNotEmpty) ...[
-            const SizedBox(width: AppSpacing.s2),
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.s2,
-                vertical: 1,
-              ),
-              decoration: BoxDecoration(
-                color: scheme.tertiary.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                '${products.length}',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: scheme.tertiary,
-                  fontWeight: FontWeight.w700,
-                ),
+          Text('تنبيهات المخزون', style: theme.textTheme.headlineLarge),
+          const SizedBox(width: AppSpacing.s2),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.s2,
+              vertical: 1,
+            ),
+            decoration: BoxDecoration(
+              color: scheme.tertiary.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              arabicNumber(products.length),
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: scheme.tertiary,
+                fontWeight: FontWeight.w700,
               ),
             ),
-          ],
+          ),
           const Spacer(),
         ],
+      ),
+      const SizedBox(height: 2),
+      Text(
+        // العربي بيفرّق بين الواحد والجمع.
+        products.length == 1
+            ? 'صنف واحد يحتاج توريد'
+            : '${arabicNumber(products.length)} أصناف تحتاج توريد',
+        style: theme.textTheme.labelMedium?.copyWith(
+          color: scheme.onSurfaceVariant,
+        ),
       ),
       const SizedBox(height: AppSpacing.s2),
       if (products.isEmpty)
@@ -958,8 +1021,9 @@ class _DesktopHomeState extends State<_DesktopHome> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'simple.remaining_qty'
-                            .trArgs(args: ['${product.stockQuantity}']),
+                        // متبقي كام من حد التنبيه المسجّل للصنف.
+                        'متبقي ${arabicNumber(product.stockQuantity)} من '
+                        '${arabicNumber(product.minStockLimit)}',
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: scheme.tertiary,
                           fontWeight: FontWeight.w600,
@@ -968,8 +1032,18 @@ class _DesktopHomeState extends State<_DesktopHome> {
                     ],
                   ),
                 ),
-                TextButton(
+                OutlinedButton(
                   onPressed: () => context.go(AppRoutes.inventory),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: scheme.primary,
+                    side: BorderSide(color: scheme.primary),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.s3,
+                      vertical: AppSpacing.s1,
+                    ),
+                    minimumSize: const Size(0, 30),
+                    textStyle: theme.textTheme.labelMedium,
+                  ),
                   child: const Text('اطلب'),
                 ),
               ],
@@ -985,7 +1059,7 @@ class _DesktopHomeState extends State<_DesktopHome> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return _card(context, [
-      Text('الأكثر مبيعًا اليوم', style: theme.textTheme.headlineSmall),
+      Text('الأكثر مبيعاً اليوم', style: theme.textTheme.headlineLarge),
       const SizedBox(height: AppSpacing.s2),
       if (sellers.isEmpty)
         Text(
@@ -999,16 +1073,24 @@ class _DesktopHomeState extends State<_DesktopHome> {
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.s1),
             child: Row(
               children: [
-                SizedBox(
-                  width: 20,
+                // شارة الترتيب.
+                Container(
+                  width: 22,
+                  height: 22,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: scheme.onSurface.withValues(alpha: 0.06),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
                   child: Text(
-                    '${index + 1}',
+                    arabicNumber(index + 1),
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
+                const SizedBox(width: AppSpacing.s2),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1017,11 +1099,11 @@ class _DesktopHomeState extends State<_DesktopHome> {
                         entry.key,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium,
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'simple.sold_units_count'
-                            .trArgs(args: ['${entry.value.qty}']),
+                        '${arabicNumber(entry.value.qty)} عبوة',
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
@@ -1029,10 +1111,61 @@ class _DesktopHomeState extends State<_DesktopHome> {
                     ],
                   ),
                 ),
-                Text(entry.value.revenue.money, style: money),
+                Text(
+                  entry.value.revenue.money,
+                  style: money?.copyWith(fontWeight: FontWeight.w600),
+                ),
               ],
             ),
           ),
     ]);
+  }
+}
+
+/// شيبس فلتر الفواتير: المختار تعبئة خضراء فاتحة زي المرجع.
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Material(
+      color: selected ? scheme.primary.withValues(alpha: 0.10) : scheme.surface,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s3,
+            vertical: 6,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: selected
+                  ? scheme.primary.withValues(alpha: 0.45)
+                  : scheme.outlineVariant,
+            ),
+          ),
+          child: Text(
+            label,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: selected ? scheme.primary : scheme.onSurface,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

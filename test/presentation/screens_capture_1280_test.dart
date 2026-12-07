@@ -148,7 +148,7 @@ void main() {
       // لقطات متتابعة لحركة إضافة صنف للسلة على مقاس ويندوز،
       // بتتجمع بعدين في GIF قصير.
       if (name == 'pos' && width > 700 && capture != null) {
-        final card = find.text('زيت عافية ذرة 800 مل').first;
+        final card = find.textContaining('زيت عافية').first;
         await tester.tap(card, warnIfMissed: false);
         for (var i = 0; i < 10; i++) {
           await tester.pump(const Duration(milliseconds: 70));
