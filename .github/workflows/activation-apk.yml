@@ -4,12 +4,12 @@ name: Activation app APK
 # عشان مايخلطش مع بسيط نفسه.
 #
 # بيشتغل: يدوي من صفحة Actions، وأي دفع بيلمس activation_app،
-# وأي وسم إصدار v* (لو الوسم نفسه لمس المجلد ده).
+# وأي وسم إصدار activation-v* (وسوم بسيط v* مالهاش علاقة بيه).
 on:
   workflow_dispatch:
   push:
     branches: ['**']
-    tags: ['v*']
+    tags: ['activation-v*']
     paths:
       - 'activation_app/**'
       # تغيير الـ workflow نفسه لازم يعيد البناء كمان

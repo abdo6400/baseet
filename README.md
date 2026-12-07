@@ -26,6 +26,14 @@ Transfers replace the receiver's records; they do not merge independent edits. A
 - To build Windows locally, install Visual Studio's **Desktop development with C++** workload, then run `flutter build windows --release`.
 - Installer and APK workflows are test delivery workflows. Public distribution needs release signing and device acceptance tests.
 
+## Activation codes app
+
+`activation_app/` is a separate Flutter app (package `baseet_activation`, Android id `com.ama.baseet_activation`, label «أكواد بسيط») that the owner runs on his own phone. It takes the 8-character device code shown on بسيط's activation screen and returns the activation code to send to that shop. It works fully offline, shares no code with the shop app, and is excluded from بسيط's analysis and tests.
+
+On first open the app generates an Ed25519 key on the phone and keeps the private half encrypted in the platform keystore; it never leaves the device. That phone holds the only copy, so losing it ends new code generation for copies already sold. The app shows the matching public key, which must be pasted into `lib/features/licensing/domain/services/activation_public_key.dart` in place of the all-zeros placeholder before any code is accepted.
+
+Build: `.github/workflows/activation-apk.yml` runs `flutter build apk --release` in `activation_app/` on manual runs, on pushes touching `activation_app/**`, and on `activation-v*` tags; artifact `Baseet-Activation-APK`. Locally: `cd activation_app && flutter pub get && flutter build apk --release`. Details in [activation_app/README.md](activation_app/README.md).
+
 ## Architecture
 
 ```text
