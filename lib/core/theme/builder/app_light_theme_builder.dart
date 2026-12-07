@@ -98,7 +98,11 @@ ThemeData buildAppLightTheme({String? fontFamily, Locale? locale}) {
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         padding: EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-        textStyle: TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+        textStyle: TextStyle(
+          fontFamily: effectiveFontFamily,
+          fontWeight: FontWeight.w600,
+          fontSize: 16,
+        ),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -109,7 +113,11 @@ ThemeData buildAppLightTheme({String? fontFamily, Locale? locale}) {
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         padding: EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        textStyle: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+        textStyle: TextStyle(
+          fontFamily: effectiveFontFamily,
+          fontWeight: FontWeight.w600,
+          fontSize: 14,
+        ),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(

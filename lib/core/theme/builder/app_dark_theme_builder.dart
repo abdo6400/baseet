@@ -6,6 +6,12 @@ import 'package:baseet/core/theme/builder/app_input_theme_builder.dart';
 import 'package:baseet/core/theme/builder/app_text_theme_builder.dart';
 
 ThemeData buildAppDarkTheme({String? fontFamily, Locale? locale}) {
+  // نفس خط الثيم لازم يتحدد في ستايلات الأزرار كمان، وإلا نص الزرار بيتحول
+  // لمربعات فاضية على الأجهزة اللي مفيهاش الخط الافتراضي.
+  final effectiveFontFamily = fontFamily ??
+      (locale?.languageCode == 'ar'
+          ? AppTypographyTokens.arabicFontFamily
+          : AppTypographyTokens.englishFontFamily);
   final textTheme = buildAppTextTheme(
     defaultColor: AppDarkSemanticTokens.onBackground,
     fontFamily: fontFamily,
@@ -92,7 +98,11 @@ ThemeData buildAppDarkTheme({String? fontFamily, Locale? locale}) {
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+        textStyle: TextStyle(
+          fontFamily: effectiveFontFamily,
+          fontWeight: FontWeight.w600,
+          fontSize: 16,
+        ),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -103,7 +113,11 @@ ThemeData buildAppDarkTheme({String? fontFamily, Locale? locale}) {
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+        textStyle: TextStyle(
+          fontFamily: effectiveFontFamily,
+          fontWeight: FontWeight.w600,
+          fontSize: 14,
+        ),
       ),
     ),
     textTheme: textTheme,
