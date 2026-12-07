@@ -5,7 +5,10 @@ import 'package:baseet/app/app.dart';
 import 'package:baseet/app/di/global_locator.dart';
 import 'package:baseet/app/di/locator.dart';
 import 'package:baseet/app/router/route_config.dart';
+import 'package:baseet/features/business/data/datasources/business_local_datasource.dart';
+import 'package:baseet/features/business/presentation/cubits/business_cubit.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -82,6 +85,21 @@ void main() {
         child: RepaintBoundary(key: boundary, child: const BaseetApp()),
       ),
     );
+    await settle(tester);
+
+    // بيانات المحل اللي بتظهر في الفاتورة (اسم، تليفون، عنوان).
+    await tester.runAsync(() async {
+      await sl<BusinessLocalDataSource>().saveStoreInfo(
+        name: 'بقالة البركة والخير',
+        phone: '01012345678',
+        address: 'شارع الهرم، الجيزة',
+      );
+      // نفس الـ cubit اللي الشاشة شايفاه (المزوّد factory، مش singleton)
+      await BlocProvider.of<BusinessCubit>(
+        tester.element(find.byType(Scaffold).first),
+      ).load();
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+    });
     await settle(tester);
 
     await tester.runAsync(() async {
