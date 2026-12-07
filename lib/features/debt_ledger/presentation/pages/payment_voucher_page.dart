@@ -17,6 +17,7 @@ import 'package:baseet/features/debt_ledger/presentation/blocs/customers_list/cu
 import 'package:baseet/features/debt_ledger/presentation/blocs/payment_voucher/payment_voucher_bloc.dart';
 import 'package:baseet/features/debt_ledger/presentation/blocs/payment_voucher/payment_voucher_event.dart';
 import 'package:baseet/features/debt_ledger/presentation/blocs/payment_voucher/payment_voucher_state.dart';
+import 'package:baseet/core/utils/money.dart';
 
 class PaymentVoucherPage extends StatefulWidget {
   final String? customerId;
@@ -156,7 +157,7 @@ class _PaymentVoucherPageState extends State<PaymentVoucherPage> {
                         return DropdownMenuItem<String>(
                           value: c.id,
                           child: Text(
-                              '${c.name} (${StringsManager.debtsDebtSuffix.lang}: ${c.totalDebt.toStringAsFixed(2)} ${StringsManager.posCurrency.lang})'),
+                              '${c.name} (${StringsManager.debtsDebtSuffix.lang}: ${c.totalDebt.money})'),
                         );
                       }).toList(),
                       onChanged: (val) {
@@ -194,7 +195,7 @@ class _PaymentVoucherPageState extends State<PaymentVoucherPage> {
                               fontWeight: FontWeight.w600, fontSize: 13),
                         ),
                         Text(
-                          '${currentDebt.toStringAsFixed(2)} ${StringsManager.posCurrency.lang}',
+                          currentDebt.money,
                           style: const TextStyle(
                             fontWeight: FontWeight.w800,
                             fontSize: 16,
@@ -243,7 +244,7 @@ class _PaymentVoucherPageState extends State<PaymentVoucherPage> {
                               fontWeight: FontWeight.w600, fontSize: 13),
                         ),
                         Text(
-                          '${remaining.toStringAsFixed(2)} ${StringsManager.posCurrency.lang}',
+                          remaining.money,
                           style: const TextStyle(
                             fontWeight: FontWeight.w800,
                             fontSize: 16,

@@ -4,6 +4,7 @@ import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/core/theme/tokens/app_tokens.dart';
 import 'package:baseet/core/utils/app_icons.dart';
 import 'package:baseet/core/utils/strings_manager.dart';
+import 'package:baseet/core/utils/money.dart';
 
 class PosHeaderSalesCard extends StatelessWidget {
   final double todaySales;
@@ -46,7 +47,7 @@ class PosHeaderSalesCard extends StatelessWidget {
               Row(
                 children: [
                   Text(
-                    todaySales.toStringAsFixed(2),
+                    todaySales.money,
                     style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w800,

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/features/debt_ledger/domain/entities/customer_entity.dart';
+import 'package:baseet/core/utils/money.dart';
 
 class CustomerLedgerCard extends StatelessWidget {
   final CustomerEntity customer;
@@ -29,7 +30,7 @@ class CustomerLedgerCard extends StatelessWidget {
                 child: Text(
                     customer.totalDebt == 0
                         ? 'simple.no_debt'.lang
-                        : '${'simple.owes'.lang} ${customer.totalDebt.toStringAsFixed(2)} ${'pos_currency'.lang}',
+                        : '${'simple.owes'.lang} ${customer.totalDebt.money}',
                     style: Theme.of(context).textTheme.titleLarge)),
             Wrap(spacing: 8, children: [
               OutlinedButton(

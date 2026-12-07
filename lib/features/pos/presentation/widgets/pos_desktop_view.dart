@@ -21,6 +21,7 @@ import 'package:baseet/features/pos/presentation/blocs/cart/cart_state.dart';
 import 'package:baseet/features/pos/presentation/blocs/catalog/pos_catalog_bloc.dart';
 import 'package:baseet/features/pos/presentation/blocs/catalog/pos_catalog_event.dart';
 import 'package:baseet/features/pos/presentation/blocs/catalog/pos_catalog_state.dart';
+import 'package:baseet/core/utils/money.dart';
 
 /// كاشير الديسكتوب: بحث في النص، Enter يضيف أول نتيجة، F2 دفع، F4 يرجع للبحث.
 /// الأصناف شبكة كروت مضغوطة، وفي زر تبديل لسطور للي بيشتغل بالباركود،
@@ -377,7 +378,7 @@ class _ProductCardState extends State<_ProductCard> {
                 ),
                 const Spacer(),
                 Text(
-                  '${product.sellPrice.toStringAsFixed(2)} ${'pos_currency'.lang}',
+                  product.sellPrice.money,
                   maxLines: 1,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w800,
@@ -471,7 +472,7 @@ class _ProductRows extends StatelessWidget {
                   Expanded(
                     flex: 2,
                     child: Text(
-                      '${product.sellPrice.toStringAsFixed(2)} ${'pos_currency'.lang}',
+                      product.sellPrice.money,
                       textAlign: TextAlign.end,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w700,
@@ -586,7 +587,7 @@ class _CartPanel extends StatelessWidget {
                                           style: theme.textTheme.bodyMedium,
                                         ),
                                         Text(
-                                          item.subtotal.toStringAsFixed(2),
+                                          item.subtotal.money,
                                           style: theme.textTheme.bodySmall
                                               ?.copyWith(
                                             color: theme
@@ -640,7 +641,7 @@ class _CartPanel extends StatelessWidget {
                           value: cart.totalPrice,
                           scale: 1.06,
                           child: Text(
-                            '${cart.totalPrice.toStringAsFixed(2)} ${'pos_currency'.lang}',
+                            cart.totalPrice.money,
                             style: theme.textTheme.headlineSmall?.copyWith(
                               fontWeight: FontWeight.w800,
                               color: theme.colorScheme.primary,

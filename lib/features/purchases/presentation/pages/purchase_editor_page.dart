@@ -10,6 +10,7 @@ import 'package:baseet/core/theme/tokens/app_radius.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
 import 'package:baseet/features/catalog/domain/entities/product_entity.dart';
 import '../cubits/purchase_editor_cubit.dart';
+import 'package:baseet/core/utils/money.dart';
 
 /// فاتورة شراء جديدة: مورد، أصناف بكمياتها وتكلفتها، وبعدين المدفوع.
 
@@ -165,11 +166,9 @@ class _LinesPanel extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text('${'purchases.total'.lang}: '
-                  '${state.total.toStringAsFixed(2)}'),
+              child: Text('${'purchases.total'.lang}: ${state.total.money}'),
             ),
-            Text('${'purchases.remaining'.lang}: '
-                '${state.remaining.toStringAsFixed(2)}'),
+            Text('${'purchases.remaining'.lang}: ${state.remaining.money}'),
           ],
         ),
         const SizedBox(height: AppSpacing.s3),
@@ -250,7 +249,7 @@ class _SupplierField extends StatelessWidget {
             value: supplier.id,
             child: Text(
               supplier.totalDebt > 0
-                  ? '${supplier.name} — ${supplier.totalDebt.toStringAsFixed(2)}'
+                  ? '${supplier.name} — ${supplier.totalDebt.money}'
                   : supplier.name,
             ),
           ),
@@ -285,7 +284,7 @@ class _LineRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(line.productName, style: theme.textTheme.titleSmall),
-                Text(line.total.toStringAsFixed(2),
+                Text(line.total.money,
                     style: theme.textTheme.bodySmall
                         ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               ],
@@ -396,7 +395,7 @@ class _ProductPickerState extends State<_ProductPicker> {
                             title: Text(product.name),
                             subtitle: Text(
                                 '${'purchases.stock'.lang}: ${product.stockQuantity}'
-                                ' • ${product.buyPrice.toStringAsFixed(2)}'),
+                                ' • ${product.buyPrice.money}'),
                             trailing: const Icon(Icons.add, size: 18),
                             onTap: () => cubit.addProduct(product),
                           ),

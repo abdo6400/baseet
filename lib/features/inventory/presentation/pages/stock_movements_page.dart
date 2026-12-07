@@ -151,31 +151,38 @@ class _ProductFilter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.s3, vertical: AppSpacing.s1),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String?>(
-          value: state.productId,
-          isExpanded: true,
-          hint: Text('stock.all_products'.lang),
-          items: [
-            DropdownMenuItem<String?>(
-              value: null,
-              child: Text('stock.all_products'.lang),
+    // الفلتر كلمة واحدة، فما يتمطش على عرض الصفحة.
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 320),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.s3, vertical: AppSpacing.s1),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String?>(
+              value: state.productId,
+              isExpanded: true,
+              hint: Text('stock.all_products'.lang),
+              items: [
+                DropdownMenuItem<String?>(
+                  value: null,
+                  child: Text('stock.all_products'.lang),
+                ),
+                for (final product in state.products)
+                  DropdownMenuItem<String?>(
+                    value: product.id,
+                    child: Text(product.name),
+                  ),
+              ],
+              onChanged: (value) =>
+                  context.read<StockMovementsCubit>().load(productId: value),
             ),
-            for (final product in state.products)
-              DropdownMenuItem<String?>(
-                value: product.id,
-                child: Text(product.name),
-              ),
-          ],
-          onChanged: (value) =>
-              context.read<StockMovementsCubit>().load(productId: value),
+          ),
         ),
       ),
     );
@@ -195,7 +202,7 @@ class _SummaryRow extends StatelessWidget {
         Expanded(
           child: _SummaryTile(
             label: 'stock.total_in'.lang,
-            value: '+$totalIn',
+            value: totalIn == 0 ? '0' : '+$totalIn',
             tone: theme.colorScheme.primary,
           ),
         ),
@@ -203,7 +210,7 @@ class _SummaryRow extends StatelessWidget {
         Expanded(
           child: _SummaryTile(
             label: 'stock.total_out'.lang,
-            value: '-$totalOut',
+            value: totalOut == 0 ? '0' : '-$totalOut',
             tone: theme.colorScheme.error,
           ),
         ),

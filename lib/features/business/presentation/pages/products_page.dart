@@ -15,6 +15,7 @@ import 'package:baseet/core/theme/tokens/app_spacing.dart';
 import 'package:baseet/features/catalog/domain/entities/product_entity.dart';
 import '../cubits/business_cubit.dart';
 import 'product_editor_page.dart';
+import 'package:baseet/core/utils/money.dart';
 
 /// المخزون: بحث وفلتر من الهيدر، وبعدها إما جدول كثيف على الديسكتوب
 /// أو كروت على الموبايل. الاتنين بيقروا نفس البيانات.
@@ -224,12 +225,12 @@ class _ProductsTable extends StatelessWidget {
             ),
             Text('${product.stockQuantity}', maxLines: 1, style: money),
             Text(
-              product.buyPrice.toStringAsFixed(2),
+              product.buyPrice.money,
               maxLines: 1,
               style: money,
             ),
             Text(
-              product.sellPrice.toStringAsFixed(2),
+              product.sellPrice.money,
               maxLines: 1,
               style: money,
             ),
@@ -319,7 +320,7 @@ class _ProductRow extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.s3),
               Text(
-                '${product.sellPrice.toStringAsFixed(2)} ${'pos_currency'.lang}',
+                product.sellPrice.money,
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w700,
                   fontFeatures: [ui.FontFeature.tabularFigures()],

@@ -14,6 +14,7 @@ import 'package:baseet/features/printing/domain/invoice_document.dart';
 import 'package:baseet/features/printing/presentation/print_preview_page.dart';
 import '../../domain/entities/business_data.dart';
 import '../cubits/business_cubit.dart';
+import 'package:baseet/core/utils/money.dart';
 
 /// المبيعات السابقة: فاتورة فاتورة، وبالضغط عليها يبان نص الفاتورة اللي
 /// بيتطبع أو يتنسخ. على الديسكتوب جدول، وعلى الموبايل كروت.
@@ -25,10 +26,10 @@ class SalesPage extends StatelessWidget {
         sale.date.toLocal().toString(),
         if (sale.customer != null) sale.customer!,
         ...sale.lines.map((line) =>
-            '${line.name} × ${line.quantity} = ${(line.price * line.quantity).toStringAsFixed(2)}'),
-        '${'simple.total'.lang}: ${sale.total.toStringAsFixed(2)}',
-        '${'simple.paid'.lang}: ${sale.paid.toStringAsFixed(2)}',
-        '${'simple.remaining'.lang}: ${sale.remaining.toStringAsFixed(2)}',
+            '${line.name} × ${line.quantity} = ${(line.price * line.quantity).money}'),
+        '${'simple.total'.lang}: ${sale.total.money}',
+        '${'simple.paid'.lang}: ${sale.paid.money}',
+        '${'simple.remaining'.lang}: ${sale.remaining.money}',
       ].join('\n');
 
   /// بيفتح معاينة الطباعة للفاتورة: نفس الورقة اللي الطابعة هتطلعها،
@@ -175,17 +176,17 @@ class _SalesTable extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
             Text(
-              sale.date.toLocal().toString().substring(0, 16),
+              formatDate(sale.date),
               maxLines: 1,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
             Text('${sale.lines.length}', maxLines: 1, style: money),
-            Text(sale.total.toStringAsFixed(2), maxLines: 1, style: money),
-            Text(sale.paid.toStringAsFixed(2), maxLines: 1, style: money),
+            Text(sale.total.money, maxLines: 1, style: money),
+            Text(sale.paid.money, maxLines: 1, style: money),
             Text(
-              sale.remaining.toStringAsFixed(2),
+              sale.remaining.money,
               maxLines: 1,
               style: money?.copyWith(
                 color: sale.remaining > 0
@@ -256,7 +257,7 @@ class _SalesCards extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        '${sale.total.toStringAsFixed(2)} ${'pos_currency'.lang}',
+                        sale.total.money,
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
                           fontFeatures: [ui.FontFeature.tabularFigures()],
@@ -264,7 +265,7 @@ class _SalesCards extends StatelessWidget {
                       ),
                       if (sale.remaining > 0)
                         Text(
-                          '${'simple.remaining'.lang} ${sale.remaining.toStringAsFixed(2)}',
+                          '${'simple.remaining'.lang} ${sale.remaining.money}',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.secondary,
                           ),

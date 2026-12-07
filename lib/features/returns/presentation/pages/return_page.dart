@@ -7,6 +7,7 @@ import 'package:baseet/core/theme/tokens/app_spacing.dart';
 import 'package:baseet/core/utils/app_icons.dart';
 import 'package:baseet/features/printing/domain/invoice_document.dart';
 import '../cubits/returns_cubit.dart';
+import 'package:baseet/core/utils/money.dart';
 
 /// شاشة المرتجع: بتحدد كام حبة رجعت من كل صنف والسبب، وبعدها البضاعة
 /// بترجع للمخزون وحساب العميل بيتظبط.
@@ -103,7 +104,7 @@ class _ReturnPageState extends State<ReturnPage> {
                         style: theme.textTheme.titleSmall),
                     const Spacer(),
                     Text(
-                      '${_total.toStringAsFixed(2)} ${'pos_currency'.lang}',
+                      _total.money,
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
@@ -212,7 +213,7 @@ class _ReturnLineRow extends StatelessWidget {
               children: [
                 Text(line.name, style: theme.textTheme.titleSmall),
                 Text(
-                  '${line.quantity} × ${line.price.toStringAsFixed(2)}',
+                  '${line.quantity} × ${line.price.money}',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),

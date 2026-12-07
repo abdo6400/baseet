@@ -6,6 +6,7 @@ import 'package:baseet/core/theme/tokens/app_radius.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
 import '../../domain/entities/report_period.dart';
 import '../cubits/tax_report_cubit.dart';
+import 'package:baseet/core/utils/money.dart';
 
 /// تقرير الضريبة لوحده: اللي اتجمع على الفواتير، واللي رجع مع المرتجعات.
 class TaxReportPage extends StatelessWidget {
@@ -31,23 +32,23 @@ class TaxReportPage extends StatelessWidget {
           final tiles = [
             AppStatTile(
               label: 'tax.taxable_sales'.lang,
-              value: '${summary.taxableSales.toStringAsFixed(2)} $currency',
+              value: '${summary.taxableSales.money} $currency',
               icon: Icons.receipt_long_outlined,
             ),
             AppStatTile(
               label: 'tax.collected'.lang,
-              value: '${summary.taxCollected.toStringAsFixed(2)} $currency',
+              value: '${summary.taxCollected.money} $currency',
               icon: Icons.percent,
             ),
             AppStatTile(
               label: 'tax.returns'.lang,
-              value: '${summary.taxOnReturns.toStringAsFixed(2)} $currency',
+              value: '${summary.taxOnReturns.money} $currency',
               icon: Icons.assignment_return_outlined,
               tone: AppStatTone.debt,
             ),
             AppStatTile(
               label: 'tax.net'.lang,
-              value: '${summary.netTax.toStringAsFixed(2)} $currency',
+              value: '${summary.netTax.money} $currency',
               icon: Icons.account_balance_outlined,
             ),
           ];

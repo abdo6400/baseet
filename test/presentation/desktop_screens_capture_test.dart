@@ -144,11 +144,16 @@ void main() {
     }
 
     // الحوارات بتتصور بعد كل الشاشات، عشان أي حوار سايبه ما يفسدش صورة شاشة.
-    for (final (path, label, shot) in [
-      ('/inventory', 'إضافة منتج', 'product-dialog'),
-      ('/debt-ledger', 'إضافة عميل جديد', 'customer-dialog'),
-      ('/purchases', 'فاتورة شراء', 'purchase-dialog'),
+    for (final (path, label, title, shot) in [
+      ('/inventory', 'إضافة منتج', 'إضافة منتج', 'product-dialog'),
+      ('/debt-ledger', 'إضافة عميل جديد', 'إضافة عميل', 'customer-dialog'),
+      ('/purchases', 'فاتورة شراء', 'فاتورة شراء', 'purchase-dialog'),
     ]) {
+      // نقفل أي حوار سايب من اللي قبله.
+      if (find.byIcon(Icons.close).evaluate().isNotEmpty) {
+        await tester.tap(find.byIcon(Icons.close).first, warnIfMissed: false);
+        await settle(tester);
+      }
       await tester.runAsync(() async {
         sl<AppRouter>().router.go('/home');
         await Future<void>.delayed(const Duration(milliseconds: 150));
@@ -166,9 +171,16 @@ void main() {
       }
       final err = tester.takeException();
       if (err != null) debugPrint('EXCEPTION on $shot: $err');
+      debugPrint('$shot: expected «$title» '
+          '${find.text(title).evaluate().isNotEmpty ? "found" : "MISSING"}');
       await shoot(shot);
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await settle(tester);
+      if (find.byIcon(Icons.close).evaluate().isNotEmpty) {
+        await tester.tap(find.byIcon(Icons.close).first, warnIfMissed: false);
+        await settle(tester);
+      }
+      if (find.byIcon(Icons.close).evaluate().isNotEmpty) {
+        debugPrint('DIALOG STILL OPEN after $shot');
+      }
     }
     await tester.pump(const Duration(seconds: 2));
   });

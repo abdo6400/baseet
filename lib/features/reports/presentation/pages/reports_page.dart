@@ -16,6 +16,7 @@ import 'package:baseet/features/reports/domain/entities/report_period.dart';
 import '../blocs/reports/reports_bloc.dart';
 import '../blocs/reports/reports_event.dart';
 import '../blocs/reports/reports_state.dart';
+import 'package:baseet/core/utils/money.dart';
 
 /// التقارير: فترة في الهيدر، والأرقام الأساسية فوق، وأكثر المنتجات مبيعًا تحت.
 /// على الديسكتوب الأرقام بتقف جنب بعض والتفاصيل في عمودين.
@@ -169,30 +170,30 @@ class _Stats extends StatelessWidget {
     final tiles = [
       AppStatTile(
         label: 'simple.total_sales'.lang,
-        value: '${summary.totalSales.toStringAsFixed(2)} $currency',
+        value: '${summary.totalSales.money} $currency',
         icon: Icons.point_of_sale_outlined,
       ),
       AppStatTile(
         label: 'simple.returns_total'.lang,
-        value: '${summary.returnsTotal.toStringAsFixed(2)} $currency',
+        value: '${summary.returnsTotal.money} $currency',
         icon: Icons.assignment_return_outlined,
         tone: AppStatTone.debt,
       ),
       AppStatTile(
         label: 'simple.cash_sales'.lang,
-        value: '${summary.cashSales.toStringAsFixed(2)} $currency',
+        value: '${summary.cashSales.money} $currency',
         icon: Icons.payments_outlined,
         tone: AppStatTone.normal,
       ),
       AppStatTile(
         label: 'simple.credit_sales'.lang,
-        value: '${summary.debtSales.toStringAsFixed(2)} $currency',
+        value: '${summary.debtSales.money} $currency',
         icon: Icons.account_balance_wallet_outlined,
         tone: AppStatTone.debt,
       ),
       AppStatTile(
         label: 'simple.estimated_profit'.lang,
-        value: '${summary.netProfit.toStringAsFixed(2)} $currency',
+        value: '${summary.netProfit.money} $currency',
         icon: Icons.trending_up,
       ),
     ];
@@ -250,7 +251,7 @@ class _TopProducts extends StatelessWidget {
                   ),
                   const SizedBox(width: AppSpacing.s3),
                   Text(
-                    (product.totalRevenue as double).toStringAsFixed(2),
+                    (product.totalRevenue as double).money,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                       fontFeatures: [ui.FontFeature.tabularFigures()],
@@ -292,7 +293,7 @@ class _TopProducts extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      (product.totalRevenue as double).toStringAsFixed(2),
+                      (product.totalRevenue as double).money,
                       maxLines: 1,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,

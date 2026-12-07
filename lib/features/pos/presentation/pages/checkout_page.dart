@@ -27,6 +27,7 @@ import 'package:baseet/features/pos/presentation/blocs/catalog/pos_catalog_event
 import 'package:baseet/features/pos/presentation/blocs/checkout/checkout_bloc.dart';
 import 'package:baseet/features/pos/presentation/blocs/checkout/checkout_event.dart';
 import 'package:baseet/features/pos/presentation/blocs/checkout/checkout_state.dart';
+import 'package:baseet/core/utils/money.dart';
 
 class CheckoutPage extends StatefulWidget {
   const CheckoutPage({super.key});
@@ -59,8 +60,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(label, style: style),
-          Text('${value.toStringAsFixed(2)} ${StringsManager.posCurrency.lang}',
-              style: style),
+          Text(value.money, style: style),
         ],
       ),
     );
@@ -189,7 +189,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                                       ),
                                       const SizedBox(height: 2),
                                       Text(
-                                        '${item.product.sellPrice.toStringAsFixed(2)} ${StringsManager.posCurrency.lang}',
+                                        item.product.sellPrice.money,
                                         style: TextStyle(
                                           fontSize: 12,
                                           color: theme
@@ -238,7 +238,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
-                                  '${item.subtotal.toStringAsFixed(2)} ${StringsManager.posCurrency.lang}',
+                                  item.subtotal.money,
                                   style: TextStyle(
                                     fontWeight: FontWeight.w800,
                                     fontSize: 14,
@@ -293,7 +293,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                                     fontSize: 16, fontWeight: FontWeight.w700),
                               ),
                               Text(
-                                '${cartState.totalPrice.toStringAsFixed(2)} ${StringsManager.posCurrency.lang}',
+                                cartState.totalPrice.money,
                                 style: TextStyle(
                                   fontSize: 20,
                                   fontWeight: FontWeight.w800,
@@ -384,7 +384,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                               return DropdownMenuItem<String>(
                                 value: c.id,
                                 child: Text(
-                                    '${c.name} (${c.totalDebt.toStringAsFixed(2)} ${StringsManager.posCurrency.lang} ${StringsManager.debtsDebtSuffix.lang})'),
+                                    '${c.name} (${c.totalDebt.money} ${StringsManager.debtsDebtSuffix.lang})'),
                               );
                             }).toList(),
                             onChanged: (val) {

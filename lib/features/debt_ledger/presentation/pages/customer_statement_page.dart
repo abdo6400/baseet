@@ -15,6 +15,7 @@ import 'package:baseet/core/utils/strings_manager.dart';
 import 'package:baseet/features/debt_ledger/presentation/blocs/customer_statement/customer_statement_bloc.dart';
 import 'package:baseet/features/debt_ledger/presentation/blocs/customer_statement/customer_statement_event.dart';
 import 'package:baseet/features/debt_ledger/presentation/blocs/customer_statement/customer_statement_state.dart';
+import 'package:baseet/core/utils/money.dart';
 
 class CustomerStatementPage extends StatefulWidget {
   final String customerId;
@@ -205,7 +206,7 @@ class _CustomerStatementPageState extends State<CustomerStatementPage> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                '${customer.totalDebt.toStringAsFixed(2)} ${StringsManager.posCurrency.lang}',
+                                customer.totalDebt.money,
                                 style: TextStyle(
                                   fontSize: 22,
                                   fontWeight: FontWeight.w900,
@@ -228,7 +229,7 @@ class _CustomerStatementPageState extends State<CustomerStatementPage> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                '${customer.creditLimit.toStringAsFixed(2)} ${StringsManager.posCurrency.lang}',
+                                customer.creditLimit.money,
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,
@@ -478,7 +479,7 @@ class _CustomerStatementPageState extends State<CustomerStatementPage> {
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
                                 Text(
-                                  '${isPayment ? "-" : "+"}${tx.amount.toStringAsFixed(2)} ${StringsManager.posCurrency.lang}',
+                                  '${isPayment ? "-" : "+"}${tx.amount.money}',
                                   style: TextStyle(
                                     fontWeight: FontWeight.w800,
                                     fontSize: 15,
@@ -487,7 +488,7 @@ class _CustomerStatementPageState extends State<CustomerStatementPage> {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  '${StringsManager.customerTotalBalance.lang}: ${tx.remainingBalance.toStringAsFixed(2)} ${StringsManager.posCurrency.lang}',
+                                  '${StringsManager.customerTotalBalance.lang}: ${tx.remainingBalance.money}',
                                   style: TextStyle(
                                     fontSize: 11,
                                     color: theme.colorScheme.onSurfaceVariant,

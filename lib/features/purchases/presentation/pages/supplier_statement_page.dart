@@ -7,6 +7,7 @@ import 'package:baseet/core/theme/tokens/app_radius.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
 import '../../domain/entities/supplier_statement.dart';
 import '../cubits/supplier_statement_cubit.dart';
+import 'package:baseet/core/utils/money.dart';
 
 /// كشف حساب المورد: كل فاتورة شراء وكل دفعة، والرصيد بعدها.
 class SupplierStatementPage extends StatelessWidget {
@@ -82,17 +83,11 @@ class SupplierStatementPage extends StatelessWidget {
                               Text(entry.reference.isEmpty
                                   ? '—'
                                   : entry.reference),
-                              Text(
-                                  entry.isPayment
-                                      ? '—'
-                                      : entry.amount.toStringAsFixed(2),
+                              Text(entry.isPayment ? '—' : entry.amount.money,
                                   textAlign: TextAlign.end),
-                              Text(
-                                  entry.isPayment
-                                      ? entry.amount.toStringAsFixed(2)
-                                      : '—',
+                              Text(entry.isPayment ? entry.amount.money : '—',
                                   textAlign: TextAlign.end),
-                              Text(entry.balanceAfter.toStringAsFixed(2),
+                              Text(entry.balanceAfter.money,
                                   textAlign: TextAlign.end,
                                   style: const TextStyle(
                                       fontWeight: FontWeight.w700)),
@@ -150,7 +145,7 @@ class _Header extends StatelessWidget {
               Expanded(
                 child: _Tile(
                   label: 'purchases.total_purchases'.lang,
-                  value: statement.totalPurchases.toStringAsFixed(2),
+                  value: statement.totalPurchases.money,
                   tone: theme.colorScheme.onSurface,
                 ),
               ),
@@ -158,7 +153,7 @@ class _Header extends StatelessWidget {
               Expanded(
                 child: _Tile(
                   label: 'purchases.total_paid'.lang,
-                  value: statement.totalPayments.toStringAsFixed(2),
+                  value: statement.totalPayments.money,
                   tone: theme.colorScheme.primary,
                 ),
               ),
@@ -166,7 +161,7 @@ class _Header extends StatelessWidget {
               Expanded(
                 child: _Tile(
                   label: 'purchases.owed'.lang,
-                  value: statement.totalDebt.toStringAsFixed(2),
+                  value: statement.totalDebt.money,
                   tone: theme.colorScheme.error,
                 ),
               ),
@@ -261,14 +256,10 @@ class _EntryCard extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
-                  '${entry.isPayment ? '-' : '+'}'
-                  '${entry.amount.toStringAsFixed(2)}',
+              Text('${entry.isPayment ? '-' : '+'}${entry.amount.money}',
                   style: theme.textTheme.titleSmall
                       ?.copyWith(color: tone, fontWeight: FontWeight.w700)),
-              Text(
-                  '${'purchases.balance'.lang} '
-                  '${entry.balanceAfter.toStringAsFixed(2)}',
+              Text('${'purchases.balance'.lang} ${entry.balanceAfter.money}',
                   style: theme.textTheme.bodySmall
                       ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             ],

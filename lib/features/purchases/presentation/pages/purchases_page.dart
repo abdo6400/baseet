@@ -12,6 +12,7 @@ import '../../domain/entities/purchase.dart';
 import '../../domain/entities/supplier.dart';
 import '../../domain/usecases/purchases_usecases.dart';
 import '../cubits/purchases_cubit.dart';
+import 'package:baseet/core/utils/money.dart';
 
 /// المشتريات والموردين: اللي علينا لكل مورد، وفواتير الشراء اللي اتسجلت.
 class PurchasesPage extends StatelessWidget {
@@ -93,7 +94,7 @@ class PurchasesPage extends StatelessWidget {
                             [
                               Text(supplier.name),
                               Text(supplier.phone ?? '—'),
-                              Text(supplier.totalDebt.toStringAsFixed(2),
+                              Text(supplier.totalDebt.money,
                                   textAlign: TextAlign.end),
                               Align(
                                 alignment: AlignmentDirectional.centerEnd,
@@ -166,11 +167,11 @@ class PurchasesPage extends StatelessWidget {
                             [
                               Text(purchase.purchaseNumber),
                               Text(purchase.supplierName),
-                              Text(purchase.totalAmount.toStringAsFixed(2),
+                              Text(purchase.totalAmount.money,
                                   textAlign: TextAlign.end),
-                              Text(purchase.paidAmount.toStringAsFixed(2),
+                              Text(purchase.paidAmount.money,
                                   textAlign: TextAlign.end),
-                              Text(purchase.remainingAmount.toStringAsFixed(2),
+                              Text(purchase.remainingAmount.money,
                                   textAlign: TextAlign.end),
                               Text(_date(purchase)),
                             ],
@@ -281,8 +282,7 @@ Future<SaveSupplierParams?> _showSupplierDialog(BuildContext context) {
 }
 
 Future<double?> _showPayDialog(BuildContext context, Supplier supplier) {
-  final amount =
-      TextEditingController(text: supplier.totalDebt.toStringAsFixed(2));
+  final amount = TextEditingController(text: supplier.totalDebt.money);
   return showDialog<double>(
     context: context,
     builder: (context) => AlertDialog(
@@ -291,7 +291,7 @@ Future<double?> _showPayDialog(BuildContext context, Supplier supplier) {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('${supplier.name} — ${supplier.totalDebt.toStringAsFixed(2)}'),
+          Text('${supplier.name} — ${supplier.totalDebt.money}'),
           const SizedBox(height: AppSpacing.s2),
           TextField(
             controller: amount,
@@ -330,7 +330,7 @@ class _SummaryRow extends StatelessWidget {
         Expanded(
           child: _SummaryTile(
             label: 'purchases.owed_total'.lang,
-            value: debt.toStringAsFixed(2),
+            value: debt.money,
             tone: theme.colorScheme.error,
           ),
         ),
@@ -338,7 +338,7 @@ class _SummaryRow extends StatelessWidget {
         Expanded(
           child: _SummaryTile(
             label: 'purchases.purchases_total'.lang,
-            value: total.toStringAsFixed(2),
+            value: total.money,
             tone: theme.colorScheme.primary,
           ),
         ),
@@ -461,7 +461,7 @@ class _SupplierCard extends StatelessWidget {
               ],
             ),
           ),
-          Text(supplier.totalDebt.toStringAsFixed(2),
+          Text(supplier.totalDebt.money,
               style: theme.textTheme.titleSmall
                   ?.copyWith(color: theme.colorScheme.error)),
           if (onStatement != null)
@@ -499,7 +499,7 @@ class _PurchaseCard extends StatelessWidget {
                   style: theme.textTheme.titleSmall
                       ?.copyWith(fontWeight: FontWeight.w700)),
               const Spacer(),
-              Text(purchase.totalAmount.toStringAsFixed(2)),
+              Text(purchase.totalAmount.money),
             ],
           ),
           Text(purchase.supplierName,

@@ -15,6 +15,7 @@ import 'package:baseet/core/theme/tokens/app_spacing.dart';
 import 'package:baseet/features/notifications/presentation/widgets/notifications_bell.dart';
 import '../../domain/entities/business_data.dart';
 import '../cubits/business_cubit.dart';
+import 'package:baseet/core/utils/money.dart';
 
 /// الرئيسية: مهمة واحدة واضحة (بيع جديد)، بعدها أرقام اليوم، وبعدها بقية الأدوات.
 /// الترتيب مقصود: الكاشير بيدخل يعمل بيعة، مش يتفرج على شبكة أيقونات متساوية.
@@ -336,7 +337,7 @@ class _StatTile extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.s2),
           Text(
-            '${value.toStringAsFixed(2)} ${'pos_currency'.lang}',
+            value.money,
             // أرقام بعرض ثابت عشان المقارنة بالعين تبقى سهلة.
             style: theme.textTheme.titleLarge?.copyWith(
               color: valueColor,
@@ -636,8 +637,7 @@ class _DesktopHome extends StatelessWidget {
                 Expanded(
                   child: AppStatTile(
                     label: 'simple.today_sales'.lang,
-                    value:
-                        '${data.todaySales.toStringAsFixed(2)} ${'pos_currency'.lang}',
+                    value: data.todaySales.money,
                     icon: Icons.trending_up,
                   ),
                 ),
@@ -645,8 +645,7 @@ class _DesktopHome extends StatelessWidget {
                 Expanded(
                   child: AppStatTile(
                     label: 'simple.customer_debt'.lang,
-                    value:
-                        '${data.totalDebt.toStringAsFixed(2)} ${'pos_currency'.lang}',
+                    value: data.totalDebt.money,
                     icon: Icons.account_balance_wallet_outlined,
                     tone: AppStatTone.debt,
                   ),
@@ -721,12 +720,12 @@ class _DesktopHome extends StatelessWidget {
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                       Text(
-                                        sale.total.toStringAsFixed(2),
+                                        sale.total.money,
                                         maxLines: 1,
                                         style: money,
                                       ),
                                       Text(
-                                        sale.remaining.toStringAsFixed(2),
+                                        sale.remaining.money,
                                         maxLines: 1,
                                         style: money?.copyWith(
                                           color: sale.remaining > 0

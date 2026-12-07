@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/features/catalog/domain/entities/product_entity.dart';
+import 'package:baseet/core/utils/money.dart';
 
 class PosProductGridCard extends StatelessWidget {
   final ProductEntity product;
@@ -19,8 +20,7 @@ class PosProductGridCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.titleMedium),
             const Spacer(),
-            Text(
-                '${product.sellPrice.toStringAsFixed(2)} ${'pos_currency'.lang}',
+            Text(product.sellPrice.money,
                 style: Theme.of(context).textTheme.titleLarge,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis),

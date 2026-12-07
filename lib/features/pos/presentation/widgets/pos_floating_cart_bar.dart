@@ -6,6 +6,7 @@ import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/core/theme/tokens/app_tokens.dart';
 import 'package:baseet/core/utils/app_icons.dart';
 import 'package:baseet/core/utils/strings_manager.dart';
+import 'package:baseet/core/utils/money.dart';
 
 class PosFloatingCartBar extends StatelessWidget {
   final int itemCount;
@@ -81,7 +82,7 @@ class PosFloatingCartBar extends StatelessWidget {
                     value: totalPrice,
                     scale: 1.08,
                     child: Text(
-                      '${totalPrice.toStringAsFixed(2)} ${StringsManager.posCurrency.lang}',
+                      totalPrice.money,
                       style: TextStyle(
                         fontSize: 15,
                         color: theme.colorScheme.onPrimary,

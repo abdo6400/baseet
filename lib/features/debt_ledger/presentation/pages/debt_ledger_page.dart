@@ -20,6 +20,7 @@ import 'package:baseet/features/debt_ledger/presentation/blocs/customers_list/cu
 import 'package:baseet/features/debt_ledger/presentation/blocs/customers_list/customers_list_state.dart';
 import 'package:baseet/features/debt_ledger/presentation/widgets/customer_ledger_card.dart';
 import 'package:baseet/features/debt_ledger/presentation/widgets/debt_summary_carousel.dart';
+import 'package:baseet/core/utils/money.dart';
 
 /// العملاء والديون: بحث، ملخص، وبعدها قائمة العملاء.
 /// على الديسكتوب جدول بأعمدة، وعلى الموبايل كروت فيها أزرار الكشف والتحصيل.
@@ -111,8 +112,7 @@ class _DebtLedgerPageState extends State<DebtLedgerPage> {
                           Expanded(
                             child: AppStatTile(
                               label: 'إجمالي الديون',
-                              value:
-                                  '${state.totalDebt.toStringAsFixed(2)} ${'pos_currency'.lang}',
+                              value: state.totalDebt.money,
                               icon: Icons.account_balance_wallet_outlined,
                               tone: AppStatTone.debt,
                             ),
@@ -121,8 +121,7 @@ class _DebtLedgerPageState extends State<DebtLedgerPage> {
                           Expanded(
                             child: AppStatTile(
                               label: 'متأخر',
-                              value:
-                                  '${state.overdueDebt.toStringAsFixed(2)} ${'pos_currency'.lang}',
+                              value: state.overdueDebt.money,
                               icon: Icons.warning_amber_rounded,
                               tone: AppStatTone.warning,
                             ),
@@ -131,8 +130,7 @@ class _DebtLedgerPageState extends State<DebtLedgerPage> {
                           Expanded(
                             child: AppStatTile(
                               label: 'تحصيل اليوم',
-                              value:
-                                  '${state.todayCollections.toStringAsFixed(2)} ${'pos_currency'.lang}',
+                              value: state.todayCollections.money,
                               icon: Icons.payments_outlined,
                             ),
                           ),
@@ -234,7 +232,7 @@ class _CustomersTable extends StatelessWidget {
               ),
             ),
             Text(
-              customer.totalDebt.toStringAsFixed(2),
+              customer.totalDebt.money,
               maxLines: 1,
               style: money?.copyWith(
                 color: customer.totalDebt > 0

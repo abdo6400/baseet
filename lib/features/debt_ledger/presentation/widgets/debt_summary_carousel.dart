@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
+import 'package:baseet/core/utils/money.dart';
 
 class DebtSummaryCarousel extends StatelessWidget {
   final double totalDebt, overdueDebt, todayCollections;
@@ -17,13 +18,12 @@ class DebtSummaryCarousel extends StatelessWidget {
               child: Wrap(spacing: 36, runSpacing: 12, children: [
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('simple.customer_debt'.lang),
-                  Text('${totalDebt.toStringAsFixed(2)} ${'pos_currency'.lang}',
+                  Text(totalDebt.money,
                       style: Theme.of(context).textTheme.headlineSmall)
                 ]),
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('simple.collected_today'.lang),
-                  Text(
-                      '${todayCollections.toStringAsFixed(2)} ${'pos_currency'.lang}',
+                  Text(todayCollections.money,
                       style: Theme.of(context).textTheme.headlineSmall)
                 ]),
               ]))));
