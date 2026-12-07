@@ -148,7 +148,11 @@ class AppRouter {
                   GoRoute(
                       path: 'stock-movements',
                       builder: (context, state) => BlocProvider(
-                          create: (_) => sl<StockMovementsCubit>()..load(),
+                          // ممكن تيجي من زرار «حركة الصنف» في جدول المنتجات.
+                          create: (_) => sl<StockMovementsCubit>()
+                            ..load(
+                                productId:
+                                    state.uri.queryParameters['product']),
                           child: const StockMovementsPage())),
                   GoRoute(
                     path: 'add-product',

@@ -269,6 +269,8 @@ class _LinesPanel extends StatelessWidget {
                   labelText: 'purchases.paid'.lang,
                   border: const OutlineInputBorder(),
                 ),
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _submitPurchase(context),
                 onChanged: (value) =>
                     cubit.setPaidAmount(double.tryParse(value.trim()) ?? 0),
               ),

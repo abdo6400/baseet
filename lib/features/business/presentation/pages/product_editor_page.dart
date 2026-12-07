@@ -109,6 +109,7 @@ class _ProductEditorPageState extends State<ProductEditorPage> {
         const SizedBox(height: 20),
         TextFormField(
             controller: name,
+            autofocus: true,
             textInputAction: TextInputAction.next,
             decoration: InputDecoration(labelText: 'simple.product_name'.lang),
             validator: (v) =>

@@ -212,6 +212,7 @@ class _CustomersTable extends StatelessWidget {
         AppTableColumn(label: 'عليه', flex: 2, align: TextAlign.end),
         AppTableColumn(label: 'آخر دفعة', flex: 3),
         AppTableColumn(label: 'الحالة', flex: 2),
+        AppTableColumn(label: 'إجراءات', flex: 3),
       ],
       rows: [
         for (final customer in customers)
@@ -243,10 +244,7 @@ class _CustomersTable extends StatelessWidget {
             Text(
               customer.lastPaymentDate == null
                   ? '—'
-                  : customer.lastPaymentDate!.toLocal().toString().substring(
-                        0,
-                        10,
-                      ),
+                  : formatDate(customer.lastPaymentDate!),
               maxLines: 1,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
@@ -266,6 +264,27 @@ class _CustomersTable extends StatelessWidget {
                     ? theme.colorScheme.tertiary
                     : theme.colorScheme.onSurfaceVariant,
               ),
+            ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  tooltip: 'كشف حساب',
+                  iconSize: 18,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => context
+                      .push(AppRoutes.customerStatementPath(customer.id)),
+                  icon: const Icon(Icons.receipt_long_outlined),
+                ),
+                IconButton(
+                  tooltip: 'سداد',
+                  iconSize: 18,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => context.push(
+                      AppRoutes.paymentVoucherPath(customerId: customer.id)),
+                  icon: const Icon(Icons.payments_outlined),
+                ),
+              ],
             ),
           ],
       ],

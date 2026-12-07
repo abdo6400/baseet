@@ -134,6 +134,8 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
   List<Widget> _fields(BuildContext context) => [
         AppTextField(
           controller: _nameController,
+          autofocus: true,
+          textInputAction: TextInputAction.next,
           label: StringsManager.addCustomerName.lang,
           hint: StringsManager.addCustomerNameHint.lang,
           validator: (val) => val == null || val.trim().isEmpty
@@ -146,6 +148,8 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
           label: StringsManager.addCustomerPhone.lang,
           hint: StringsManager.addCustomerPhoneHint.lang,
           keyboardType: TextInputType.phone,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _onSave(),
         ),
         const SizedBox(height: 16),
         ExpansionTile(

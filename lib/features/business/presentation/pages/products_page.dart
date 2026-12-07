@@ -204,6 +204,7 @@ class _ProductsTable extends StatelessWidget {
         AppTableColumn(label: 'سعر الشراء', flex: 2, align: TextAlign.end),
         AppTableColumn(label: 'سعر البيع', flex: 2, align: TextAlign.end),
         AppTableColumn(label: 'الحالة', flex: 2),
+        AppTableColumn(label: 'إجراءات', flex: 3),
       ],
       rows: [
         for (final product in products)
@@ -233,6 +234,27 @@ class _ProductsTable extends StatelessWidget {
               product.sellPrice.money,
               maxLines: 1,
               style: money,
+            ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  tooltip: 'تعديل',
+                  iconSize: 18,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () =>
+                      openProductEditor(context, productId: product.id),
+                  icon: const Icon(Icons.edit_outlined),
+                ),
+                IconButton(
+                  tooltip: 'حركة الصنف',
+                  iconSize: 18,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => context.push(
+                      '${AppRoutes.stockMovements}?product=${product.id}'),
+                  icon: const Icon(Icons.swap_vert),
+                ),
+              ],
             ),
             Text(
               product.isLowStock ? 'قرب يخلص' : 'متوفر',
