@@ -38,9 +38,47 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
-      # من غير keystore: بيتوقّع بمفتاح الديباج، وده كفاية للتحميل
-      # على موبايل صاحب البرنامج نفسه.
+      # مفتاح الإصدار الحقيقي: بيتفك من الـ secrets وقت البناء بس،
+      # وعمره ما بيتعملّه commit. لو الـ secret ناقص، البناء بيفشل
+      # بدل ما يطلع APK متوقّع بالديباج زي النسخة اللي قبله.
+      - name: Write release signing material
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ACTIVATION_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ACTIVATION_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ACTIVATION_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ACTIVATION_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::ACTIVATION_KEYSTORE_BASE64 secret is missing"
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > android/app/release.jks
+          {
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyPassword=$KEY_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "storeFile=release.jks"
+          } > android/key.properties
+
       - run: flutter build apk --release
+
+      # تأكيد إن الـ APK اتوقّع بمفتاح الإصدار مش بمفتاح الديباج،
+      # وبصمة الشهادة بتتطبع في ملخص التشغيل.
+      - name: Verify signing certificate
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | tee apk-certs.txt
+          {
+            echo '### Signing certificate'
+            echo '```'
+            cat apk-certs.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if grep -q "CN=Android Debug" apk-certs.txt; then
+            echo "::error::APK is debug-signed - refusing to publish"
+            exit 1
+          fi
+          rm -f android/app/release.jks android/key.properties
       - uses: actions/upload-artifact@v4
         with:
           name: Baseet-Activation-APK
