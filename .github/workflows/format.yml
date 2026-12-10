@@ -1,0 +1,35 @@
+name: Format the branch
+
+# ووركفلو مؤقت: بينسّق الكود بـ dart format وبيعمل commit بالنتيجة،
+# عشان فحص التنسيق في "Flutter checks" يبقى أخضر. بيتشال بعد ما يخلص.
+
+on:
+  push:
+    branches: [feat/payment-shifts-permissions]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.2'
+      - name: dart format
+        run: dart format lib test
+      - name: Commit and push if anything changed
+        run: |
+          if git diff --quiet; then
+            echo "nothing to format"
+            exit 0
+          fi
+          git config user.name "Baseet Agent"
+          git config user.email "agent@baseet.local"
+          git add -A
+          git commit -m "تنسيق الكود بـ dart format"
+          git push origin HEAD:feat/payment-shifts-permissions
