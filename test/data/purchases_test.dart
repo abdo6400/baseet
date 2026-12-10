@@ -152,7 +152,8 @@ void main() {
         lines: const [],
         paidAmount: 0,
         paymentMethod: 'debt',
-      )).isLeft(),
+      ))
+          .isLeft(),
       isTrue,
     );
     // كاش ومش دافع الكل.
@@ -164,7 +165,8 @@ void main() {
         ],
         paidAmount: 5,
         paymentMethod: 'cash',
-      )).isLeft(),
+      ))
+          .isLeft(),
       isTrue,
     );
     // كمية صفر.
@@ -176,7 +178,8 @@ void main() {
         ],
         paidAmount: 0,
         paymentMethod: 'debt',
-      )).isLeft(),
+      ))
+          .isLeft(),
       isTrue,
     );
     // صنف مش موجود.
@@ -188,7 +191,8 @@ void main() {
         ],
         paidAmount: 0,
         paymentMethod: 'debt',
-      )).isLeft(),
+      ))
+          .isLeft(),
       isTrue,
     );
     // مورد مش موجود.
@@ -200,7 +204,8 @@ void main() {
         ],
         paidAmount: 0,
         paymentMethod: 'debt',
-      )).isLeft(),
+      ))
+          .isLeft(),
       isTrue,
     );
     // دفعة أكبر من اللي عليه.
@@ -208,7 +213,8 @@ void main() {
       (await repository.paySupplier(
         supplierId: supplier.id,
         amount: 100,
-      )).isLeft(),
+      ))
+          .isLeft(),
       isTrue,
     );
     // اسم مورد فاضي.

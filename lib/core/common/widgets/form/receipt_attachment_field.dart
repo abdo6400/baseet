@@ -86,7 +86,9 @@ class ReceiptAttachmentField extends StatelessWidget {
               color: theme.colorScheme.surfaceContainerLowest,
               borderRadius: BorderRadius.circular(AppRadius.lg),
               border: Border.all(
-                color: Theme.of(context).colorScheme.primary
+                color: Theme.of(context)
+                    .colorScheme
+                    .primary
                     .withValues(alpha: 0.4),
               ),
             ),

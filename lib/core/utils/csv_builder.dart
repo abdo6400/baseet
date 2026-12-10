@@ -11,8 +11,7 @@ class CsvBuilder {
 
   static String cell(Object? value) {
     final text = value == null ? '' : '$value';
-    final needsQuotes =
-        text.contains(',') ||
+    final needsQuotes = text.contains(',') ||
         text.contains('"') ||
         text.contains('\n') ||
         text.contains('\r');

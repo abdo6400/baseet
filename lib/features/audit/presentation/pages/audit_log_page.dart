@@ -82,9 +82,8 @@ class _AuditLogPageState extends State<AuditLogPage> {
           BlocBuilder<AuditCubit, AuditState>(
             builder: (context, state) => IconButton(
               tooltip: 'csv.export'.lang,
-              onPressed: state.entries.isEmpty
-                  ? null
-                  : () => _export(state.entries),
+              onPressed:
+                  state.entries.isEmpty ? null : () => _export(state.entries),
               icon: const Icon(Icons.file_download_outlined),
             ),
           ),
@@ -198,11 +197,11 @@ class _AuditLogPageState extends State<AuditLogPage> {
   }
 
   Color _tone(AuditAction action, ThemeData theme) => switch (action.group) {
-    AuditGroup.money => theme.colorScheme.primary,
-    AuditGroup.stock => theme.colorScheme.tertiary,
-    AuditGroup.people => theme.colorScheme.secondary,
-    AuditGroup.management => theme.colorScheme.onSurfaceVariant,
-  };
+        AuditGroup.money => theme.colorScheme.primary,
+        AuditGroup.stock => theme.colorScheme.tertiary,
+        AuditGroup.people => theme.colorScheme.secondary,
+        AuditGroup.management => theme.colorScheme.onSurfaceVariant,
+      };
 }
 
 class _AuditRow extends StatelessWidget {

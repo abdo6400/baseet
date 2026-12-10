@@ -210,7 +210,8 @@ void main() {
       'staff',
       where: 'id = ?',
       whereArgs: [cashier.id],
-    )).single;
+    ))
+        .single;
     expect(row['pinHash'], isNot('1234'));
 
     expect(await staff.verifyPin(staffId: cashier.id, pin: '1234'), isTrue);

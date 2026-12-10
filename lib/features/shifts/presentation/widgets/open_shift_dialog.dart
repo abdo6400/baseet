@@ -52,10 +52,10 @@ class _OpenShiftDialogState extends State<_OpenShiftDialog> {
       _error = null;
     });
     final ok = await context.read<ShiftsCubit>().open(
-      staffId: staff.id,
-      staffName: staff.name,
-      openingCash: double.tryParse(_cash.text.trim()) ?? 0,
-    );
+          staffId: staff.id,
+          staffName: staff.name,
+          openingCash: double.tryParse(_cash.text.trim()) ?? 0,
+        );
     if (!mounted) return;
     if (ok) {
       Navigator.of(context).pop(true);

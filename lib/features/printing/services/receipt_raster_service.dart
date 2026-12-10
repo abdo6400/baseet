@@ -105,7 +105,8 @@ class ReceiptRasterService {
       double size = 19,
       FontWeight weight = FontWeight.w400,
       TextAlign align = TextAlign.right,
-    }) => _Cell(value, x, width, size, weight, align);
+    }) =>
+        _Cell(value, x, width, size, weight, align);
 
     // سطر واحد فيه كذا خلية جنب بعض.
     void row(
@@ -164,20 +165,21 @@ class ReceiptRasterService {
       TextAlign align = TextAlign.right,
       double gap = 6,
       double? ruleAfter,
-    }) => row(
-      [
-        cell(
-          value,
-          x: _pad,
-          width: _contentW,
-          size: size,
-          weight: weight,
-          align: align,
-        ),
-      ],
-      gap: gap,
-      ruleAfter: ruleAfter,
-    );
+    }) =>
+        row(
+          [
+            cell(
+              value,
+              x: _pad,
+              width: _contentW,
+              size: size,
+              weight: weight,
+              align: align,
+            ),
+          ],
+          gap: gap,
+          ruleAfter: ruleAfter,
+        );
 
     void rule({double weight = 1, double gap = 10}) =>
         ops.add(_Op.rule(weight, gap));
@@ -438,11 +440,11 @@ class _Painted {
 
 class _Op {
   _Op.row(this.cells, this.height, this.ruleAfter, this.columns)
-    : thickness = 0;
+      : thickness = 0;
   _Op.rule(this.thickness, this.height)
-    : cells = const [],
-      ruleAfter = null,
-      columns = const [];
+      : cells = const [],
+        ruleAfter = null,
+        columns = const [];
 
   final List<_Painted> cells;
   final double height;

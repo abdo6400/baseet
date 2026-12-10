@@ -32,8 +32,8 @@ class PosCategoryFilterRow extends StatelessWidget {
           final displayName = cat.id == 'cat_0'
               ? StringsManager.posAllCategories.lang
               : cat.id == 'general'
-              ? 'simple.general'.lang
-              : cat.name;
+                  ? 'simple.general'.lang
+                  : cat.name;
 
           return GestureDetector(
             onTap: () => onSelect(cat.id),

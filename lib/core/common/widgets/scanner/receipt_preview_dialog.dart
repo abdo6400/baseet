@@ -57,12 +57,12 @@ class ReceiptPreviewDialog extends StatelessWidget {
                     errorBuilder: (_, __, ___) => _buildError(theme),
                   )
                 : (file.existsSync()
-                      ? Image.file(
-                          file,
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => _buildError(theme),
-                        )
-                      : _buildError(theme)),
+                    ? Image.file(
+                        file,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => _buildError(theme),
+                      )
+                    : _buildError(theme)),
           ),
         ),
       ),

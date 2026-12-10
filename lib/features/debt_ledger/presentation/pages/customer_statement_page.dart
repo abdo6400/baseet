@@ -33,8 +33,8 @@ class _CustomerStatementPageState extends State<CustomerStatementPage> {
   void initState() {
     super.initState();
     context.read<CustomerStatementBloc>().add(
-      LoadCustomerStatementEvent(widget.customerId),
-    );
+          LoadCustomerStatementEvent(widget.customerId),
+        );
   }
 
   void _callPhone(String phone) async {
@@ -311,10 +311,10 @@ class _CustomerStatementPageState extends State<CustomerStatementPage> {
                         onPressed: customer.phone.isEmpty
                             ? null
                             : () => _openWhatsApp(
-                                customer.phone,
-                                customer.name,
-                                customer.totalDebt,
-                              ),
+                                  customer.phone,
+                                  customer.name,
+                                  customer.totalDebt,
+                                ),
                         icon: AppIcon(
                           AppIcons.whatsapp,
                           size: 18,
@@ -350,8 +350,8 @@ class _CustomerStatementPageState extends State<CustomerStatementPage> {
                           );
                           if (context.mounted) {
                             context.read<CustomerStatementBloc>().add(
-                              LoadCustomerStatementEvent(customer.id),
-                            );
+                                  LoadCustomerStatementEvent(customer.id),
+                                );
                           }
                         },
                         icon: AppIcon(
@@ -432,8 +432,7 @@ class _CustomerStatementPageState extends State<CustomerStatementPage> {
                                   Text(
                                     isPayment
                                         ? StringsManager
-                                              .customerTypePayment
-                                              .lang
+                                            .customerTypePayment.lang
                                         : StringsManager.customerTypeSale.lang,
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w700,
@@ -459,8 +458,7 @@ class _CustomerStatementPageState extends State<CustomerStatementPage> {
                                         style: TextStyle(
                                           fontSize: 10,
                                           color: theme
-                                              .colorScheme
-                                              .onSurfaceVariant
+                                              .colorScheme.onSurfaceVariant
                                               .withValues(alpha: 0.8),
                                         ),
                                       ),
@@ -470,12 +468,11 @@ class _CustomerStatementPageState extends State<CustomerStatementPage> {
                                         InkWell(
                                           onTap: () =>
                                               ReceiptPreviewDialog.show(
-                                                context,
-                                                imagePath: tx.receiptPath!,
-                                                title: StringsManager
-                                                    .receiptView
-                                                    .lang,
-                                              ),
+                                            context,
+                                            imagePath: tx.receiptPath!,
+                                            title:
+                                                StringsManager.receiptView.lang,
+                                          ),
                                           borderRadius: BorderRadius.circular(
                                             AppRadius.sm,
                                           ),
@@ -489,8 +486,8 @@ class _CustomerStatementPageState extends State<CustomerStatementPage> {
                                                   .withValues(alpha: 0.1),
                                               borderRadius:
                                                   BorderRadius.circular(
-                                                    AppRadius.sm,
-                                                  ),
+                                                AppRadius.sm,
+                                              ),
                                             ),
                                             child: Row(
                                               mainAxisSize: MainAxisSize.min,
@@ -504,14 +501,12 @@ class _CustomerStatementPageState extends State<CustomerStatementPage> {
                                                 const SizedBox(width: 3),
                                                 Text(
                                                   StringsManager
-                                                      .receiptView
-                                                      .lang,
+                                                      .receiptView.lang,
                                                   style: TextStyle(
                                                     fontSize: 9,
                                                     fontWeight: FontWeight.w700,
                                                     color: theme
-                                                        .colorScheme
-                                                        .primary,
+                                                        .colorScheme.primary,
                                                   ),
                                                 ),
                                               ],

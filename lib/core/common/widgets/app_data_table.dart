@@ -140,9 +140,8 @@ class AppDataTable extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(
                           horizontal: AppSpacing.s2,
                         ),
-                        child: i < row.length
-                            ? row[i]
-                            : const SizedBox.shrink(),
+                        child:
+                            i < row.length ? row[i] : const SizedBox.shrink(),
                       ),
                     ),
                   ),

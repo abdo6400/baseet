@@ -45,8 +45,8 @@ class _PosBackupLineState extends State<PosBackupLine> {
     final text = _last == null
         ? 'simple.backup_short_never'.lang
         : due
-        ? 'simple.backup_short_due'.lang
-        : '${'simple.backup_last'.lang} ${formatDate(_last!)}';
+            ? 'simple.backup_short_due'.lang
+            : '${'simple.backup_last'.lang} ${formatDate(_last!)}';
     final color = due ? scheme.tertiary : scheme.onSurfaceVariant;
     return Padding(
       padding: const EdgeInsets.symmetric(

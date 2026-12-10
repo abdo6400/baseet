@@ -93,9 +93,8 @@ class StaffLocalDataSource {
         hasPin: keepPin
             ? (existing.single['pinHash'] as String?)?.isNotEmpty ?? false
             : pinHash != null,
-        phone: (draft.phone?.trim().isEmpty ?? true)
-            ? null
-            : draft.phone!.trim(),
+        phone:
+            (draft.phone?.trim().isEmpty ?? true) ? null : draft.phone!.trim(),
         createdAt: isNew
             ? clock.now()
             : DateTime.parse(existing.single['createdAt'] as String),

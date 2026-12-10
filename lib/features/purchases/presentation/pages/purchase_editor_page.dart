@@ -164,9 +164,8 @@ class _PurchaseEditorPageState extends State<PurchaseEditorPage> {
                   ),
                   const SizedBox(width: 12),
                   FilledButton.icon(
-                    onPressed: state.saving
-                        ? null
-                        : () => _submitPurchase(context),
+                    onPressed:
+                        state.saving ? null : () => _submitPurchase(context),
                     icon: const Icon(Icons.check),
                     label: Text(
                       state.saving
@@ -446,8 +445,8 @@ class _ProductPickerState extends State<_ProductPicker> {
     final products = query.isEmpty
         ? state.products
         : state.products
-              .where((p) => p.name.contains(query) || p.barcode.contains(query))
-              .toList();
+            .where((p) => p.name.contains(query) || p.barcode.contains(query))
+            .toList();
     return Container(
       padding: const EdgeInsets.all(AppSpacing.s3),
       decoration: BoxDecoration(
@@ -491,9 +490,9 @@ class _ProductPickerState extends State<_ProductPicker> {
                     builder: (context, constraints) {
                       const row = 72.0;
                       final rows = (constraints.maxHeight / row).floor().clamp(
-                        1,
-                        99,
-                      );
+                            1,
+                            99,
+                          );
                       return Align(
                         alignment: AlignmentDirectional.topCenter,
                         child: SizedBox(

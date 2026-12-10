@@ -44,9 +44,9 @@ class _AppRailState extends State<AppRail> {
   late List<FocusNode> _nodes = _buildNodes();
 
   List<FocusNode> _buildNodes() => List.generate(
-    widget.main.length + widget.bottom.length,
-    (i) => FocusNode(debugLabel: 'app-rail-$i'),
-  );
+        widget.main.length + widget.bottom.length,
+        (i) => FocusNode(debugLabel: 'app-rail-$i'),
+      );
 
   @override
   void didUpdateWidget(covariant AppRail oldWidget) {
@@ -222,14 +222,14 @@ class _RailRowState extends State<_RailRow> {
     // عليه رمادي، عشان يفضل مفهوم إنه هو الصفحة اللي انت فيها.
     final fill = selected
         ? (_hovered
-              ? Color.alphaBlend(
-                  Colors.black.withValues(alpha: 0.08),
-                  scheme.primary,
-                )
-              : scheme.primary)
+            ? Color.alphaBlend(
+                Colors.black.withValues(alpha: 0.08),
+                scheme.primary,
+              )
+            : scheme.primary)
         : _hovered
-        ? scheme.onSurface.withValues(alpha: 0.05)
-        : Colors.transparent;
+            ? scheme.onSurface.withValues(alpha: 0.05)
+            : Colors.transparent;
     final ring = _focused ? scheme.primary : Colors.transparent;
     final labelColor = selected ? scheme.onPrimary : scheme.onSurface;
     final iconColor = selected ? scheme.onPrimary : scheme.onSurfaceVariant;
@@ -320,9 +320,8 @@ class _RailRowState extends State<_RailRow> {
                           textAlign: TextAlign.start,
                           style: text.bodyMedium?.copyWith(
                             fontSize: 15,
-                            fontWeight: selected
-                                ? FontWeight.w700
-                                : FontWeight.w500,
+                            fontWeight:
+                                selected ? FontWeight.w700 : FontWeight.w500,
                             color: labelColor,
                           ),
                         ),

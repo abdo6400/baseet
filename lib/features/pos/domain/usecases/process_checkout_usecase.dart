@@ -35,17 +35,17 @@ class ProcessCheckoutParams extends Equatable {
   });
   @override
   List<Object?> get props => [
-    items,
-    paymentMethod,
-    paidAmount,
-    customerId,
-    customerName,
-    notes,
-    receiptPath,
-    shiftId,
-    staffId,
-    staffName,
-  ];
+        items,
+        paymentMethod,
+        paidAmount,
+        customerId,
+        customerName,
+        notes,
+        receiptPath,
+        shiftId,
+        staffId,
+        staffName,
+      ];
 }
 
 class ProcessCheckoutUseCase
@@ -74,16 +74,14 @@ class ProcessCheckoutUseCase
         )) {
       return const Left(ValidationFailure(message: 'validation.invalid_cart'));
     }
-    final subtotal =
-        params.items.fold<int>(
+    final subtotal = params.items.fold<int>(
           0,
           (sum, item) => sum + Money.cents(item.customPrice) * item.quantity,
         ) /
         100;
     // الضريبة بتتحسب هنا، عشان الفاتورة المحفوظة هي المصدر الوحيد للحقيقة.
-    final tax = taxSettings == null
-        ? const TaxSettings()
-        : await taxSettings!.read();
+    final tax =
+        taxSettings == null ? const TaxSettings() : await taxSettings!.read();
     final taxAmount = tax.taxFor(subtotal);
     final total = Money.round(subtotal + taxAmount);
     if (!total.isFinite ||

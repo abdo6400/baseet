@@ -24,9 +24,8 @@ class TrialStrip extends StatelessWidget {
         final scheme = theme.colorScheme;
         final ended = status.state == LicenseState.trialEnded;
         final tint = ended ? scheme.error : scheme.tertiary;
-        final message = ended
-            ? 'license.ended_banner'.lang
-            : _trialLine(status);
+        final message =
+            ended ? 'license.ended_banner'.lang : _trialLine(status);
         return Container(
           width: double.infinity,
           margin: const EdgeInsets.only(bottom: AppSpacing.s3),

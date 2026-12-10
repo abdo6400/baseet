@@ -38,12 +38,12 @@ class ReportSummaryEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-    totalSales,
-    returnsTotal,
-    netProfit,
-    cashSales,
-    debtSales,
-    totalInvoicesCount,
-    topProducts,
-  ];
+        totalSales,
+        returnsTotal,
+        netProfit,
+        cashSales,
+        debtSales,
+        totalInvoicesCount,
+        topProducts,
+      ];
 }

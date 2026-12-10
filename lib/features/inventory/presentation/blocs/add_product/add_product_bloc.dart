@@ -7,7 +7,7 @@ class AddProductBloc extends Bloc<AddProductEvent, AddProductState> {
   final AddProductUseCase addProductUseCase;
 
   AddProductBloc({required this.addProductUseCase})
-    : super(const AddProductState()) {
+      : super(const AddProductState()) {
     on<SubmitAddProductEvent>(_onSubmit);
   }
 

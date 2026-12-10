@@ -14,44 +14,44 @@ class CustomerLedgerCard extends StatelessWidget {
   });
   @override
   Widget build(BuildContext context) => Card(
-    margin: EdgeInsets.zero,
-    child: Padding(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            onTap: onTap,
-            leading: const CircleAvatar(child: Icon(Icons.person_outline)),
-            title: Text(customer.name),
-            subtitle: customer.phone.isEmpty ? null : Text(customer.phone),
-            trailing: const Icon(Icons.chevron_left),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text(
-              customer.totalDebt == 0
-                  ? 'simple.no_debt'.lang
-                  : '${'simple.owes'.lang} ${customer.totalDebt.money}',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-          ),
-          Wrap(
-            spacing: 8,
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              OutlinedButton(
-                onPressed: onTap,
-                child: Text('simple.account'.lang),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                onTap: onTap,
+                leading: const CircleAvatar(child: Icon(Icons.person_outline)),
+                title: Text(customer.name),
+                subtitle: customer.phone.isEmpty ? null : Text(customer.phone),
+                trailing: const Icon(Icons.chevron_left),
               ),
-              FilledButton(
-                onPressed: customer.totalDebt <= 0 ? null : onVoucherTap,
-                child: Text('simple.record_payment'.lang),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  customer.totalDebt == 0
+                      ? 'simple.no_debt'.lang
+                      : '${'simple.owes'.lang} ${customer.totalDebt.money}',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+              Wrap(
+                spacing: 8,
+                children: [
+                  OutlinedButton(
+                    onPressed: onTap,
+                    child: Text('simple.account'.lang),
+                  ),
+                  FilledButton(
+                    onPressed: customer.totalDebt <= 0 ? null : onVoucherTap,
+                    child: Text('simple.record_payment'.lang),
+                  ),
+                ],
               ),
             ],
           ),
-        ],
-      ),
-    ),
-  );
+        ),
+      );
 }

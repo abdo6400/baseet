@@ -127,8 +127,7 @@ class ReturnsLocalDataSource {
         action: AuditAction.saleReturn,
         entity: 'sales_return',
         entityId: returnId,
-        description:
-            'مرتجع $returnNumber على فاتورة '
+        description: 'مرتجع $returnNumber على فاتورة '
             '${order['invoiceNumber']} بمبلغ ${total.toStringAsFixed(2)}',
         amount: total,
         reference: returnNumber,

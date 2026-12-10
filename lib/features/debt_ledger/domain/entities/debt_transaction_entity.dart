@@ -24,13 +24,13 @@ class DebtTransactionEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-    id,
-    customerId,
-    type,
-    amount,
-    date,
-    notes,
-    remainingBalance,
-    receiptPath,
-  ];
+        id,
+        customerId,
+        type,
+        amount,
+        date,
+        notes,
+        remainingBalance,
+        receiptPath,
+      ];
 }

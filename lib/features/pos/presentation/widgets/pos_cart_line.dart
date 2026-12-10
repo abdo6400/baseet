@@ -128,8 +128,8 @@ class _PosCartLineState extends State<PosCartLine> {
     _toRest(_quantity);
     if (value == widget.item.quantity) return;
     context.read<CartBloc>().add(
-      UpdateItemQuantityEvent(widget.item.product.id, value),
-    );
+          UpdateItemQuantityEvent(widget.item.product.id, value),
+        );
   }
 
   void _commitPrice() {
@@ -142,8 +142,8 @@ class _PosCartLineState extends State<PosCartLine> {
     final rounded = Money.round(value);
     if (rounded == widget.item.customPrice) return;
     context.read<CartBloc>().add(
-      UpdateItemPriceEvent(widget.item.product.id, rounded),
-    );
+          UpdateItemPriceEvent(widget.item.product.id, rounded),
+        );
   }
 
   @override
@@ -198,8 +198,8 @@ class _PosCartLineState extends State<PosCartLine> {
             iconSize: 18,
             tooltip: 'simple.remove_line'.lang,
             onPressed: () => context.read<CartBloc>().add(
-              RemoveProductFromCartEvent(item.product.id),
-            ),
+                  RemoveProductFromCartEvent(item.product.id),
+                ),
             icon: const Icon(Icons.close),
           ),
         ),

@@ -7,7 +7,7 @@ class AddCategoryBloc extends Bloc<AddCategoryEvent, AddCategoryState> {
   final AddCategoryUseCase addCategoryUseCase;
 
   AddCategoryBloc({required this.addCategoryUseCase})
-    : super(const AddCategoryState()) {
+      : super(const AddCategoryState()) {
     on<SubmitAddCategoryEvent>(_onSubmit);
   }
 

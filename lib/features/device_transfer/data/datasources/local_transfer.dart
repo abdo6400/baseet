@@ -125,8 +125,8 @@ class LocalTransfer {
         'Bearer ${base64UrlEncode((await Sha256().hash(secret)).bytes)}',
       );
       final response = await request.close().timeout(
-        const Duration(seconds: 15),
-      );
+            const Duration(seconds: 15),
+          );
       if (response.statusCode != 200) {
         throw const ValidationException(message: 'simple.transfer_failed');
       }

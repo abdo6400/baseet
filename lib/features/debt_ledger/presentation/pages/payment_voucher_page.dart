@@ -40,8 +40,8 @@ class _PaymentVoucherPageState extends State<PaymentVoucherPage> {
     _selectedCustomerId = widget.customerId;
     if (_selectedCustomerId != null) {
       context.read<PaymentVoucherBloc>().add(
-        SelectVoucherCustomerEvent(_selectedCustomerId!),
-      );
+            SelectVoucherCustomerEvent(_selectedCustomerId!),
+          );
     }
   }
 
@@ -71,15 +71,15 @@ class _PaymentVoucherPageState extends State<PaymentVoucherPage> {
     }
 
     context.read<PaymentVoucherBloc>().add(
-      SubmitPaymentVoucherEvent(
-        customerId: _selectedCustomerId!,
-        amount: amount,
-        notes: _notesController.text.trim().isNotEmpty
-            ? _notesController.text.trim()
-            : null,
-        receiptPath: _receiptPath,
-      ),
-    );
+          SubmitPaymentVoucherEvent(
+            customerId: _selectedCustomerId!,
+            amount: amount,
+            notes: _notesController.text.trim().isNotEmpty
+                ? _notesController.text.trim()
+                : null,
+            receiptPath: _receiptPath,
+          ),
+        );
   }
 
   @override
@@ -97,8 +97,8 @@ class _PaymentVoucherPageState extends State<PaymentVoucherPage> {
           onSuccess: () {
             context.read<BusinessCubit>().load();
             context.read<CustomersListBloc>().add(
-              const LoadCustomersListEvent(),
-            );
+                  const LoadCustomersListEvent(),
+                );
             context.pop();
           },
         );
@@ -149,8 +149,7 @@ class _PaymentVoucherPageState extends State<PaymentVoucherPage> {
                     child: DropdownButton<String>(
                       isExpanded: true,
                       hint: Text(StringsManager.voucherSelectCustomer.lang),
-                      value:
-                          context
+                      value: context
                               .watch<ProcessLookupsCubit>()
                               .state
                               .customers
@@ -162,22 +161,21 @@ class _PaymentVoucherPageState extends State<PaymentVoucherPage> {
                           .state
                           .customers
                           .map((c) {
-                            return DropdownMenuItem<String>(
-                              value: c.id,
-                              child: Text(
-                                '${c.name} (${StringsManager.debtsDebtSuffix.lang}: ${c.totalDebt.money})',
-                              ),
-                            );
-                          })
-                          .toList(),
+                        return DropdownMenuItem<String>(
+                          value: c.id,
+                          child: Text(
+                            '${c.name} (${StringsManager.debtsDebtSuffix.lang}: ${c.totalDebt.money})',
+                          ),
+                        );
+                      }).toList(),
                       onChanged: (val) {
                         if (val != null) {
                           setState(() {
                             _selectedCustomerId = val;
                           });
                           context.read<PaymentVoucherBloc>().add(
-                            SelectVoucherCustomerEvent(val),
-                          );
+                                SelectVoucherCustomerEvent(val),
+                              );
                         }
                       },
                     ),
@@ -229,8 +227,8 @@ class _PaymentVoucherPageState extends State<PaymentVoucherPage> {
                   onChanged: (val) {
                     final amount = double.tryParse(val) ?? 0.0;
                     context.read<PaymentVoucherBloc>().add(
-                      SetVoucherAmountEvent(amount),
-                    );
+                          SetVoucherAmountEvent(amount),
+                        );
                   },
                 ),
                 const SizedBox(height: 16),

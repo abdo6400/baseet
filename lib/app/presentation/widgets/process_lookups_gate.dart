@@ -32,9 +32,9 @@ class ProcessLookupsGate extends StatelessWidget {
                     IconButton(
                       icon: const Icon(Icons.refresh),
                       onPressed: () => context.read<ProcessLookupsCubit>().load(
-                        categories: categories,
-                        customers: customers,
-                      ),
+                            categories: categories,
+                            customers: customers,
+                          ),
                     ),
                   ],
                 ),

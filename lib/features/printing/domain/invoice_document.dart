@@ -145,11 +145,11 @@ class InvoiceDocument {
 
   /// سجل البيع بيحفظ اسم طريقة الدفع بالإنجليزي، والفاتورة بتتطبع بالعربي.
   static String _paymentLabel(String method) => switch (method) {
-    'cash' => 'نقدي',
-    'debt' => 'آجل',
-    'card' => 'بطاقة',
-    _ => method,
-  };
+        'cash' => 'نقدي',
+        'debt' => 'آجل',
+        'card' => 'بطاقة',
+        _ => method,
+      };
 
   static String _two(int value) => value.toString().padLeft(2, '0');
 }

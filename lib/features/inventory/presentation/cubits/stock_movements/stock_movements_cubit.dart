@@ -36,7 +36,7 @@ class StockMovementsCubit extends Cubit<StockMovementsState> {
   final GetInventoryUseCase getInventory;
 
   StockMovementsCubit(this.getMovements, this.getInventory)
-    : super(const StockMovementsState());
+      : super(const StockMovementsState());
 
   Future<void> load({String? productId, bool keepFilter = true}) async {
     final filter = keepFilter ? (productId ?? state.productId) : null;

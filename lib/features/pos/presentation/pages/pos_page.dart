@@ -128,8 +128,8 @@ class _PosPageState extends State<PosPage> {
                     return RefreshIndicator(
                       onRefresh: () async {
                         context.read<PosCatalogBloc>().add(
-                          const LoadPosCatalogEvent(),
-                        );
+                              const LoadPosCatalogEvent(),
+                            );
                       },
                       child: CustomScrollView(
                         physics: const AlwaysScrollableScrollPhysics(),
@@ -152,8 +152,8 @@ class _PosPageState extends State<PosPage> {
                                     onBarcodeTap: _startBarcodeScanning,
                                     onChanged: (q) {
                                       context.read<PosCatalogBloc>().add(
-                                        SearchCatalogEvent(q),
-                                      );
+                                            SearchCatalogEvent(q),
+                                          );
                                     },
                                   ),
                                   const SizedBox(height: 14),
@@ -166,8 +166,8 @@ class _PosPageState extends State<PosPage> {
                                           state.selectedCategoryId,
                                       onSelect: (catId) {
                                         context.read<PosCatalogBloc>().add(
-                                          SelectCategoryEvent(catId),
-                                        );
+                                              SelectCategoryEvent(catId),
+                                            );
                                       },
                                     ),
                                 ],
@@ -199,12 +199,12 @@ class _PosPageState extends State<PosPage> {
                               sliver: SliverGrid(
                                 gridDelegate:
                                     SliverGridDelegateWithMaxCrossAxisExtent(
-                                      // على الديسكتوب بنكثّف الكروت عشان تشوف أصناف أكتر في نفس المساحة.
-                                      maxCrossAxisExtent: wide ? 200 : 260,
-                                      mainAxisExtent: 190,
-                                      crossAxisSpacing: 12,
-                                      mainAxisSpacing: 12,
-                                    ),
+                                  // على الديسكتوب بنكثّف الكروت عشان تشوف أصناف أكتر في نفس المساحة.
+                                  maxCrossAxisExtent: wide ? 200 : 260,
+                                  mainAxisExtent: 190,
+                                  crossAxisSpacing: 12,
+                                  mainAxisSpacing: 12,
+                                ),
                                 delegate: SliverChildBuilderDelegate((
                                   context,
                                   index,
@@ -228,17 +228,17 @@ class _PosPageState extends State<PosPage> {
                                       if (quantity >= product.stockQuantity) {
                                         ScaffoldMessenger.of(context)
                                             .showSnackBar(
-                                              SnackBar(
-                                                content: Text(
-                                                  'simple.stock_limit'.lang,
-                                                ),
-                                              ),
-                                            );
+                                          SnackBar(
+                                            content: Text(
+                                              'simple.stock_limit'.lang,
+                                            ),
+                                          ),
+                                        );
                                         return;
                                       }
                                       context.read<CartBloc>().add(
-                                        AddProductToCartEvent(product),
-                                      );
+                                            AddProductToCartEvent(product),
+                                          );
                                     },
                                   );
                                 }, childCount: state.products.length),

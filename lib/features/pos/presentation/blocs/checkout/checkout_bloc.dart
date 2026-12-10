@@ -7,7 +7,7 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
   final ProcessCheckoutUseCase processCheckoutUseCase;
 
   CheckoutBloc({required this.processCheckoutUseCase})
-    : super(const CheckoutState()) {
+      : super(const CheckoutState()) {
     on<SetPaymentMethodEvent>((event, emit) {
       emit(state.copyWith(paymentMethod: event.method));
     });

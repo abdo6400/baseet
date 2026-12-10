@@ -132,11 +132,10 @@ class _PrinterSettingsSectionState extends State<PrinterSettingsSection> {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color:
-                  (result.ok
-                          ? theme.colorScheme.primary
-                          : theme.colorScheme.error)
-                      .withValues(alpha: 0.10),
+              color: (result.ok
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.error)
+                  .withValues(alpha: 0.10),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Row(

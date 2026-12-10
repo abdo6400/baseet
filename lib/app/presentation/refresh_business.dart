@@ -16,13 +16,13 @@ void refreshBusiness(BuildContext context, {bool clearCart = false}) {
   if (clearCart) context.read<CartBloc>().add(ClearCartEvent());
   context.read<BusinessCubit>().load();
   context.read<PosCatalogBloc>().add(
-    const LoadPosCatalogEvent(categoryId: 'cat_0', searchQuery: ''),
-  );
+        const LoadPosCatalogEvent(categoryId: 'cat_0', searchQuery: ''),
+      );
   context.read<CustomersListBloc>().add(
-    const LoadCustomersListEvent(searchQuery: ''),
-  );
+        const LoadCustomersListEvent(searchQuery: ''),
+      );
   context.read<InventoryListBloc>().add(
-    const LoadInventoryEvent(categoryId: 'cat_0', searchQuery: ''),
-  );
+        const LoadInventoryEvent(categoryId: 'cat_0', searchQuery: ''),
+      );
   context.read<ReportsBloc>().add(const LoadReportsSummaryEvent());
 }

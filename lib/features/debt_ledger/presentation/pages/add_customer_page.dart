@@ -98,8 +98,8 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
           onSuccess: () {
             context.read<BusinessCubit>().load();
             context.read<CustomersListBloc>().add(
-              const LoadCustomersListEvent(),
-            );
+                  const LoadCustomersListEvent(),
+                );
             context.pop();
           },
         );
@@ -132,71 +132,72 @@ class _AddCustomerPageState extends State<AddCustomerPage> {
 
   /// حقول العميل — نفسها في الصفحة (الموبايل) والحوار (الديسكتوب).
   List<Widget> _fields(BuildContext context) => [
-    AppTextField(
-      controller: _nameController,
-      autofocus: true,
-      textInputAction: TextInputAction.next,
-      label: StringsManager.addCustomerName.lang,
-      hint: StringsManager.addCustomerNameHint.lang,
-      validator: (val) => val == null || val.trim().isEmpty
-          ? StringsManager.commonRequired.lang
-          : null,
-    ),
-    const SizedBox(height: 16),
-    AppTextField(
-      controller: _phoneController,
-      label: StringsManager.addCustomerPhone.lang,
-      hint: StringsManager.addCustomerPhoneHint.lang,
-      keyboardType: TextInputType.phone,
-      textInputAction: TextInputAction.done,
-      onSubmitted: (_) => _onSave(),
-    ),
-    const SizedBox(height: 16),
-    ExpansionTile(
-      tilePadding: EdgeInsets.zero,
-      title: Text('simple.more_details'.lang),
-      children: [
         AppTextField(
-          controller: _openingController,
-          label: 'simple.opening_debt'.lang,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          validator: (value) {
-            if ((value ?? '').isEmpty) return null;
-            final amount = double.tryParse(value!);
-            return amount == null || !amount.isFinite || amount < 0
-                ? 'simple.valid_number'.lang
-                : null;
-          },
+          controller: _nameController,
+          autofocus: true,
+          textInputAction: TextInputAction.next,
+          label: StringsManager.addCustomerName.lang,
+          hint: StringsManager.addCustomerNameHint.lang,
+          validator: (val) => val == null || val.trim().isEmpty
+              ? StringsManager.commonRequired.lang
+              : null,
         ),
         const SizedBox(height: 16),
         AppTextField(
-          controller: _limitController,
-          label: StringsManager.addCustomerCreditLimit.lang,
-          hint: StringsManager.addCustomerLimitHint.lang,
-          keyboardType: TextInputType.number,
+          controller: _phoneController,
+          label: StringsManager.addCustomerPhone.lang,
+          hint: StringsManager.addCustomerPhoneHint.lang,
+          keyboardType: TextInputType.phone,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _onSave(),
         ),
         const SizedBox(height: 16),
-        AppTextField(
-          controller: _addressController,
-          label: StringsManager.addCustomerAddress.lang,
-          hint: StringsManager.addCustomerAddressHint.lang,
+        ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          title: Text('simple.more_details'.lang),
+          children: [
+            AppTextField(
+              controller: _openingController,
+              label: 'simple.opening_debt'.lang,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              validator: (value) {
+                if ((value ?? '').isEmpty) return null;
+                final amount = double.tryParse(value!);
+                return amount == null || !amount.isFinite || amount < 0
+                    ? 'simple.valid_number'.lang
+                    : null;
+              },
+            ),
+            const SizedBox(height: 16),
+            AppTextField(
+              controller: _limitController,
+              label: StringsManager.addCustomerCreditLimit.lang,
+              hint: StringsManager.addCustomerLimitHint.lang,
+              keyboardType: TextInputType.number,
+            ),
+            const SizedBox(height: 16),
+            AppTextField(
+              controller: _addressController,
+              label: StringsManager.addCustomerAddress.lang,
+              hint: StringsManager.addCustomerAddressHint.lang,
+            ),
+            const SizedBox(height: 16),
+            AppTextField(
+              controller: _notesController,
+              label: StringsManager.addCustomerNotes.lang,
+              hint: StringsManager.addCustomerNotesHint.lang,
+              maxLines: 3,
+            ),
+          ],
         ),
-        const SizedBox(height: 16),
-        AppTextField(
-          controller: _notesController,
-          label: StringsManager.addCustomerNotes.lang,
-          hint: StringsManager.addCustomerNotesHint.lang,
-          maxLines: 3,
-        ),
-      ],
-    ),
-  ];
+      ];
 
   Widget _saveButton() => FilledButton.icon(
-    onPressed: _onSave,
-    icon: const Icon(Icons.check),
-    label: Text(StringsManager.addCustomerSave.lang),
-  );
+        onPressed: _onSave,
+        icon: const Icon(Icons.check),
+        label: Text(StringsManager.addCustomerSave.lang),
+      );
 
   /// جسم الحوار: عنوان، محتوى بارتفاعه الطبيعي، وشريط أزرار في الآخر.
   Widget _dialogBody(BuildContext context) {

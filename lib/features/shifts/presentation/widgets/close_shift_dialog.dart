@@ -75,11 +75,11 @@ class _CloseShiftDialogState extends State<_CloseShiftDialog> {
       _error = null;
     });
     final closed = await context.read<ShiftsCubit>().closeCurrent(
-      countedCash: counted,
-      closedById: staff?.id ?? widget.shift.staffId,
-      closedByName: staff?.name ?? widget.shift.staffName,
-      notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
-    );
+          countedCash: counted,
+          closedById: staff?.id ?? widget.shift.staffId,
+          closedByName: staff?.name ?? widget.shift.staffName,
+          notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
+        );
     if (!mounted) return;
     if (closed != null) {
       Navigator.of(context).pop(true);
@@ -98,20 +98,20 @@ class _CloseShiftDialogState extends State<_CloseShiftDialog> {
     final difference = _difference;
 
     Widget row(String label, String value, {Color? color}) => Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.s1),
-      child: Row(
-        children: [
-          Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
-          Text(
-            value,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: color,
-            ),
+          padding: const EdgeInsets.only(bottom: AppSpacing.s1),
+          child: Row(
+            children: [
+              Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
+              Text(
+                value,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: color,
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
-    );
+        );
 
     return AlertDialog(
       title: Text('shift.close'.lang),
@@ -177,8 +177,8 @@ class _CloseShiftDialogState extends State<_CloseShiftDialog> {
                     difference == 0
                         ? 'shift.no_difference'.lang
                         : (difference > 0
-                              ? 'shift.over'.lang
-                              : 'shift.short'.lang),
+                            ? 'shift.over'.lang
+                            : 'shift.short'.lang),
                     difference.money,
                     color: difference == 0 ? scheme.primary : scheme.error,
                   ),

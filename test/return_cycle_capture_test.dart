@@ -82,19 +82,20 @@ void main() {
       'orders',
       orderBy: 'createdAt DESC',
       limit: 1,
-    )).single;
+    ))
+        .single;
     final item = (await db.query(
       'order_items',
       where: 'orderId = ?',
       whereArgs: [order['id']],
-    )).first;
-    final stockBefore =
-        ((await db.query(
-              'products',
-              where: 'id = ?',
-              whereArgs: [item['productId']],
-            )).single['stockQuantity']
-            as int);
+    ))
+        .first;
+    final stockBefore = ((await db.query(
+      'products',
+      where: 'id = ?',
+      whereArgs: [item['productId']],
+    ))
+        .single['stockQuantity'] as int);
 
     final boundary = GlobalKey();
     await tester.pumpWidget(
@@ -133,18 +134,18 @@ void main() {
     await settle(tester, rounds: 20);
 
     final returns = await db.query('sales_returns');
-    final stockAfter =
-        ((await db.query(
-              'products',
-              where: 'id = ?',
-              whereArgs: [item['productId']],
-            )).single['stockQuantity']
-            as int);
+    final stockAfter = ((await db.query(
+      'products',
+      where: 'id = ?',
+      whereArgs: [item['productId']],
+    ))
+        .single['stockQuantity'] as int);
     final orderAfter = (await db.query(
       'orders',
       where: 'id = ?',
       whereArgs: [order['id']],
-    )).single;
+    ))
+        .single;
     // ignore: avoid_print
     print(
       'RETURN: docs=${returns.length} stock $stockBefore -> $stockAfter '

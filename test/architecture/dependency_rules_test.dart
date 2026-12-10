@@ -34,14 +34,12 @@ void main() {
   );
 
   test('presentation never accesses database or data implementations', () {
-    final files = Directory('lib')
-        .listSync(recursive: true)
-        .whereType<File>()
-        .where(
-          (f) =>
-              f.path.replaceAll('\\', '/').contains('/presentation/') &&
-              f.path.endsWith('.dart'),
-        );
+    final files =
+        Directory('lib').listSync(recursive: true).whereType<File>().where(
+              (f) =>
+                  f.path.replaceAll('\\', '/').contains('/presentation/') &&
+                  f.path.endsWith('.dart'),
+            );
     for (final file in files) {
       for (final match in RegExp(
         r"import '([^']+)'",

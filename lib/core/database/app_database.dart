@@ -426,12 +426,15 @@ class AppDatabase {
 
     // Seed Categories
     for (final cat in BaseetMockData.initialCategories) {
-      batch.insert('categories', {
-        'id': cat.id,
-        'name': cat.name,
-        'iconName': cat.iconName,
-        'colorHex': cat.colorHex,
-      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      batch.insert(
+          'categories',
+          {
+            'id': cat.id,
+            'name': cat.name,
+            'iconName': cat.iconName,
+            'colorHex': cat.colorHex,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace);
     }
 
     // الكميات المبيعة في الفواتير التجريبية بتتخصم من المخزون اللي فاضل.
@@ -449,46 +452,55 @@ class AppDatabase {
     for (final prod in BaseetMockData.initialProducts) {
       final remainingStock =
           prod.stockQuantity - (soldQuantities[prod.id] ?? 0);
-      batch.insert('products', {
-        'id': prod.id,
-        'name': prod.name,
-        'barcode': prod.barcode,
-        'categoryId': prod.categoryId,
-        'categoryName': prod.categoryName,
-        'buyPrice': prod.buyPrice,
-        'sellPrice': prod.sellPrice,
-        'stockQuantity': remainingStock < 0 ? 0 : remainingStock,
-        'minStockLimit': prod.minStockLimit,
-        'imageUrl': prod.imageUrl,
-      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      batch.insert(
+          'products',
+          {
+            'id': prod.id,
+            'name': prod.name,
+            'barcode': prod.barcode,
+            'categoryId': prod.categoryId,
+            'categoryName': prod.categoryName,
+            'buyPrice': prod.buyPrice,
+            'sellPrice': prod.sellPrice,
+            'stockQuantity': remainingStock < 0 ? 0 : remainingStock,
+            'minStockLimit': prod.minStockLimit,
+            'imageUrl': prod.imageUrl,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace);
     }
 
     // Seed Customers
     for (final cust in BaseetMockData.initialCustomers) {
-      batch.insert('customers', {
-        'id': cust.id,
-        'name': cust.name,
-        'phone': cust.phone,
-        'totalDebt': cust.totalDebt,
-        'creditLimit': cust.creditLimit,
-        'lastPaymentDate': cust.lastPaymentDate?.toIso8601String(),
-        'address': cust.address,
-        'notes': cust.notes,
-        'status': cust.status.name,
-      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      batch.insert(
+          'customers',
+          {
+            'id': cust.id,
+            'name': cust.name,
+            'phone': cust.phone,
+            'totalDebt': cust.totalDebt,
+            'creditLimit': cust.creditLimit,
+            'lastPaymentDate': cust.lastPaymentDate?.toIso8601String(),
+            'address': cust.address,
+            'notes': cust.notes,
+            'status': cust.status.name,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace);
     }
 
     // Seed Transactions
     for (final tx in BaseetMockData.initialTransactions) {
-      batch.insert('debt_transactions', {
-        'id': tx.id,
-        'customerId': tx.customerId,
-        'type': tx.type.name,
-        'amount': tx.amount,
-        'date': tx.date.toIso8601String(),
-        'notes': tx.notes,
-        'remainingBalance': tx.remainingBalance,
-      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      batch.insert(
+          'debt_transactions',
+          {
+            'id': tx.id,
+            'customerId': tx.customerId,
+            'type': tx.type.name,
+            'amount': tx.amount,
+            'date': tx.date.toIso8601String(),
+            'notes': tx.notes,
+            'remainingBalance': tx.remainingBalance,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace);
     }
 
     // Seed Orders + Order Items (فواتير مكتملة تغذي شاشة المبيعات والتقارير)
@@ -518,19 +530,22 @@ class AppDatabase {
         });
       }
       final paid = total * (order['paidRatio'] as double);
-      batch.insert('orders', {
-        'id': order['id'],
-        'invoiceNumber': order['number'],
-        'totalAmount': total,
-        'paidAmount': paid,
-        'remainingAmount': total - paid,
-        'paymentMethod': customer == null ? 'cash' : 'credit',
-        'customerId': customer?.id,
-        'customerName': customer?.name,
-        'createdAt': DateTime.now()
-            .subtract(Duration(days: order['daysAgo'] as int))
-            .toIso8601String(),
-      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      batch.insert(
+          'orders',
+          {
+            'id': order['id'],
+            'invoiceNumber': order['number'],
+            'totalAmount': total,
+            'paidAmount': paid,
+            'remainingAmount': total - paid,
+            'paymentMethod': customer == null ? 'cash' : 'credit',
+            'customerId': customer?.id,
+            'customerName': customer?.name,
+            'createdAt': DateTime.now()
+                .subtract(Duration(days: order['daysAgo'] as int))
+                .toIso8601String(),
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace);
       for (final item in items) {
         batch.insert(
           'order_items',
@@ -541,10 +556,13 @@ class AppDatabase {
     }
 
     // اسم المتجر التجريبي: بيظهر في الهيدر وعلى الفاتورة المطبوعة.
-    batch.insert('store_settings', {
-      'key': 'name',
-      'value': 'بقالة النور',
-    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    batch.insert(
+        'store_settings',
+        {
+          'key': 'name',
+          'value': 'بقالة النور',
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace);
 
     await batch.commit(noResult: true);
   }

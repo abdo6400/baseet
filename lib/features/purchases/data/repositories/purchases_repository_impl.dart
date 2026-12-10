@@ -21,9 +21,10 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
     required String name,
     String? phone,
     String? notes,
-  }) => repositoryCall(
-    () => source.createSupplier(name: name, phone: phone, notes: notes),
-  );
+  }) =>
+      repositoryCall(
+        () => source.createSupplier(name: name, phone: phone, notes: notes),
+      );
 
   @override
   Future<Either<Failure, Supplier>> updateSupplier({
@@ -31,9 +32,11 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
     required String name,
     String? phone,
     String? notes,
-  }) => repositoryCall(
-    () => source.updateSupplier(id: id, name: name, phone: phone, notes: notes),
-  );
+  }) =>
+      repositoryCall(
+        () => source.updateSupplier(
+            id: id, name: name, phone: phone, notes: notes),
+      );
 
   @override
   Future<Either<Failure, List<Purchase>>> purchases({int limit = 100}) =>
@@ -46,28 +49,30 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
     required double paidAmount,
     required String paymentMethod,
     String? notes,
-  }) => repositoryCall(
-    () => source.createPurchase(
-      supplierId: supplierId,
-      lines: lines,
-      paidAmount: paidAmount,
-      paymentMethod: paymentMethod,
-      notes: notes,
-    ),
-  );
+  }) =>
+      repositoryCall(
+        () => source.createPurchase(
+          supplierId: supplierId,
+          lines: lines,
+          paidAmount: paidAmount,
+          paymentMethod: paymentMethod,
+          notes: notes,
+        ),
+      );
 
   @override
   Future<Either<Failure, Supplier>> paySupplier({
     required String supplierId,
     required double amount,
     String? notes,
-  }) => repositoryCall(
-    () => source.paySupplier(
-      supplierId: supplierId,
-      amount: amount,
-      notes: notes,
-    ),
-  );
+  }) =>
+      repositoryCall(
+        () => source.paySupplier(
+          supplierId: supplierId,
+          amount: amount,
+          notes: notes,
+        ),
+      );
 
   @override
   Future<Either<Failure, double>> totalSupplierDebt() =>
@@ -76,5 +81,6 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
   @override
   Future<Either<Failure, SupplierStatement>> supplierStatement(
     String supplierId,
-  ) => repositoryCall(() => source.supplierStatement(supplierId));
+  ) =>
+      repositoryCall(() => source.supplierStatement(supplierId));
 }

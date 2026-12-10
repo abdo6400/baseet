@@ -58,14 +58,14 @@ class CheckoutState extends Equatable {
 
   @override
   List<Object?> get props => [
-    status,
-    paymentMethod,
-    customerId,
-    customerName,
-    paidAmount,
-    receivedCash,
-    completedOrder,
-    errorMessage,
-    action,
-  ];
+        status,
+        paymentMethod,
+        customerId,
+        customerName,
+        paidAmount,
+        receivedCash,
+        completedOrder,
+        errorMessage,
+        action,
+      ];
 }

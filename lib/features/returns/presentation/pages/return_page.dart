@@ -34,9 +34,9 @@ class _ReturnPageState extends State<ReturnPage> {
   }
 
   double get _total => widget.document.lines.fold<double>(
-    0,
-    (sum, line) => sum + line.price * (_quantities[line.productId] ?? 0),
-  );
+        0,
+        (sum, line) => sum + line.price * (_quantities[line.productId] ?? 0),
+      );
 
   int get _pickedCount =>
       _quantities.values.fold(0, (sum, quantity) => sum + quantity);
@@ -131,12 +131,13 @@ class _ReturnPageState extends State<ReturnPage> {
                         onPressed: state.busy || _pickedCount == 0
                             ? null
                             : () => context.read<ReturnsCubit>().returnItems(
-                                orderId: widget.orderId,
-                                quantities: Map<String, int>.from(_quantities),
-                                reason: _reason.text.trim().isEmpty
-                                    ? null
-                                    : _reason.text.trim(),
-                              ),
+                                  orderId: widget.orderId,
+                                  quantities:
+                                      Map<String, int>.from(_quantities),
+                                  reason: _reason.text.trim().isEmpty
+                                      ? null
+                                      : _reason.text.trim(),
+                                ),
                         style: FilledButton.styleFrom(
                           minimumSize: const Size.fromHeight(48),
                         ),
@@ -144,9 +145,8 @@ class _ReturnPageState extends State<ReturnPage> {
                       ),
                       const SizedBox(height: AppSpacing.s2),
                       OutlinedButton(
-                        onPressed: state.busy
-                            ? null
-                            : () => _confirmVoid(context),
+                        onPressed:
+                            state.busy ? null : () => _confirmVoid(context),
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size.fromHeight(48),
                         ),
@@ -183,9 +183,9 @@ class _ReturnPageState extends State<ReturnPage> {
     );
     if (yes == true && context.mounted) {
       context.read<ReturnsCubit>().voidSale(
-        widget.orderId,
-        reason: _reason.text.trim().isEmpty ? null : _reason.text.trim(),
-      );
+            widget.orderId,
+            reason: _reason.text.trim().isEmpty ? null : _reason.text.trim(),
+          );
     }
   }
 }
@@ -233,9 +233,8 @@ class _ReturnLineRow extends StatelessWidget {
           ),
           Text('$quantity', style: theme.textTheme.titleMedium),
           IconButton(
-            onPressed: quantity < line.quantity
-                ? () => onChanged(quantity + 1)
-                : null,
+            onPressed:
+                quantity < line.quantity ? () => onChanged(quantity + 1) : null,
             icon: const Icon(Icons.add_circle_outline),
           ),
         ],

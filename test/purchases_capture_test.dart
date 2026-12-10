@@ -153,8 +153,7 @@ void main() {
       });
 
       final credit = purchases.single;
-      final creditItems =
-          (await tester.runAsync(
+      final creditItems = (await tester.runAsync(
             () => db.query(
               'purchase_items',
               where: 'purchaseId = ?',
@@ -175,7 +174,8 @@ void main() {
       for (final entry in bought.entries) {
         final row = (await tester.runAsync(
           () => db.query('products', where: 'id = ?', whereArgs: [entry.key]),
-        ))!.single;
+        ))!
+            .single;
         final before = stockBefore[entry.key]!;
         final after = row['stockQuantity'] as int;
         stockLines.add('${row['name']}: $before->$after (+${entry.value})');
@@ -184,11 +184,9 @@ void main() {
           before + entry.value,
           reason: 'مخزون ${row['name']} مازادش بالكمية المشتراة',
         );
-        final lastCost =
-            creditItems.lastWhere(
-                  (i) => i['productId'] == entry.key,
-                )['unitCost']
-                as num;
+        final lastCost = creditItems.lastWhere(
+          (i) => i['productId'] == entry.key,
+        )['unitCost'] as num;
         expect(
           (row['buyPrice'] as num).toDouble(),
           lastCost.toDouble(),

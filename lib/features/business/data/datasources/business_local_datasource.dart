@@ -34,11 +34,15 @@ class BusinessLocalDataSource {
       final products = (await txn.query(
         'products',
         orderBy: 'name',
-      )).map(ProductModel.fromMap).toList();
+      ))
+          .map(ProductModel.fromMap)
+          .toList();
       final customers = (await txn.query(
         'customers',
         orderBy: 'name',
-      )).map(CustomerModel.fromMap).toList();
+      ))
+          .map(CustomerModel.fromMap)
+          .toList();
       final orders = await txn.query(
         'orders',
         orderBy: 'createdAt DESC',
@@ -93,7 +97,8 @@ class BusinessLocalDataSource {
           DateTime(now.year, now.month, now.day).toIso8601String(),
           DateTime(now.year, now.month, now.day + 1).toIso8601String(),
         ],
-      )).single;
+      ))
+          .single;
       return BusinessData(
         storeName: setting('name'),
         storePhone: setting('phone'),
@@ -129,7 +134,8 @@ class BusinessLocalDataSource {
         where: 'id = ?',
         whereArgs: [product.id],
         limit: 1,
-      )).single;
+      ))
+          .single;
       final values = ProductModel.fromEntity(product).toMap()..remove('id');
       await txn.update(
         'products',
@@ -142,8 +148,7 @@ class BusinessLocalDataSource {
         action: AuditAction.productUpdated,
         entity: 'product',
         entityId: product.id,
-        description:
-            'تعديل صنف ${product.name}: السعر '
+        description: 'تعديل صنف ${product.name}: السعر '
             '${(before['sellPrice'] as num).toStringAsFixed(2)} ← '
             '${product.sellPrice.toStringAsFixed(2)}، الكمية '
             '${before['stockQuantity']} ← ${product.stockQuantity}',

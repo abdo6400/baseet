@@ -36,19 +36,19 @@ class SaleRecord extends Equatable {
   bool get fullyReturned => refunded > 0 && refunded >= total - 0.005;
   @override
   List<Object?> get props => [
-    id,
-    number,
-    date,
-    total,
-    paid,
-    remaining,
-    tax,
-    taxRate,
-    paymentMethod,
-    customer,
-    lines,
-    refunded,
-  ];
+        id,
+        number,
+        date,
+        total,
+        paid,
+        remaining,
+        tax,
+        taxRate,
+        paymentMethod,
+        customer,
+        lines,
+        refunded,
+      ];
 }
 
 class SaleLine extends Equatable {
@@ -84,15 +84,15 @@ class BusinessData extends Equatable {
   });
   @override
   List<Object?> get props => [
-    storeName,
-    storePhone,
-    storeAddress,
-    todaySales,
-    totalDebt,
-    todayInvoices,
-    lowStock,
-    products,
-    customers,
-    sales,
-  ];
+        storeName,
+        storePhone,
+        storeAddress,
+        todaySales,
+        totalDebt,
+        todayInvoices,
+        lowStock,
+        products,
+        customers,
+        sales,
+      ];
 }

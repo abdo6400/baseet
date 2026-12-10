@@ -19,9 +19,8 @@ Future<void> tagWithOpenShift(
   );
   final shiftId = shifts.isEmpty ? null : shifts.single['id'] as String?;
   String? staffId = shifts.isEmpty ? null : shifts.single['staffId'] as String?;
-  String? staffName = shifts.isEmpty
-      ? null
-      : shifts.single['staffName'] as String?;
+  String? staffName =
+      shifts.isEmpty ? null : shifts.single['staffName'] as String?;
 
   // الموظف اللي على الجهاز دلوقتي أدق من اللي فتح الوردية.
   final session = await txn.query(

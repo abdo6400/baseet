@@ -94,7 +94,8 @@ void main() {
 
   tearDown(() => db.close());
 
-  test('VAT is added to the invoice, refunded on return, and reported', () async {
+  test('VAT is added to the invoice, refunded on return, and reported',
+      () async {
     await taxStore.save(const TaxSettings(enabled: true, ratePercent: 14));
 
     final settings = await taxStore.read();

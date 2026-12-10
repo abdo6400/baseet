@@ -147,13 +147,12 @@ void main() {
         balance += movement.quantity;
         expect(movement.balanceAfter, balance);
       }
-      final stock =
-          (await db.query(
-                'products',
-                where: 'id = ?',
-                whereArgs: ['p1'],
-              )).single['stockQuantity']
-              as int;
+      final stock = (await db.query(
+        'products',
+        where: 'id = ?',
+        whereArgs: ['p1'],
+      ))
+          .single['stockQuantity'] as int;
       expect(balance, stock, reason: 'آخر رصيد في السجل لازم يساوي المخزون');
 
       // فلترة بصنف واحد.

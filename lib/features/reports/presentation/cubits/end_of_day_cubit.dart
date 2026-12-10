@@ -42,7 +42,7 @@ class EndOfDayCubit extends Cubit<EndOfDayState> {
   final GetEndOfDayUseCase getReport;
 
   EndOfDayCubit({required this.getReport, DateTime? day})
-    : super(EndOfDayState(day: day ?? DateTime.now()));
+      : super(EndOfDayState(day: day ?? DateTime.now()));
 
   Future<void> load([DateTime? day]) async {
     final target = day ?? state.day;

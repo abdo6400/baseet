@@ -55,8 +55,8 @@ class PurchaseEditorState {
   });
 
   double get total => double.parse(
-    lines.fold<double>(0, (s, l) => s + l.total).toStringAsFixed(2),
-  );
+        lines.fold<double>(0, (s, l) => s + l.total).toStringAsFixed(2),
+      );
   double get remaining => double.parse((total - paidAmount).toStringAsFixed(2));
 
   PurchaseEditorState copyWith({
@@ -69,17 +69,18 @@ class PurchaseEditorState {
     bool? loading,
     bool? saving,
     String? error,
-  }) => PurchaseEditorState(
-    suppliers: suppliers ?? this.suppliers,
-    products: products ?? this.products,
-    lines: lines ?? this.lines,
-    supplierId: supplierId ?? this.supplierId,
-    paidAmount: paidAmount ?? this.paidAmount,
-    paymentMethod: paymentMethod ?? this.paymentMethod,
-    loading: loading ?? this.loading,
-    saving: saving ?? this.saving,
-    error: error,
-  );
+  }) =>
+      PurchaseEditorState(
+        suppliers: suppliers ?? this.suppliers,
+        products: products ?? this.products,
+        lines: lines ?? this.lines,
+        supplierId: supplierId ?? this.supplierId,
+        paidAmount: paidAmount ?? this.paidAmount,
+        paymentMethod: paymentMethod ?? this.paymentMethod,
+        loading: loading ?? this.loading,
+        saving: saving ?? this.saving,
+        error: error,
+      );
 }
 
 /// تحرير فاتورة شراء: مورد + أصناف + المدفوع، وبعدين الحفظ.
@@ -107,8 +108,7 @@ class PurchaseEditorCubit extends Cubit<PurchaseEditorState> {
         suppliers: loadedSuppliers,
         products: business.fold((_) => state.products, (data) => data.products),
         // لو فيه مورد واحد بس، بنختاره لوحده: المحل مش محتاج يدوس عليه كل فاتورة.
-        supplierId:
-            state.supplierId ??
+        supplierId: state.supplierId ??
             (loadedSuppliers.length == 1 ? loadedSuppliers.single.id : null),
         loading: false,
       ),
@@ -200,9 +200,8 @@ class PurchaseEditorCubit extends Cubit<PurchaseEditorState> {
               unitCost: line.unitCost,
             ),
         ],
-        paidAmount: state.paymentMethod == 'cash'
-            ? state.total
-            : state.paidAmount,
+        paidAmount:
+            state.paymentMethod == 'cash' ? state.total : state.paidAmount,
         paymentMethod: state.paymentMethod,
       ),
     );

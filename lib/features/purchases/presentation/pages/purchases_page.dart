@@ -143,7 +143,7 @@ class PurchasesPage extends StatelessWidget {
                                       onPressed: supplier.totalDebt <= 0
                                           ? null
                                           : () =>
-                                                _paySupplier(context, supplier),
+                                              _paySupplier(context, supplier),
                                       child: Text('purchases.pay'.lang),
                                     ),
                                   ],
@@ -355,9 +355,8 @@ Future<double?> _showPayDialog(BuildContext context, Supplier supplier) {
           child: Text('common_cancel'.lang),
         ),
         FilledButton(
-          onPressed: () =>
-              Navigator.of(context)
-                  .pop(double.tryParse(amount.text.trim()) ?? 0),
+          onPressed: () => Navigator.of(context)
+              .pop(double.tryParse(amount.text.trim()) ?? 0),
           child: Text('simple.save'.lang),
         ),
       ],

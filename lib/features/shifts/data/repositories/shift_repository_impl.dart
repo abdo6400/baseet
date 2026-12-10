@@ -19,13 +19,14 @@ class ShiftRepositoryImpl implements ShiftRepository {
     required String staffId,
     required String staffName,
     required double openingCash,
-  }) => repositoryCall(
-    () => local.open(
-      staffId: staffId,
-      staffName: staffName,
-      openingCash: openingCash,
-    ),
-  );
+  }) =>
+      repositoryCall(
+        () => local.open(
+          staffId: staffId,
+          staffName: staffName,
+          openingCash: openingCash,
+        ),
+      );
 
   @override
   Future<Either<Failure, Shift>> close({
@@ -34,15 +35,16 @@ class ShiftRepositoryImpl implements ShiftRepository {
     required String closedById,
     required String closedByName,
     String? notes,
-  }) => repositoryCall(
-    () => local.close(
-      shiftId: shiftId,
-      countedCash: countedCash,
-      closedById: closedById,
-      closedByName: closedByName,
-      notes: notes,
-    ),
-  );
+  }) =>
+      repositoryCall(
+        () => local.close(
+          shiftId: shiftId,
+          countedCash: countedCash,
+          closedById: closedById,
+          closedByName: closedByName,
+          notes: notes,
+        ),
+      );
 
   @override
   Future<Either<Failure, List<Shift>>> list({int limit = 60}) =>

@@ -7,7 +7,7 @@ class ReportsBloc extends Bloc<ReportsEvent, ReportsState> {
   final GetReportSummaryUseCase getReportSummaryUseCase;
 
   ReportsBloc({required this.getReportSummaryUseCase})
-    : super(const ReportsState()) {
+      : super(const ReportsState()) {
     on<LoadReportsSummaryEvent>(_onLoadSummary);
   }
 

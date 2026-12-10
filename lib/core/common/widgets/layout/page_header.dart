@@ -31,8 +31,7 @@ class PageHeader extends StatelessWidget implements PreferredSizeWidget {
       backgroundColor: theme.colorScheme.surface,
       elevation: 0,
       scrolledUnderElevation: 0.5,
-      leading:
-          leading ??
+      leading: leading ??
           (showBackButton
               ? IconButton(
                   icon: AppIcon(AppIcons.arrowBack, size: 20),

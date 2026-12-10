@@ -45,8 +45,8 @@ class _StaffEditorDialogState extends State<StaffEditorDialog> {
   late StaffRole _role = widget.staff?.role ?? StaffRole.cashier;
   late Set<StaffPermission> _permissions =
       widget.staff?.permissions.isNotEmpty == true
-      ? {...widget.staff!.permissions}
-      : {...StaffRole.cashier.defaultPermissions};
+          ? {...widget.staff!.permissions}
+          : {...StaffRole.cashier.defaultPermissions};
   late bool _isActive = widget.staff?.isActive ?? true;
   String? _error;
   bool _busy = false;
@@ -200,18 +200,17 @@ class _StaffEditorDialogState extends State<StaffEditorDialog> {
                       for (final permission in StaffPermission.values)
                         CheckboxListTile(
                           dense: true,
-                          value:
-                              _role.hasEverything ||
+                          value: _role.hasEverything ||
                               _permissions.contains(permission),
                           onChanged: _role.hasEverything
                               ? null
                               : (value) => setState(() {
-                                  if (value == true) {
-                                    _permissions.add(permission);
-                                  } else {
-                                    _permissions.remove(permission);
-                                  }
-                                }),
+                                    if (value == true) {
+                                      _permissions.add(permission);
+                                    } else {
+                                      _permissions.remove(permission);
+                                    }
+                                  }),
                           title: Text(permission.labelKey.lang),
                           controlAffinity: ListTileControlAffinity.leading,
                         ),

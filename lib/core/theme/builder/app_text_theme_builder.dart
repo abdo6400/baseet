@@ -6,8 +6,7 @@ TextTheme buildAppTextTheme({
   String? fontFamily,
   Locale? locale,
 }) {
-  final resolvedFont =
-      fontFamily ??
+  final resolvedFont = fontFamily ??
       (locale?.languageCode == 'ar'
           ? AppTypographyTokens.arabicFontFamily
           : AppTypographyTokens.englishFontFamily);
@@ -18,8 +17,7 @@ TextTheme buildAppTextTheme({
       fontSize: AppTypographyTokens.displayLarge,
       fontWeight: AppTypographyTokens.weightBold,
       color: defaultColor,
-      height:
-          AppTypographyTokens.lineDisplayLarge /
+      height: AppTypographyTokens.lineDisplayLarge /
           AppTypographyTokens.displayLarge,
     ),
     displayMedium: TextStyle(
@@ -27,8 +25,7 @@ TextTheme buildAppTextTheme({
       fontSize: AppTypographyTokens.displayMedium,
       fontWeight: AppTypographyTokens.weightBold,
       color: defaultColor,
-      height:
-          AppTypographyTokens.lineDisplayMedium /
+      height: AppTypographyTokens.lineDisplayMedium /
           AppTypographyTokens.displayMedium,
     ),
     displaySmall: TextStyle(
@@ -36,8 +33,7 @@ TextTheme buildAppTextTheme({
       fontSize: AppTypographyTokens.displaySmall,
       fontWeight: AppTypographyTokens.weightBold,
       color: defaultColor,
-      height:
-          AppTypographyTokens.lineDisplaySmall /
+      height: AppTypographyTokens.lineDisplaySmall /
           AppTypographyTokens.displaySmall,
     ),
     headlineLarge: TextStyle(

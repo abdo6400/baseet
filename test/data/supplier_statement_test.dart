@@ -73,8 +73,7 @@ void main() {
     final statement = await purchases.supplierStatement(supplier.id);
     final lines = statement.entries
         .map(
-          (e) =>
-              '${e.isPayment ? 'pay' : 'buy'} '
+          (e) => '${e.isPayment ? 'pay' : 'buy'} '
               '${e.amount.toStringAsFixed(2)} -> ${e.balanceAfter.toStringAsFixed(2)}',
         )
         .toList();

@@ -58,8 +58,8 @@ class ReportsLocalDataSourceImpl implements ReportsLocalDataSource {
 
     double value(List<Map<String, Object?>> rows, String key) =>
         rows.isNotEmpty && rows.first[key] != null
-        ? (rows.first[key] as num).toDouble()
-        : 0;
+            ? (rows.first[key] as num).toDouble()
+            : 0;
 
     return TaxSummary(
       // بالقرش، عشان الجمع في SQLite بيرجّع كسور عشرية.
@@ -169,18 +169,18 @@ class ReportsLocalDataSourceImpl implements ReportsLocalDataSource {
 
     final double totalSales =
         (salesResult.isNotEmpty && salesResult.first['totalSales'] != null)
-        ? (salesResult.first['totalSales'] as num).toDouble()
-        : 0;
+            ? (salesResult.first['totalSales'] as num).toDouble()
+            : 0;
 
     final int invoiceCount =
         (salesResult.isNotEmpty && salesResult.first['invoiceCount'] != null)
-        ? (salesResult.first['invoiceCount'] as int)
-        : 0;
+            ? (salesResult.first['invoiceCount'] as int)
+            : 0;
 
     double sumOf(List<Map<String, Object?>> rows, String key) =>
         rows.isNotEmpty && rows.first[key] != null
-        ? (rows.first[key] as num).toDouble()
-        : 0;
+            ? (rows.first[key] as num).toDouble()
+            : 0;
 
     final double returnsTotal = sumOf(returnsResult, 'returnsTotal');
     final double cashRefunds = sumOf(returnsResult, 'cashRefunds');
@@ -219,8 +219,8 @@ class ReportsLocalDataSourceImpl implements ReportsLocalDataSource {
 
     double value(List<Map<String, Object?>> rows, String key) =>
         rows.isEmpty || rows.first[key] == null
-        ? 0
-        : (rows.first[key] as num).toDouble();
+            ? 0
+            : (rows.first[key] as num).toDouble();
 
     final sales = await db.rawQuery(
       '''

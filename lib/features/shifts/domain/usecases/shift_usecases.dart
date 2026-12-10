@@ -39,12 +39,12 @@ class CloseShiftParams extends Equatable {
 
   @override
   List<Object?> get props => [
-    shiftId,
-    countedCash,
-    closedById,
-    closedByName,
-    notes,
-  ];
+        shiftId,
+        countedCash,
+        closedById,
+        closedByName,
+        notes,
+      ];
 }
 
 class GetCurrentShiftUseCase extends NoParamsUseCase<Shift?> {

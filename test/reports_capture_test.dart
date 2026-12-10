@@ -87,7 +87,8 @@ void main() {
         'orders',
         where: 'invoiceNumber = ?',
         whereArgs: [invoice],
-      )).single;
+      ))
+          .single;
 
       final returns = ReturnsLocalDataSource(
         sl<AppDatabase>(),

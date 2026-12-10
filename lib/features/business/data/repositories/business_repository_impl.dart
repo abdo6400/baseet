@@ -20,7 +20,8 @@ class BusinessRepositoryImpl implements BusinessRepository {
     required String name,
     required String phone,
     required String address,
-  }) => repositoryCall(
-    () => source.saveStoreInfo(name: name, phone: phone, address: address),
-  );
+  }) =>
+      repositoryCall(
+        () => source.saveStoreInfo(name: name, phone: phone, address: address),
+      );
 }

@@ -21,7 +21,7 @@ class SupplierStatementCubit extends Cubit<SupplierStatementState> {
   final String supplierId;
 
   SupplierStatementCubit(this.getStatement, this.supplierId)
-    : super(const SupplierStatementState());
+      : super(const SupplierStatementState());
 
   Future<void> load() async {
     emit(const SupplierStatementState(loading: true));

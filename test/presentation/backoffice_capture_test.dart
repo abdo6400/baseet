@@ -103,10 +103,9 @@ void main() {
     Future<void> shoot(String name) async {
       if (dir == null) return;
       await tester.runAsync(() async {
-        final image =
-            await (boundary.currentContext!.findRenderObject()!
-                    as RenderRepaintBoundary)
-                .toImage(pixelRatio: 1);
+        final image = await (boundary.currentContext!.findRenderObject()!
+                as RenderRepaintBoundary)
+            .toImage(pixelRatio: 1);
         final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!
             .buffer
             .asUint8List();
@@ -119,8 +118,7 @@ void main() {
     // حركة حقيقية: وردية مفتوحة، بيعتين، وبعدها بنصوّر.
     await tester.runAsync(() async {
       final shifts = sl<ShiftLocalDataSource>();
-      final shift =
-          await shifts.current() ??
+      final shift = await shifts.current() ??
           await shifts.open(
             staffId: 'staff_owner',
             staffName: 'المدير',
@@ -128,7 +126,8 @@ void main() {
           );
       final products = (await sl<GetPosCatalogUseCase>()(
         const GetPosCatalogParams(),
-      )).fold((_) => <dynamic>[], (list) => list);
+      ))
+          .fold((_) => <dynamic>[], (list) => list);
       final checkout = sl<ProcessCheckoutUseCase>();
       await checkout(
         ProcessCheckoutParams(
@@ -186,7 +185,8 @@ void main() {
     await tester.runAsync(() async {
       final products = (await sl<GetPosCatalogUseCase>()(
         const GetPosCatalogParams(),
-      )).fold((_) => <dynamic>[], (list) => list);
+      ))
+          .fold((_) => <dynamic>[], (list) => list);
       sl<CartBloc>().add(AddProductToCartEvent(products[0]));
       await Future<void>.delayed(const Duration(milliseconds: 400));
     });

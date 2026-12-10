@@ -112,7 +112,7 @@ class CustomBottomNavBar extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: isSelected
                                   ? theme.colorScheme.primaryContainer
-                                        .withValues(alpha: 0.2)
+                                      .withValues(alpha: 0.2)
                                   : Colors.transparent,
                               borderRadius: BorderRadius.circular(
                                 AppRadius.full,

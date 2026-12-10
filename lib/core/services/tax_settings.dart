@@ -44,14 +44,20 @@ class TaxSettingsStore {
   Future<void> save(TaxSettings settings) async {
     final db = await database.database;
     await db.transaction((txn) async {
-      await txn.insert('store_settings', {
-        'key': enabledKey,
-        'value': settings.enabled ? '1' : '0',
-      }, conflictAlgorithm: ConflictAlgorithm.replace);
-      await txn.insert('store_settings', {
-        'key': rateKey,
-        'value': settings.ratePercent.toString(),
-      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      await txn.insert(
+          'store_settings',
+          {
+            'key': enabledKey,
+            'value': settings.enabled ? '1' : '0',
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace);
+      await txn.insert(
+          'store_settings',
+          {
+            'key': rateKey,
+            'value': settings.ratePercent.toString(),
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace);
     });
   }
 }

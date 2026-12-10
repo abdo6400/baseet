@@ -169,11 +169,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
               final change = Money.round(received - total);
               final cashShort =
                   checkoutState.paymentMethod == PaymentMethod.cash
-                  ? change < 0
-                  : false;
+                      ? change < 0
+                      : false;
               final debt = checkoutState.paymentMethod == PaymentMethod.debt;
-              final canSubmit =
-                  canPay &&
+              final canSubmit = canPay &&
                   !cashShort &&
                   (!debt ||
                       (checkoutState.customerId != null &&
@@ -196,8 +195,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 onReceiptChanged: (path) => setState(() => _receiptPath = path),
                 onQuickCash: _setReceived,
                 onReceivedChanged: (value) => context.read<CheckoutBloc>().add(
-                  SetReceivedCashEvent(value),
-                ),
+                      SetReceivedCashEvent(value),
+                    ),
                 canSubmit: canSubmit,
                 shift: shift,
                 staffName: staff?.name,
@@ -210,17 +209,17 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 },
                 onSubmit: (action) {
                   context.read<CheckoutBloc>().add(
-                    SubmitCheckoutEvent(
-                      items: cartState.items,
-                      totalAmount: total,
-                      notes: _notesController.text,
-                      receiptPath: _receiptPath,
-                      action: action,
-                      shiftId: shift?.id ?? '',
-                      staffId: staff?.id ?? '',
-                      staffName: staff?.name ?? '',
-                    ),
-                  );
+                        SubmitCheckoutEvent(
+                          items: cartState.items,
+                          totalAmount: total,
+                          notes: _notesController.text,
+                          receiptPath: _receiptPath,
+                          action: action,
+                          shiftId: shift?.id ?? '',
+                          staffId: staff?.id ?? '',
+                          staffName: staff?.name ?? '',
+                        ),
+                      );
                 },
               );
 
@@ -568,10 +567,10 @@ class _PaymentPanel extends StatelessWidget {
                   hint: Text(StringsManager.checkoutSelectCustomer.lang),
                   value:
                       context.watch<ProcessLookupsCubit>().state.customers.any(
-                        (c) => c.id == checkout.customerId,
-                      )
-                      ? checkout.customerId
-                      : null,
+                                (c) => c.id == checkout.customerId,
+                              )
+                          ? checkout.customerId
+                          : null,
                   items: context
                       .watch<ProcessLookupsCubit>()
                       .state
@@ -593,11 +592,11 @@ class _PaymentPanel extends StatelessWidget {
                         .customers
                         .firstWhere((c) => c.id == val);
                     context.read<CheckoutBloc>().add(
-                      SelectCustomerForDebtEvent(
-                        customerId: customer.id,
-                        customerName: customer.name,
-                      ),
-                    );
+                          SelectCustomerForDebtEvent(
+                            customerId: customer.id,
+                            customerName: customer.name,
+                          ),
+                        );
                   },
                 ),
               ),
@@ -611,8 +610,8 @@ class _PaymentPanel extends StatelessWidget {
                 decimal: true,
               ),
               onChanged: (val) => context.read<CheckoutBloc>().add(
-                SetPaidAmountEvent(double.tryParse(val) ?? 0),
-              ),
+                    SetPaidAmountEvent(double.tryParse(val) ?? 0),
+                  ),
             ),
           ] else ...[
             AppTextField(
@@ -690,9 +689,8 @@ class _PaymentPanel extends StatelessWidget {
                   text: 'checkout_pay_save'.lang,
                   icon: Icons.save_outlined,
                   height: 50,
-                  onPressed: canSubmit
-                      ? () => onSubmit(CheckoutAction.save)
-                      : null,
+                  onPressed:
+                      canSubmit ? () => onSubmit(CheckoutAction.save) : null,
                 ),
               ),
               const SizedBox(width: AppSpacing.s3),
@@ -700,9 +698,8 @@ class _PaymentPanel extends StatelessWidget {
                 child: AppButton(
                   text: 'checkout_pay_print'.lang,
                   icon: Icons.print_outlined,
-                  onPressed: canSubmit
-                      ? () => onSubmit(CheckoutAction.print)
-                      : null,
+                  onPressed:
+                      canSubmit ? () => onSubmit(CheckoutAction.print) : null,
                 ),
               ),
             ],

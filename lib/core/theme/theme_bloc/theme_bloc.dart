@@ -13,12 +13,12 @@ class ThemeBloc extends Bloc<ThemeEvent, ThemeState> {
   final SharedPreferences _prefs;
 
   ThemeBloc(this._prefs)
-    : super(
-        ThemeState(
-          mode: _getInitialMode(_prefs),
-          paletteId: _getInitialPaletteId(_prefs),
-        ),
-      ) {
+      : super(
+          ThemeState(
+            mode: _getInitialMode(_prefs),
+            paletteId: _getInitialPaletteId(_prefs),
+          ),
+        ) {
     // اللوحة المحفوظة لازم تتفعّل قبل أول بناء للتطبيق.
     ActivePalette.value = AppPalettes.byId(state.paletteId);
     on<ToggleThemeEvent>(_onToggleTheme);

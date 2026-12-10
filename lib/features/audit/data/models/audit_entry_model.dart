@@ -21,8 +21,7 @@ class AuditEntryModel extends AuditEntry {
       at: DateTime.parse(map['at'] as String),
       staffId: map['staffId'] as String?,
       staffName: map['staffName'] as String? ?? '',
-      action:
-          AuditAction.fromName(map['action'] as String?) ??
+      action: AuditAction.fromName(map['action'] as String?) ??
           AuditAction.settingsUpdated,
       entity: map['entity'] as String? ?? '',
       entityId: map['entityId'] as String?,

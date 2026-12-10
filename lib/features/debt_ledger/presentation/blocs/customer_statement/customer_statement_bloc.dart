@@ -8,7 +8,7 @@ class CustomerStatementBloc
   final GetCustomerStatementUseCase getCustomerStatementUseCase;
 
   CustomerStatementBloc({required this.getCustomerStatementUseCase})
-    : super(const CustomerStatementState()) {
+      : super(const CustomerStatementState()) {
     on<LoadCustomerStatementEvent>(_onLoadStatement);
   }
 

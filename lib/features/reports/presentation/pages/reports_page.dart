@@ -59,8 +59,8 @@ class _ReportsPageState extends State<ReportsPage> {
           IconButton(
             tooltip: 'simple.refresh'.lang,
             onPressed: () => context.read<ReportsBloc>().add(
-              const LoadReportsSummaryEvent(),
-            ),
+                  const LoadReportsSummaryEvent(),
+                ),
             icon: AppIcon(AppIcons.refresh),
           ),
         ],
@@ -86,8 +86,8 @@ class _ReportsPageState extends State<ReportsPage> {
                           label: Text('simple.period_${period.name}'.lang),
                           selected: period == state.period,
                           onSelected: (_) => context.read<ReportsBloc>().add(
-                            LoadReportsSummaryEvent(period: period),
-                          ),
+                                LoadReportsSummaryEvent(period: period),
+                              ),
                         ),
                         const SizedBox(width: AppSpacing.s2),
                       ],
@@ -102,8 +102,8 @@ class _ReportsPageState extends State<ReportsPage> {
                       child: AppErrorState(
                         message: state.errorMessage!.lang,
                         onRetry: () => context.read<ReportsBloc>().add(
-                          const LoadReportsSummaryEvent(),
-                        ),
+                              const LoadReportsSummaryEvent(),
+                            ),
                       ),
                     ),
                   if (summary != null) ...[

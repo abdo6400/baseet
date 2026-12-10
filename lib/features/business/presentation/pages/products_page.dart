@@ -96,8 +96,8 @@ class _ProductsPageState extends State<ProductsPage> {
                       child: products.isEmpty
                           ? _EmptyProducts(query: query.isEmpty ? null : query)
                           : wide
-                          ? _ProductsTable(products: products)
-                          : _ProductsCards(products: products),
+                              ? _ProductsTable(products: products)
+                              : _ProductsCards(products: products),
                     ),
                   ],
                 ),
@@ -157,10 +157,10 @@ class _Header extends StatelessWidget {
     final productsLabel = count == 0
         ? 'مفيش منتجات'
         : count == 1
-        ? 'صنف واحد'
-        : count <= 10
-        ? '${arabicNumber(count)} أصناف'
-        : '${arabicNumber(count)} صنف';
+            ? 'صنف واحد'
+            : count <= 10
+                ? '${arabicNumber(count)} أصناف'
+                : '${arabicNumber(count)} صنف';
     final countText = Text(
       productsLabel,
       style: theme.textTheme.bodySmall?.copyWith(
@@ -283,16 +283,16 @@ class _ProductsTable extends StatelessWidget {
               product.stockQuantity <= 0
                   ? 'خلص'
                   : product.isLowStock
-                  ? 'قرب يخلص'
-                  : 'متوفر',
+                      ? 'قرب يخلص'
+                      : 'متوفر',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.labelMedium?.copyWith(
                 color: product.stockQuantity <= 0
                     ? theme.colorScheme.error
                     : product.isLowStock
-                    ? theme.colorScheme.tertiary
-                    : theme.colorScheme.onSurfaceVariant,
+                        ? theme.colorScheme.tertiary
+                        : theme.colorScheme.onSurfaceVariant,
                 fontWeight: FontWeight.w600,
               ),
             ),

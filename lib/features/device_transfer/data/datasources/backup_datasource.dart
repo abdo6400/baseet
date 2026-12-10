@@ -83,7 +83,9 @@ class BackupDataSource {
           table,
           where: where,
           whereArgs: where == null ? null : LicenseLocalDataSource.keys,
-        )).map((row) => Map<String, Object?>.from(row)).toList();
+        ))
+            .map((row) => Map<String, Object?>.from(row))
+            .toList();
       }
       return rows;
     });

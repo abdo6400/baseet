@@ -93,9 +93,7 @@ class PurchasesLocalDataSource {
     final itemRows = await db.query('purchase_items');
     final byPurchase = <String, List<PurchaseLine>>{};
     for (final row in itemRows) {
-      byPurchase
-          .putIfAbsent(row['purchaseId'] as String, () => [])
-          .add(
+      byPurchase.putIfAbsent(row['purchaseId'] as String, () => []).add(
             PurchaseLine(
               productId: row['productId'] as String,
               productName: row['productName'] as String,
@@ -262,8 +260,7 @@ class PurchasesLocalDataSource {
         action: AuditAction.purchase,
         entity: 'purchase',
         entityId: purchaseId,
-        description:
-            'فاتورة شراء ${purchase.purchaseNumber} من '
+        description: 'فاتورة شراء ${purchase.purchaseNumber} من '
             '${purchase.supplierName} بمبلغ '
             '${purchase.totalAmount.toStringAsFixed(2)}',
         amount: purchase.totalAmount,
@@ -319,8 +316,7 @@ class PurchasesLocalDataSource {
         action: AuditAction.supplierPayment,
         entity: 'supplier',
         entityId: supplierId,
-        description:
-            'سداد للمورد ${rows.single['name']} بمبلغ '
+        description: 'سداد للمورد ${rows.single['name']} بمبلغ '
             '${value.toStringAsFixed(2)}',
         amount: value,
         reference: paymentId,
@@ -456,28 +452,29 @@ class PurchasesLocalDataSource {
   }
 
   Supplier _supplierFromMap(Map<String, Object?> row) => Supplier(
-    id: row['id'] as String,
-    name: row['name'] as String,
-    totalDebt: (row['totalDebt'] as num).toDouble(),
-    createdAt: DateTime.parse(row['createdAt'] as String),
-    phone: row['phone'] as String?,
-    notes: row['notes'] as String?,
-  );
+        id: row['id'] as String,
+        name: row['name'] as String,
+        totalDebt: (row['totalDebt'] as num).toDouble(),
+        createdAt: DateTime.parse(row['createdAt'] as String),
+        phone: row['phone'] as String?,
+        notes: row['notes'] as String?,
+      );
 
   Purchase _purchaseFromMap(
     Map<String, Object?> row,
     List<PurchaseLine> lines,
-  ) => Purchase(
-    id: row['id'] as String,
-    purchaseNumber: row['purchaseNumber'] as String,
-    supplierId: row['supplierId'] as String,
-    supplierName: row['supplierName'] as String,
-    totalAmount: (row['totalAmount'] as num).toDouble(),
-    paidAmount: (row['paidAmount'] as num).toDouble(),
-    remainingAmount: (row['remainingAmount'] as num).toDouble(),
-    paymentMethod: row['paymentMethod'] as String,
-    createdAt: DateTime.parse(row['createdAt'] as String),
-    lines: lines,
-    notes: row['notes'] as String?,
-  );
+  ) =>
+      Purchase(
+        id: row['id'] as String,
+        purchaseNumber: row['purchaseNumber'] as String,
+        supplierId: row['supplierId'] as String,
+        supplierName: row['supplierName'] as String,
+        totalAmount: (row['totalAmount'] as num).toDouble(),
+        paidAmount: (row['paidAmount'] as num).toDouble(),
+        remainingAmount: (row['remainingAmount'] as num).toDouble(),
+        paymentMethod: row['paymentMethod'] as String,
+        createdAt: DateTime.parse(row['createdAt'] as String),
+        lines: lines,
+        notes: row['notes'] as String?,
+      );
 }

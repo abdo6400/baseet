@@ -141,7 +141,9 @@ class ReceiptScannerSheet extends StatelessWidget {
               leading: Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary
+                  color: Theme.of(context)
+                      .colorScheme
+                      .primary
                       .withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),

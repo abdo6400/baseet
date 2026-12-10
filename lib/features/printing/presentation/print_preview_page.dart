@@ -233,8 +233,8 @@ class _PrintPreviewPageState extends State<PrintPreviewPage> {
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
                 : _loadError != null
-                ? Center(child: Text(_loadError!))
-                : _pagesView(theme, wide),
+                    ? Center(child: Text(_loadError!))
+                    : _pagesView(theme, wide),
           ),
           _actionsBar(theme, wide),
         ],

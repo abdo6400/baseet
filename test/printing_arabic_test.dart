@@ -44,15 +44,15 @@ void main() {
   });
 
   ProductEntity product(String name, double price) => ProductEntity(
-    id: name,
-    name: name,
-    barcode: '000',
-    categoryId: 'c1',
-    categoryName: 'بقالة',
-    buyPrice: price / 1.3,
-    sellPrice: price,
-    stockQuantity: 10,
-  );
+        id: name,
+        name: name,
+        barcode: '000',
+        categoryId: 'c1',
+        categoryName: 'بقالة',
+        buyPrice: price / 1.3,
+        sellPrice: price,
+        stockQuantity: 10,
+      );
 
   final order = OrderEntity(
     id: 'o1',

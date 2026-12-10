@@ -216,10 +216,10 @@ class _ShiftDetailPageState extends State<ShiftDetailPage> {
   }
 
   String _methodLabel(String method) => switch (method) {
-    'card' => 'checkout_card'.lang,
-    'debt' => 'checkout_debt'.lang,
-    _ => 'checkout_cash'.lang,
-  };
+        'card' => 'checkout_card'.lang,
+        'debt' => 'checkout_debt'.lang,
+        _ => 'checkout_cash'.lang,
+      };
 }
 
 class _Tile extends StatelessWidget {

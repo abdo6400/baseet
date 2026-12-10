@@ -56,13 +56,13 @@ class StaffMember extends Equatable {
 
   @override
   List<Object?> get props => [
-    id,
-    name,
-    role,
-    permissions,
-    isActive,
-    hasPin,
-    phone,
-    createdAt,
-  ];
+        id,
+        name,
+        role,
+        permissions,
+        isActive,
+        hasPin,
+        phone,
+        createdAt,
+      ];
 }

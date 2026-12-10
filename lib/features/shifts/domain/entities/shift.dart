@@ -41,19 +41,19 @@ class Shift extends Equatable {
 
   @override
   List<Object?> get props => [
-    id,
-    staffId,
-    staffName,
-    openedAt,
-    closedAt,
-    openingCash,
-    countedCash,
-    expectedCash,
-    difference,
-    status,
-    closedByName,
-    notes,
-  ];
+        id,
+        staffId,
+        staffName,
+        openedAt,
+        closedAt,
+        openingCash,
+        countedCash,
+        expectedCash,
+        difference,
+        status,
+        closedByName,
+        notes,
+      ];
 }
 
 /// حساب الوردية: كل حركة نقدية ليها سطر هنا، ومنهم بيتحسب المتوقع في الدرج.
@@ -96,17 +96,17 @@ class ShiftTotals extends Equatable {
 
   @override
   List<Object?> get props => [
-    invoiceCount,
-    returnCount,
-    salesTotal,
-    cashSales,
-    cardSales,
-    creditSales,
-    downPayments,
-    cashRefunds,
-    debtCollected,
-    taxCollected,
-  ];
+        invoiceCount,
+        returnCount,
+        salesTotal,
+        cashSales,
+        cardSales,
+        creditSales,
+        downPayments,
+        cashRefunds,
+        debtCollected,
+        taxCollected,
+      ];
 }
 
 /// فاتورة جوه وردية: بتظهر في تفاصيل الوردية عشان تعرف الوردية باعت إيه.
@@ -133,15 +133,15 @@ class ShiftInvoice extends Equatable {
 
   @override
   List<Object?> get props => [
-    id,
-    number,
-    at,
-    total,
-    paymentMethod,
-    customerName,
-    itemCount,
-    itemsSummary,
-  ];
+        id,
+        number,
+        at,
+        total,
+        paymentMethod,
+        customerName,
+        itemCount,
+        itemsSummary,
+      ];
 }
 
 /// صف في تقرير آخر اليوم: وردية واحدة بكل أرقامها.

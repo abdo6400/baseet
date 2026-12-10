@@ -98,9 +98,8 @@ class AppRouter {
                     builder: (context, state) => BlocProvider(
                       create: (_) => sl<CheckoutBloc>(),
                       child: BlocProvider(
-                        create: (_) =>
-                            ProcessLookupsCubit(sl(), sl())
-                              ..load(customers: true),
+                        create: (_) => ProcessLookupsCubit(sl(), sl())
+                          ..load(customers: true),
                         child: ProcessLookupsGate(
                           customers: true,
                           child: const CheckoutPage(),
@@ -148,9 +147,8 @@ class AppRouter {
                       return BlocProvider(
                         create: (_) => sl<PaymentVoucherBloc>(),
                         child: BlocProvider(
-                          create: (_) =>
-                              ProcessLookupsCubit(sl(), sl())
-                                ..load(customers: true),
+                          create: (_) => ProcessLookupsCubit(sl(), sl())
+                            ..load(customers: true),
                           child: ProcessLookupsGate(
                             customers: true,
                             child: PaymentVoucherPage(customerId: customerId),

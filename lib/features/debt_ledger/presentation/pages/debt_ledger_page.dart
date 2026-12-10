@@ -61,8 +61,8 @@ class _DebtLedgerPageState extends State<DebtLedgerPage> {
           IconButton(
             tooltip: 'simple.refresh'.lang,
             onPressed: () => context.read<CustomersListBloc>().add(
-              const LoadCustomersListEvent(),
-            ),
+                  const LoadCustomersListEvent(),
+                ),
             icon: AppIcon(AppIcons.refresh),
           ),
         ],
@@ -165,37 +165,37 @@ class _DebtLedgerPageState extends State<DebtLedgerPage> {
                               ),
                             )
                           : wide
-                          ? _CustomersTable(customers: state.customers)
-                          : ListView.separated(
-                              itemCount: state.customers.length,
-                              separatorBuilder: (_, __) =>
-                                  const SizedBox(height: AppSpacing.s2),
-                              itemBuilder: (context, index) {
-                                final customer = state.customers[index];
-                                return CustomerLedgerCard(
-                                  customer: customer,
-                                  onTap: () => context.push(
-                                    AppRoutes.customerStatementPath(
-                                      customer.id,
-                                    ),
-                                  ),
-                                  onVoucherTap: () async {
-                                    if (!await ensurePermission(
-                                      context,
-                                      StaffPermission.debts,
-                                    )) {
-                                      return;
-                                    }
-                                    if (!context.mounted) return;
-                                    await context.push(
-                                      AppRoutes.paymentVoucherPath(
-                                        customerId: customer.id,
+                              ? _CustomersTable(customers: state.customers)
+                              : ListView.separated(
+                                  itemCount: state.customers.length,
+                                  separatorBuilder: (_, __) =>
+                                      const SizedBox(height: AppSpacing.s2),
+                                  itemBuilder: (context, index) {
+                                    final customer = state.customers[index];
+                                    return CustomerLedgerCard(
+                                      customer: customer,
+                                      onTap: () => context.push(
+                                        AppRoutes.customerStatementPath(
+                                          customer.id,
+                                        ),
                                       ),
+                                      onVoucherTap: () async {
+                                        if (!await ensurePermission(
+                                          context,
+                                          StaffPermission.debts,
+                                        )) {
+                                          return;
+                                        }
+                                        if (!context.mounted) return;
+                                        await context.push(
+                                          AppRoutes.paymentVoucherPath(
+                                            customerId: customer.id,
+                                          ),
+                                        );
+                                      },
                                     );
                                   },
-                                );
-                              },
-                            ),
+                                ),
                     ),
                   ],
                 ),
@@ -270,8 +270,8 @@ class _CustomersTable extends StatelessWidget {
               customer.isOverdue
                   ? 'متأخر'
                   : customer.totalDebt > 0
-                  ? 'عليه دين'
-                  : 'مسدد',
+                      ? 'عليه دين'
+                      : 'مسدد',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodySmall?.copyWith(

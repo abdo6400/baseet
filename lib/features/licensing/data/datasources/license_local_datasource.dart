@@ -30,10 +30,13 @@ class LicenseLocalDataSource implements LicenseStore {
   @override
   Future<void> write(String key, String value) async {
     final db = await database.database;
-    await db.insert('store_settings', {
-      'key': key,
-      'value': value,
-    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    await db.insert(
+        'store_settings',
+        {
+          'key': key,
+          'value': value,
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   /// هوية الجهاز بتتولد مرة واحدة وتفضل ثابتة على الجهاز.

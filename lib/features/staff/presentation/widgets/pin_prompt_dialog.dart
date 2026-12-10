@@ -46,9 +46,9 @@ class _PinPromptDialogState extends State<_PinPromptDialog> {
       _wrong = false;
     });
     final ok = await context.read<StaffSessionCubit>().verify(
-      widget.staff.id,
-      _pin.text.trim(),
-    );
+          widget.staff.id,
+          _pin.text.trim(),
+        );
     if (!mounted) return;
     if (ok) {
       Navigator.of(context).pop(true);

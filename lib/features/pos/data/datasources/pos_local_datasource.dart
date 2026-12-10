@@ -99,17 +99,20 @@ class PosLocalDataSourceImpl implements PosLocalDataSource {
 
       // 2. Insert Order Items & Update Product Stock
       for (final item in order.items) {
-        await txn.insert('order_items', {
-          'id': '${order.id}_${item.product.id}',
-          'orderId': order.id,
-          'productId': item.product.id,
-          'productName': item.product.name,
-          'categoryName': item.product.categoryName,
-          'buyPrice': item.product.buyPrice,
-          'sellPrice': item.product.sellPrice,
-          'quantity': item.quantity,
-          'customPrice': item.customPrice,
-        }, conflictAlgorithm: ConflictAlgorithm.abort);
+        await txn.insert(
+            'order_items',
+            {
+              'id': '${order.id}_${item.product.id}',
+              'orderId': order.id,
+              'productId': item.product.id,
+              'productName': item.product.name,
+              'categoryName': item.product.categoryName,
+              'buyPrice': item.product.buyPrice,
+              'sellPrice': item.product.sellPrice,
+              'quantity': item.quantity,
+              'customPrice': item.customPrice,
+            },
+            conflictAlgorithm: ConflictAlgorithm.abort);
 
         final updated = await txn.rawUpdate(
           '''
@@ -183,16 +186,14 @@ class PosLocalDataSourceImpl implements PosLocalDataSource {
         }
         {
           final currentDebt = (custMaps.first['totalDebt'] as num).toDouble();
-          final newDebt =
-              DebtPolicy.addCredit(
-                currentDebt,
-                order.remainingAmount,
-                (custMaps.first['creditLimit'] as num).toDouble(),
-              ).fold(
-                (failure) =>
-                    throw ValidationException(message: failure.message),
-                (balance) => balance,
-              );
+          final newDebt = DebtPolicy.addCredit(
+            currentDebt,
+            order.remainingAmount,
+            (custMaps.first['creditLimit'] as num).toDouble(),
+          ).fold(
+            (failure) => throw ValidationException(message: failure.message),
+            (balance) => balance,
+          );
 
           await txn.update(
             'customers',
@@ -237,10 +238,10 @@ class PosLocalDataSourceImpl implements PosLocalDataSource {
 
   /// اسم طريقة الدفع بالعربي لسطر سجل التدقيق.
   String _methodLabel(PaymentMethod method) => switch (method) {
-    PaymentMethod.cash => 'نقدي',
-    PaymentMethod.card => 'بطاقة',
-    PaymentMethod.debt => 'آجل',
-  };
+        PaymentMethod.cash => 'نقدي',
+        PaymentMethod.card => 'بطاقة',
+        PaymentMethod.debt => 'آجل',
+      };
 
   /// آخر رقم فاتورة + 1. بيقرأ من الأرقام الموجودة نفسها، فمفيش عدّاد يضيع.
   Future<String> _nextInvoiceNumber(DatabaseExecutor txn) async {

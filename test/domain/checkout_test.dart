@@ -29,7 +29,8 @@ class RecordingPosRepository implements PosRepository {
   Future<Either<Failure, List<ProductEntity>>> getCatalog({
     String? categoryId,
     String? searchQuery,
-  }) async => const Right([]);
+  }) async =>
+      const Right([]);
   @override
   Future<Either<Failure, double>> getTodaySalesTotal() async => const Right(0);
 }
@@ -146,7 +147,9 @@ void main() {
     }
   });
 
-  test('debt policy rejects overpayment, nonfinite values, and credit limit overflow', () {
+  test(
+      'debt policy rejects overpayment, nonfinite values, and credit limit overflow',
+      () {
     expect(DebtPolicy.receivePayment(100, 101).isLeft(), isTrue);
     expect(DebtPolicy.receivePayment(100, double.nan).isLeft(), isTrue);
     expect(DebtPolicy.receivePayment(100, -1).isLeft(), isTrue);

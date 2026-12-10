@@ -7,7 +7,7 @@ class AddCustomerBloc extends Bloc<AddCustomerEvent, AddCustomerState> {
   final AddCustomerUseCase addCustomerUseCase;
 
   AddCustomerBloc({required this.addCustomerUseCase})
-    : super(const AddCustomerState()) {
+      : super(const AddCustomerState()) {
     on<SubmitAddCustomerEvent>(_onSubmit);
   }
 

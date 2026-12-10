@@ -32,9 +32,9 @@ void main() {
         .setMockMethodCallHandler(pathChannel, (call) async => tempDir);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-          SystemChannels.platform,
-          (call) async => null,
-        );
+      SystemChannels.platform,
+      (call) async => null,
+    );
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
     SharedPreferences.setMockInitialValues({});
@@ -76,10 +76,9 @@ void main() {
     Future<void> shoot(String name) async {
       if (capture == null) return;
       await tester.runAsync(() async {
-        final image =
-            await (boundary.currentContext!.findRenderObject()!
-                    as RenderRepaintBoundary)
-                .toImage(pixelRatio: 1);
+        final image = await (boundary.currentContext!.findRenderObject()!
+                as RenderRepaintBoundary)
+            .toImage(pixelRatio: 1);
         final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!
             .buffer
             .asUint8List();

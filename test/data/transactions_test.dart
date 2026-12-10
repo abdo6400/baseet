@@ -118,7 +118,9 @@ void main() {
     await assertNoCheckoutWrites();
   });
 
-  test('successful partial credit sale commits stock, invoice and balance together', () async {
+  test(
+      'successful partial credit sale commits stock, invoice and balance together',
+      () async {
     final result = await checkout(
       saleParams(
         items: [CartItemEntity(product: product, quantity: 2)],
@@ -139,7 +141,8 @@ void main() {
           items: [CartItemEntity(product: product)],
           paymentMethod: PaymentMethod.cash,
         ),
-      )).isLeft(),
+      ))
+          .isLeft(),
       isTrue,
     );
     expect((await db.query('products')).single['stockQuantity'], 3);

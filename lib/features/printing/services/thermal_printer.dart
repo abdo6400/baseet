@@ -6,7 +6,7 @@ class PrintResult {
   const PrintResult._(this.ok, this.message, this.bytesSent);
 
   const PrintResult.success([int bytesSent = 0])
-    : this._(true, null, bytesSent);
+      : this._(true, null, bytesSent);
 
   const PrintResult.failure(String message) : this._(false, message, 0);
 
@@ -61,10 +61,11 @@ class ThermalPrinter {
   Future<PrintResult> testConnection({
     required String host,
     int port = defaultPort,
-  }) => printBytes(
-    Uint8List.fromList(const [0x1B, 0x40]),
-    host: host,
-    port: port,
-    timeout: const Duration(seconds: 4),
-  );
+  }) =>
+      printBytes(
+        Uint8List.fromList(const [0x1B, 0x40]),
+        host: host,
+        port: port,
+        timeout: const Duration(seconds: 4),
+      );
 }

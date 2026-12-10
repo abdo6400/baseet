@@ -111,95 +111,97 @@ class _ProductEditorPageState extends State<ProductEditorPage> {
       imageUrl: original?.imageUrl,
     );
     context.read<ProductEditorCubit>().save(
-      product,
-      existing: original != null,
-    );
+          product,
+          existing: original != null,
+        );
   }
 
   /// حقول المنتج — نفسها في الصفحة (الموبايل) والحوار (الديسكتوب).
   List<Widget> _fields(BuildContext context, ProductEditorState state) => [
-    Text('simple.product_basics'.lang),
-    const SizedBox(height: 20),
-    TextFormField(
-      controller: name,
-      autofocus: true,
-      textInputAction: TextInputAction.next,
-      decoration: InputDecoration(labelText: 'simple.product_name'.lang),
-      validator: (v) =>
-          (v ?? '').trim().isEmpty ? 'common_required'.lang : null,
-    ),
-    const SizedBox(height: 16),
-    TextFormField(
-      controller: price,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      decoration: InputDecoration(labelText: 'simple.sell_price'.lang),
-      validator: (v) => number(v, required: true),
-    ),
-    const SizedBox(height: 16),
-    TextFormField(
-      controller: quantity,
-      keyboardType: TextInputType.number,
-      decoration: InputDecoration(labelText: 'simple.quantity'.lang),
-      validator: (v) => number(v, integer: true, required: true),
-    ),
-    const SizedBox(height: 16),
-    ExpansionTile(
-      tilePadding: EdgeInsets.zero,
-      title: Text('simple.more_details'.lang),
-      children: [
+        Text('simple.product_basics'.lang),
+        const SizedBox(height: 20),
         TextFormField(
-          controller: barcode,
-          decoration: InputDecoration(
-            labelText: 'simple.barcode_optional'.lang,
-            suffixIcon: IconButton(
-              tooltip: 'simple.scan'.lang,
-              icon: const Icon(Icons.qr_code_scanner),
-              onPressed: () async {
-                final result = await BarcodeScannerModal.show(context);
-                if (result != null) {
-                  barcode.text = result;
-                }
-              },
+          controller: name,
+          autofocus: true,
+          textInputAction: TextInputAction.next,
+          decoration: InputDecoration(labelText: 'simple.product_name'.lang),
+          validator: (v) =>
+              (v ?? '').trim().isEmpty ? 'common_required'.lang : null,
+        ),
+        const SizedBox(height: 16),
+        TextFormField(
+          controller: price,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(labelText: 'simple.sell_price'.lang),
+          validator: (v) => number(v, required: true),
+        ),
+        const SizedBox(height: 16),
+        TextFormField(
+          controller: quantity,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(labelText: 'simple.quantity'.lang),
+          validator: (v) => number(v, integer: true, required: true),
+        ),
+        const SizedBox(height: 16),
+        ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          title: Text('simple.more_details'.lang),
+          children: [
+            TextFormField(
+              controller: barcode,
+              decoration: InputDecoration(
+                labelText: 'simple.barcode_optional'.lang,
+                suffixIcon: IconButton(
+                  tooltip: 'simple.scan'.lang,
+                  icon: const Icon(Icons.qr_code_scanner),
+                  onPressed: () async {
+                    final result = await BarcodeScannerModal.show(context);
+                    if (result != null) {
+                      barcode.text = result;
+                    }
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: cost,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              decoration:
+                  InputDecoration(labelText: 'simple.cost_optional'.lang),
+              validator: (v) => number(v),
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: minimum,
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.done,
+              onFieldSubmitted: (_) => save(),
+              decoration: InputDecoration(labelText: 'simple.low_limit'.lang),
+              validator: (v) => number(v, integer: true),
+            ),
+            const SizedBox(height: 12),
+          ],
+        ),
+        if (state.error != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(
+              state.error!.lang,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ),
-        ),
-        const SizedBox(height: 16),
-        TextFormField(
-          controller: cost,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(labelText: 'simple.cost_optional'.lang),
-          validator: (v) => number(v),
-        ),
-        const SizedBox(height: 16),
-        TextFormField(
-          controller: minimum,
-          keyboardType: TextInputType.number,
-          textInputAction: TextInputAction.done,
-          onFieldSubmitted: (_) => save(),
-          decoration: InputDecoration(labelText: 'simple.low_limit'.lang),
-          validator: (v) => number(v, integer: true),
-        ),
-        const SizedBox(height: 12),
-      ],
-    ),
-    if (state.error != null)
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Text(
-          state.error!.lang,
-          style: TextStyle(color: Theme.of(context).colorScheme.error),
-        ),
-      ),
-  ];
+      ];
 
   String get _title =>
       (original == null ? 'simple.add_product' : 'simple.edit_product').lang;
 
   Widget _saveButton(ProductEditorState state) => FilledButton.icon(
-    onPressed: state.busy ? null : save,
-    icon: const Icon(Icons.check),
-    label: Text((state.busy ? 'simple.saving' : 'simple.save').lang),
-  );
+        onPressed: state.busy ? null : save,
+        icon: const Icon(Icons.check),
+        label: Text((state.busy ? 'simple.saving' : 'simple.save').lang),
+      );
 
   /// جسم الحوار: عنوان، محتوى بارتفاعه الطبيعي، وشريط أزرار في الآخر.
   Widget _dialogBody(BuildContext context, ProductEditorState state) {

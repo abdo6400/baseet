@@ -78,12 +78,12 @@ class CreatePurchaseParams extends Equatable {
 
   @override
   List<Object?> get props => [
-    supplierId,
-    lines,
-    paidAmount,
-    paymentMethod,
-    notes,
-  ];
+        supplierId,
+        lines,
+        paidAmount,
+        paymentMethod,
+        notes,
+      ];
 }
 
 class CreatePurchaseUseCase

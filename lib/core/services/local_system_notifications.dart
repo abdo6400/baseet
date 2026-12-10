@@ -34,10 +34,8 @@ class LocalSystemNotifications implements SystemNotifications {
     await _plugin.initialize(settings: settings);
 
     if (Platform.isAndroid) {
-      final android = _plugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >();
+      final android = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
       // القناة لازم تتكريت قبل أول إشعار، واسمها بالعربي عشان يظهر في إعدادات الجهاز.
       await android?.createNotificationChannel(
         const AndroidNotificationChannel(
@@ -86,8 +84,8 @@ class LocalSystemNotifications implements SystemNotifications {
   }
 
   static String _severityLabel(String severity) => switch (severity) {
-    'danger' => 'خطر',
-    'warning' => 'تنبيه',
-    _ => 'معلومة',
-  };
+        'danger' => 'خطر',
+        'warning' => 'تنبيه',
+        _ => 'معلومة',
+      };
 }

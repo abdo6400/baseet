@@ -37,23 +37,23 @@ class TransferRepositoryImpl implements TransferRepository {
       });
   @override
   Future<Either<Failure, bool>> saveBackup() => repositoryCall(() async {
-    final data = await backup.export();
-    final result = await FilePicker.saveFile(
-      fileName:
-          'baseet-${DateTime.now().toIso8601String().substring(0, 10)}.baseet',
-      // في file_picker 13 باراميتر type مابقاش له تأثير في saveFile، والامتداد بيتحدد من allowedExtensions.
-      allowedExtensions: ['baseet'],
-      bytes: Uint8List.fromList(utf8.encode(data.contents)),
-    );
-    return result != null;
-  });
+        final data = await backup.export();
+        final result = await FilePicker.saveFile(
+          fileName:
+              'baseet-${DateTime.now().toIso8601String().substring(0, 10)}.baseet',
+          // في file_picker 13 باراميتر type مابقاش له تأثير في saveFile، والامتداد بيتحدد من allowedExtensions.
+          allowedExtensions: ['baseet'],
+          bytes: Uint8List.fromList(utf8.encode(data.contents)),
+        );
+        return result != null;
+      });
   @override
   Future<Either<Failure, void>> restore(BackupSnapshot snapshot) =>
       repositoryCall(() => backup.restore(snapshot));
   @override
   Future<Either<Failure, TransferSession>> start() => repositoryCall(
-    () async => transfer.start((await backup.export()).contents),
-  );
+        () async => transfer.start((await backup.export()).contents),
+      );
   @override
   Future<Either<Failure, BackupSnapshot>> receive(String code) =>
       repositoryCall(() async => backup.inspect(await transfer.receive(code)));

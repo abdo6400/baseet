@@ -53,14 +53,14 @@ class CustomersListState extends Equatable {
 
   @override
   List<Object?> get props => [
-    status,
-    customers,
-    searchQuery,
-    statusFilter,
-    sortByHighest,
-    totalDebt,
-    overdueDebt,
-    todayCollections,
-    errorMessage,
-  ];
+        status,
+        customers,
+        searchQuery,
+        statusFilter,
+        sortByHighest,
+        totalDebt,
+        overdueDebt,
+        todayCollections,
+        errorMessage,
+      ];
 }

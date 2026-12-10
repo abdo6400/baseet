@@ -28,7 +28,8 @@ class StaffRepositoryImpl implements StaffRepository {
   Future<Either<Failure, bool>> verifyPin({
     required String staffId,
     required String pin,
-  }) => repositoryCall(() => local.verifyPin(staffId: staffId, pin: pin));
+  }) =>
+      repositoryCall(() => local.verifyPin(staffId: staffId, pin: pin));
 
   @override
   Future<Either<Failure, StaffMember?>> session() =>

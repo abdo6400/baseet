@@ -93,7 +93,8 @@ void main() {
         'products',
         where: 'id = ?',
         whereArgs: [productId],
-      )).single;
+      ))
+          .single;
       afterSale = row['stockQuantity'] as int;
     });
 
@@ -117,7 +118,8 @@ void main() {
         'products',
         where: 'id = ?',
         whereArgs: [productId],
-      )).single;
+      ))
+          .single;
       afterPurchase = row['stockQuantity'] as int;
     });
 

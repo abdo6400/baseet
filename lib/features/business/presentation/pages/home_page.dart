@@ -157,8 +157,7 @@ class _ForwardChevron extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isRtl = Directionality.of(context) == TextDirection.rtl;
-    final resolved =
-        color ??
+    final resolved = color ??
         IconTheme.of(context).color ??
         Theme.of(context).colorScheme.onSurface;
     return SizedBox(
@@ -665,9 +664,8 @@ class _DesktopHomeState extends State<_DesktopHome> {
     final scheme = theme.colorScheme;
     final data = widget.data;
     final state = widget.state;
-    final lowStockProducts = data.products
-        .where((p) => p.isLowStock)
-        .toList(growable: false);
+    final lowStockProducts =
+        data.products.where((p) => p.isLowStock).toList(growable: false);
     final outOfStock = data.products.where((p) => p.stockQuantity <= 0).length;
     final debtors = data.customers.where((c) => c.totalDebt > 0).length;
     final shown = data.sales.where(_matches).take(8).toList(growable: false);
@@ -961,18 +959,18 @@ class _DesktopHomeState extends State<_DesktopHome> {
                   sale.fullyReturned
                       ? 'مرتجعة'
                       : sale.hasReturn
-                      ? 'مرتجعة جزئياً'
-                      : sale.remaining > 0
-                      ? 'غير مسددة'
-                      : 'مكتملة',
+                          ? 'مرتجعة جزئياً'
+                          : sale.remaining > 0
+                              ? 'غير مسددة'
+                              : 'مكتملة',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: money?.copyWith(
                     color: sale.hasReturn
                         ? scheme.error
                         : sale.remaining > 0
-                        ? scheme.tertiary
-                        : scheme.primary,
+                            ? scheme.tertiary
+                            : scheme.primary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

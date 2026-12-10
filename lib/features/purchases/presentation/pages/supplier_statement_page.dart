@@ -264,9 +264,8 @@ class _EntryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final tone = entry.isPayment
-        ? theme.colorScheme.primary
-        : theme.colorScheme.error;
+    final tone =
+        entry.isPayment ? theme.colorScheme.primary : theme.colorScheme.error;
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpacing.s2),
       padding: const EdgeInsets.all(AppSpacing.s3),

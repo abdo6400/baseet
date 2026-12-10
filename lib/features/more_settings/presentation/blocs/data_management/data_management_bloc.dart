@@ -32,7 +32,7 @@ class DataManagementBloc
   final ClearDataUseCase clear;
   final RestoreDemoDataUseCase restore;
   DataManagementBloc(this.clear, this.restore)
-    : super(const DataManagementState()) {
+      : super(const DataManagementState()) {
     on<DataManagementEvent>((event, emit) async {
       if (state.status == DataManagementStatus.loading) return;
       emit(
@@ -41,9 +41,8 @@ class DataManagementBloc
           action: event.action,
         ),
       );
-      final result = await (event.action == DataAction.clear
-          ? clear()
-          : restore());
+      final result =
+          await (event.action == DataAction.clear ? clear() : restore());
       result.fold(
         (failure) => emit(
           DataManagementState(

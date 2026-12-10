@@ -28,9 +28,8 @@ class NotificationsPage extends StatelessWidget {
               return TextButton(
                 onPressed: state.unreadCount == 0
                     ? null
-                    : () => context
-                          .read<NotificationsCubit>()
-                          .markEverythingRead(),
+                    : () =>
+                        context.read<NotificationsCubit>().markEverythingRead(),
                 child: Text('simple.notifications_mark_all'.lang),
               );
             },
@@ -80,8 +79,8 @@ class NotificationsPage extends StatelessWidget {
                 itemBuilder: (context, index) => _NotificationTile(
                   notification: state.items[index],
                   onTap: () => context.read<NotificationsCubit>().markAsRead(
-                    state.items[index].id,
-                  ),
+                        state.items[index].id,
+                      ),
                 ),
               ),
             ),

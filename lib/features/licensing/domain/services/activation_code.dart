@@ -74,7 +74,9 @@ enum ActivationFailure {
 }
 
 class ActivationResult {
-  const ActivationResult.success() : ok = true, failure = null;
+  const ActivationResult.success()
+      : ok = true,
+        failure = null;
   const ActivationResult.failed(this.failure) : ok = false;
 
   final bool ok;
@@ -94,9 +96,8 @@ class ActivationVerifier {
     required String rawCode,
     required String deviceCode,
   }) async {
-    final cleaned = rawCode
-        .replaceAll(RegExp(r'[^0-9A-Za-z]'), '')
-        .toUpperCase();
+    final cleaned =
+        rawCode.replaceAll(RegExp(r'[^0-9A-Za-z]'), '').toUpperCase();
     if (cleaned.isEmpty) {
       return const ActivationResult.failed(ActivationFailure.empty);
     }

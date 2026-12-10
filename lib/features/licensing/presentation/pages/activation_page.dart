@@ -110,13 +110,13 @@ class _ActivationPageState extends State<ActivationPage> {
   }
 
   String? get _errorText => switch (_failure) {
-    ActivationFailure.empty => 'license.err_empty'.lang,
-    ActivationFailure.incomplete => 'license.err_incomplete'.lang,
-    ActivationFailure.notOurs => 'license.err_not_ours'.lang,
-    ActivationFailure.otherDevice => 'license.err_other_device'.lang,
-    ActivationFailure.notConfigured => 'license.err_not_configured'.lang,
-    null => null,
-  };
+        ActivationFailure.empty => 'license.err_empty'.lang,
+        ActivationFailure.incomplete => 'license.err_incomplete'.lang,
+        ActivationFailure.notOurs => 'license.err_not_ours'.lang,
+        ActivationFailure.otherDevice => 'license.err_other_device'.lang,
+        ActivationFailure.notConfigured => 'license.err_not_configured'.lang,
+        null => null,
+      };
 
   @override
   Widget build(BuildContext context) {

@@ -24,12 +24,12 @@ class AppNotification {
   bool get isUnread => readAt == null;
 
   AppNotification markedRead(DateTime at) => AppNotification(
-    id: id,
-    kind: kind,
-    title: title,
-    body: body,
-    severity: severity,
-    createdAt: createdAt,
-    readAt: at,
-  );
+        id: id,
+        kind: kind,
+        title: title,
+        body: body,
+        severity: severity,
+        createdAt: createdAt,
+        readAt: at,
+      );
 }

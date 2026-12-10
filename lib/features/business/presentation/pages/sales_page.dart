@@ -25,17 +25,17 @@ class SalesPage extends StatelessWidget {
   const SalesPage({super.key});
 
   String receipt(SaleRecord sale) => [
-    '${'simple.invoice'.lang} ${sale.number}',
-    sale.date.toLocal().toString(),
-    if (sale.customer != null) sale.customer!,
-    ...sale.lines.map(
-      (line) =>
-          '${line.name} × ${line.quantity} = ${(line.price * line.quantity).money}',
-    ),
-    '${'simple.total'.lang}: ${sale.total.money}',
-    '${'simple.paid'.lang}: ${sale.paid.money}',
-    '${'simple.remaining'.lang}: ${sale.remaining.money}',
-  ].join('\n');
+        '${'simple.invoice'.lang} ${sale.number}',
+        sale.date.toLocal().toString(),
+        if (sale.customer != null) sale.customer!,
+        ...sale.lines.map(
+          (line) =>
+              '${line.name} × ${line.quantity} = ${(line.price * line.quantity).money}',
+        ),
+        '${'simple.total'.lang}: ${sale.total.money}',
+        '${'simple.paid'.lang}: ${sale.paid.money}',
+        '${'simple.remaining'.lang}: ${sale.remaining.money}',
+      ].join('\n');
 
   /// بيفتح معاينة الطباعة للفاتورة: نفس الورقة اللي الطابعة هتطلعها،
   /// ومعاها زرار الطباعة الحرارية وحفظ PDF.
@@ -124,14 +124,14 @@ class SalesPage extends StatelessWidget {
                               subtitle: 'simple.invoices_hint'.lang,
                             )
                           : wide
-                          ? _SalesTable(
-                              sales: sales,
-                              onTap: (sale) => _showInvoice(context, sale),
-                            )
-                          : _SalesCards(
-                              sales: sales,
-                              onTap: (sale) => _showInvoice(context, sale),
-                            ),
+                              ? _SalesTable(
+                                  sales: sales,
+                                  onTap: (sale) => _showInvoice(context, sale),
+                                )
+                              : _SalesCards(
+                                  sales: sales,
+                                  onTap: (sale) => _showInvoice(context, sale),
+                                ),
                     ),
                   ],
                 ),

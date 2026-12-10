@@ -81,8 +81,8 @@ void main() {
     final stockBefore = <String, int>{};
     await tester.runAsync(() async {
       db = await sl<AppDatabase>().database;
-      debtBefore = ((await db.query('suppliers')).single['totalDebt'] as num)
-          .toDouble();
+      debtBefore =
+          ((await db.query('suppliers')).single['totalDebt'] as num).toDouble();
       for (final row in await db.query('products')) {
         stockBefore[row['id'] as String] = row['stockQuantity'] as int;
       }
@@ -145,7 +145,8 @@ void main() {
         'products',
         where: 'id = ?',
         whereArgs: [productId],
-      )).single;
+      ))
+          .single;
       stockAfter = row['stockQuantity'] as int;
       productName = row['name'] as String;
     });

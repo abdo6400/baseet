@@ -58,9 +58,9 @@ class _TaxSettingsSectionState extends State<TaxSettingsSection> {
                   onChanged: state.busy
                       ? null
                       : (value) => context.read<TaxSettingsCubit>().save(
-                          enabled: value,
-                          ratePercent: state.settings.ratePercent,
-                        ),
+                            enabled: value,
+                            ratePercent: state.settings.ratePercent,
+                          ),
                 ),
                 TextField(
                   controller: _rate,
@@ -80,9 +80,9 @@ class _TaxSettingsSectionState extends State<TaxSettingsSection> {
                               final rate =
                                   double.tryParse(_rate.text.trim()) ?? 0;
                               context.read<TaxSettingsCubit>().save(
-                                enabled: state.settings.enabled,
-                                ratePercent: rate,
-                              );
+                                    enabled: state.settings.enabled,
+                                    ratePercent: rate,
+                                  );
                             },
                       child: Text('simple.save_tax'.lang),
                     ),

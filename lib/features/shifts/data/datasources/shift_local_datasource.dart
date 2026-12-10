@@ -177,8 +177,8 @@ class ShiftLocalDataSource {
   Future<ShiftTotals> _totalsIn(DatabaseExecutor db, Shift shift) async {
     double value(List<Map<String, Object?>> rows, String key) =>
         rows.isEmpty || rows.first[key] == null
-        ? 0
-        : (rows.first[key] as num).toDouble();
+            ? 0
+            : (rows.first[key] as num).toDouble();
 
     final sales = await db.rawQuery(
       '''

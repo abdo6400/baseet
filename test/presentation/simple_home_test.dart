@@ -39,7 +39,8 @@ class HomeRepository implements BusinessRepository {
     required String name,
     required String phone,
     required String address,
-  }) async => const Right(null);
+  }) async =>
+      const Right(null);
 }
 
 class FixtureAssetLoader extends AssetLoader {
@@ -58,10 +59,9 @@ Future<void> captureScreen(
   String name,
 ) async {
   await tester.runAsync(() async {
-    final image =
-        await (boundary.currentContext!.findRenderObject()!
-                as RenderRepaintBoundary)
-            .toImage(pixelRatio: 1);
+    final image = await (boundary.currentContext!.findRenderObject()!
+            as RenderRepaintBoundary)
+        .toImage(pixelRatio: 1);
     final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!
         .buffer
         .asUint8List();

@@ -24,7 +24,7 @@ class ProcessLookupsCubit extends Cubit<ProcessLookupsState> {
   final GetCategoriesUseCase getCategories;
   final GetCustomersUseCase getCustomers;
   ProcessLookupsCubit(this.getCategories, this.getCustomers)
-    : super(const ProcessLookupsState());
+      : super(const ProcessLookupsState());
   Future<void> load({bool categories = false, bool customers = false}) async {
     emit(const ProcessLookupsState(loading: true));
     var cats = <CategoryEntity>[];
@@ -39,7 +39,9 @@ class ProcessLookupsCubit extends Cubit<ProcessLookupsState> {
     if (customers) {
       (await getCustomers(
         const GetCustomersParams(),
-      )).fold((failure) => error = failure.message, (value) => people = value);
+      ))
+          .fold(
+              (failure) => error = failure.message, (value) => people = value);
     }
     if (!isClosed) {
       emit(

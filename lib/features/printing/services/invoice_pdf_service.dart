@@ -322,16 +322,17 @@ class InvoicePdfService {
     bool bold = false,
     required PdfColor color,
     bool center = false,
-  }) => pw.Padding(
-    padding: const pw.EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-    child: pw.Text(
-      text,
-      textAlign: center ? pw.TextAlign.center : pw.TextAlign.right,
-      style: pw.TextStyle(
-        fontSize: 10,
-        fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
-        color: color,
-      ),
-    ),
-  );
+  }) =>
+      pw.Padding(
+        padding: const pw.EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+        child: pw.Text(
+          text,
+          textAlign: center ? pw.TextAlign.center : pw.TextAlign.right,
+          style: pw.TextStyle(
+            fontSize: 10,
+            fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+            color: color,
+          ),
+        ),
+      );
 }

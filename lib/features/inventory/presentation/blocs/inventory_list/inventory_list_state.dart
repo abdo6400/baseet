@@ -57,15 +57,15 @@ class InventoryListState extends Equatable {
 
   @override
   List<Object?> get props => [
-    status,
-    products,
-    categories,
-    selectedCategoryId,
-    searchQuery,
-    onlyLowStock,
-    totalProductsCount,
-    lowStockCount,
-    stockValue,
-    errorMessage,
-  ];
+        status,
+        products,
+        categories,
+        selectedCategoryId,
+        searchQuery,
+        onlyLowStock,
+        totalProductsCount,
+        lowStockCount,
+        stockValue,
+        errorMessage,
+      ];
 }

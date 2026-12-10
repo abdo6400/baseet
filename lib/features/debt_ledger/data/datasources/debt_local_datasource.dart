@@ -199,8 +199,7 @@ class DebtLocalDataSourceImpl implements DebtLocalDataSource {
         action: AuditAction.debtPayment,
         entity: 'customer',
         entityId: customerId,
-        description:
-            'تحصيل من العميل ${cust.name} بمبلغ '
+        description: 'تحصيل من العميل ${cust.name} بمبلغ '
             '${amount.toStringAsFixed(2)} والباقي عليه '
             '${newDebt.toStringAsFixed(2)}',
         amount: amount,
@@ -236,16 +235,15 @@ class DebtLocalDataSourceImpl implements DebtLocalDataSource {
 
     final double total =
         (totalResult.isNotEmpty && totalResult.first['total'] != null)
-        ? (totalResult.first['total'] as num).toDouble()
-        : 0.0;
+            ? (totalResult.first['total'] as num).toDouble()
+            : 0.0;
 
     final double overdue =
         (overdueResult.isNotEmpty && overdueResult.first['overdue'] != null)
-        ? (overdueResult.first['overdue'] as num).toDouble()
-        : 0.0;
+            ? (overdueResult.first['overdue'] as num).toDouble()
+            : 0.0;
 
-    final double todayCollections =
-        (todayCollectionsResult.isNotEmpty &&
+    final double todayCollections = (todayCollectionsResult.isNotEmpty &&
             todayCollectionsResult.first['todayCollections'] != null)
         ? (todayCollectionsResult.first['todayCollections'] as num).toDouble()
         : 0.0;

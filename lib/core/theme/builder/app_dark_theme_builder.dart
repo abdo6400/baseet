@@ -8,8 +8,7 @@ import 'package:baseet/core/theme/builder/app_text_theme_builder.dart';
 ThemeData buildAppDarkTheme({String? fontFamily, Locale? locale}) {
   // نفس خط الثيم لازم يتحدد في ستايلات الأزرار كمان، وإلا نص الزرار بيتحول
   // لمربعات فاضية على الأجهزة اللي مفيهاش الخط الافتراضي.
-  final effectiveFontFamily =
-      fontFamily ??
+  final effectiveFontFamily = fontFamily ??
       (locale?.languageCode == 'ar'
           ? AppTypographyTokens.arabicFontFamily
           : AppTypographyTokens.englishFontFamily);
@@ -32,8 +31,7 @@ ThemeData buildAppDarkTheme({String? fontFamily, Locale? locale}) {
     ),
     useMaterial3: true,
     brightness: Brightness.dark,
-    fontFamily:
-        fontFamily ??
+    fontFamily: fontFamily ??
         (locale?.languageCode == 'ar'
             ? AppTypographyTokens.arabicFontFamily
             : AppTypographyTokens.englishFontFamily),

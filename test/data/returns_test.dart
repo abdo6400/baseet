@@ -98,21 +98,19 @@ void main() {
 
   tearDown(() async => db.close());
 
-  Future<int> stockOf(String id) async =>
-      (await db.query(
-            'products',
-            where: 'id = ?',
-            whereArgs: [id],
-          )).single['stockQuantity']
-          as int;
+  Future<int> stockOf(String id) async => (await db.query(
+        'products',
+        where: 'id = ?',
+        whereArgs: [id],
+      ))
+          .single['stockQuantity'] as int;
 
-  Future<double> debtOf(String id) async =>
-      ((await db.query(
-                'customers',
-                where: 'id = ?',
-                whereArgs: [id],
-              )).single['totalDebt']
-              as num)
+  Future<double> debtOf(String id) async => ((await db.query(
+        'customers',
+        where: 'id = ?',
+        whereArgs: [id],
+      ))
+              .single['totalDebt'] as num)
           .toDouble();
 
   Future<Map<String, Object?>> orderRow() async =>

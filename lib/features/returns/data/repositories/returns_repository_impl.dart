@@ -16,12 +16,13 @@ class ReturnsRepositoryImpl implements ReturnsRepository {
     required Map<String, int> quantitiesByProduct,
     String? reason,
     bool isVoid = false,
-  }) => repositoryCall(
-    () => source.createReturn(
-      orderId: orderId,
-      quantitiesByProduct: quantitiesByProduct,
-      reason: reason,
-      isVoid: isVoid,
-    ),
-  );
+  }) =>
+      repositoryCall(
+        () => source.createReturn(
+          orderId: orderId,
+          quantitiesByProduct: quantitiesByProduct,
+          reason: reason,
+          isVoid: isVoid,
+        ),
+      );
 }

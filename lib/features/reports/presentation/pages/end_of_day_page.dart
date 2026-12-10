@@ -125,9 +125,8 @@ class _EndOfDayPageState extends State<EndOfDayPage> {
           BlocBuilder<EndOfDayCubit, EndOfDayState>(
             builder: (context, state) => IconButton(
               tooltip: 'csv.export'.lang,
-              onPressed: state.report == null
-                  ? null
-                  : () => _export(state.report!),
+              onPressed:
+                  state.report == null ? null : () => _export(state.report!),
               icon: const Icon(Icons.file_download_outlined),
             ),
           ),
@@ -191,8 +190,8 @@ class _EndOfDayPageState extends State<EndOfDayPage> {
                           DateTime.now().subtract(const Duration(days: 1)),
                         ),
                         onSelected: (_) => context.read<EndOfDayCubit>().load(
-                          DateTime.now().subtract(const Duration(days: 1)),
-                        ),
+                              DateTime.now().subtract(const Duration(days: 1)),
+                            ),
                       ),
                       const Spacer(),
                       Text(

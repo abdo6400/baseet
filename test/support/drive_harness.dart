@@ -45,24 +45,26 @@ Future<void> pumpUntilFound(
   WidgetTester tester,
   Finder finder, {
   Duration timeout = const Duration(seconds: 20),
-}) => pumpUntil(
-  tester,
-  () => finder.evaluate().isNotEmpty,
-  reason: finder.toString(),
-  timeout: timeout,
-);
+}) =>
+    pumpUntil(
+      tester,
+      () => finder.evaluate().isNotEmpty,
+      reason: finder.toString(),
+      timeout: timeout,
+    );
 
 /// بتستنى لحد ما حاجة تختفي من الشاشة.
 Future<void> pumpUntilGone(
   WidgetTester tester,
   Finder finder, {
   Duration timeout = const Duration(seconds: 20),
-}) => pumpUntil(
-  tester,
-  () => finder.evaluate().isEmpty,
-  reason: 'اختفاء $finder',
-  timeout: timeout,
-);
+}) =>
+    pumpUntil(
+      tester,
+      () => finder.evaluate().isEmpty,
+      reason: 'اختفاء $finder',
+      timeout: timeout,
+    );
 
 /// بتدوس على حاجة، وبعدين بتستنى النتيجة اللي المفروض تظهر بعدها.
 Future<void> tapAndWait(

@@ -91,7 +91,8 @@ void main() {
         'orders',
         orderBy: 'createdAt DESC',
         limit: 1,
-      )).single;
+      ))
+          .single;
       orderId = order['id'] as String;
       invoiceNumber = order['invoiceNumber'] as String;
       final items = await db.query(
@@ -100,13 +101,12 @@ void main() {
         whereArgs: [orderId],
       );
       productId = items.first['productId'] as String;
-      stockBefore =
-          (await db.query(
-                'products',
-                where: 'id = ?',
-                whereArgs: [productId],
-              )).single['stockQuantity']
-              as int;
+      stockBefore = (await db.query(
+        'products',
+        where: 'id = ?',
+        whereArgs: [productId],
+      ))
+          .single['stockQuantity'] as int;
       document = InvoiceDocument(
         storeName: 'بقالة البركة والخير',
         storePhone: '01012345678',
@@ -122,8 +122,7 @@ void main() {
               name: item['productName'] as String,
               quantity: item['quantity'] as int,
               price: (item['customPrice'] as num).toDouble(),
-              total:
-                  (item['customPrice'] as num).toDouble() *
+              total: (item['customPrice'] as num).toDouble() *
                   (item['quantity'] as int),
             ),
         ],
@@ -172,18 +171,18 @@ void main() {
     late Map<String, Object?> orderAfter;
     await tester.runAsync(() async {
       returns = await db.query('sales_returns');
-      stockAfter =
-          (await db.query(
-                'products',
-                where: 'id = ?',
-                whereArgs: [productId],
-              )).single['stockQuantity']
-              as int;
+      stockAfter = (await db.query(
+        'products',
+        where: 'id = ?',
+        whereArgs: [productId],
+      ))
+          .single['stockQuantity'] as int;
       orderAfter = (await db.query(
         'orders',
         where: 'id = ?',
         whereArgs: [orderId],
-      )).single;
+      ))
+          .single;
     });
 
     // ignore: avoid_print

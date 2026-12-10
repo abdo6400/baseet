@@ -19,7 +19,7 @@ class InventoryLocalDataSourceImpl implements InventoryLocalDataSource {
   final AppDatabase appDatabase;
 
   InventoryLocalDataSourceImpl({required AppDatabase database})
-    : appDatabase = database;
+      : appDatabase = database;
 
   @override
   Future<List<ProductModel>> getInventory({
@@ -114,8 +114,8 @@ class InventoryLocalDataSourceImpl implements InventoryLocalDataSource {
     final int lowStockCount = Sqflite.firstIntValue(lowStockResult) ?? 0;
     final double stockValue =
         (valueResult.isNotEmpty && valueResult.first['valuation'] != null)
-        ? (valueResult.first['valuation'] as num).toDouble()
-        : 0.0;
+            ? (valueResult.first['valuation'] as num).toDouble()
+            : 0.0;
 
     return InventoryStats(
       totalProducts: totalProducts,

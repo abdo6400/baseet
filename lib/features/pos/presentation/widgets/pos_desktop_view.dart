@@ -171,8 +171,8 @@ class _ProductsPanel extends StatelessWidget {
                     textInputAction: TextInputAction.done,
                     onSubmitted: onSubmitSearch,
                     onChanged: (q) => context.read<PosCatalogBloc>().add(
-                      SearchCatalogEvent(q),
-                    ),
+                          SearchCatalogEvent(q),
+                        ),
                     style: theme.textTheme.bodyMedium,
                     decoration: InputDecoration(
                       // نفس لغة الديسكتوب: خلفية بيضا، حد رفيع، ركن 10.
@@ -261,8 +261,8 @@ class _ProductsPanel extends StatelessWidget {
                           label: category.name,
                           selected: state.selectedCategoryId == category.id,
                           onTap: () => context.read<PosCatalogBloc>().add(
-                            SelectCategoryEvent(category.id),
-                          ),
+                                SelectCategoryEvent(category.id),
+                              ),
                         ),
                       ),
                   ],
@@ -302,9 +302,8 @@ class _CategoryChip extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return Material(
-      color: selected
-          ? scheme.onSurface.withValues(alpha: 0.10)
-          : scheme.surface,
+      color:
+          selected ? scheme.onSurface.withValues(alpha: 0.10) : scheme.surface,
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
@@ -490,7 +489,7 @@ class _ProductCardState extends State<_ProductCard> {
                   soldOut
                       ? 'خلص'
                       : '${'simple.quantity'.lang}: '
-                            '${arabicNumber(product.stockQuantity)}',
+                          '${arabicNumber(product.stockQuantity)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelMedium?.copyWith(
@@ -498,8 +497,8 @@ class _ProductCardState extends State<_ProductCard> {
                     color: soldOut
                         ? theme.colorScheme.error
                         : product.isLowStock
-                        ? theme.colorScheme.tertiary
-                        : theme.colorScheme.onSurfaceVariant,
+                            ? theme.colorScheme.tertiary
+                            : theme.colorScheme.onSurfaceVariant,
                     fontWeight: soldOut ? FontWeight.w700 : FontWeight.w400,
                   ),
                 ),

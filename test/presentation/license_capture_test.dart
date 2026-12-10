@@ -51,11 +51,11 @@ void main() {
     // نفسه، والمنصة مش موجودة في التست فبنرد على القناة بنفسنا.
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-          if (call.method == 'Clipboard.setData') {
-            copiedText = (call.arguments as Map)['text'] as String?;
-          }
-          return null;
-        });
+      if (call.method == 'Clipboard.setData') {
+        copiedText = (call.arguments as Map)['text'] as String?;
+      }
+      return null;
+    });
     final icons = FontLoader('MaterialIcons')
       ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
     await icons.load();
@@ -85,10 +85,9 @@ void main() {
     Future<void> shoot(String name) async {
       if (capture == null) return;
       await tester.runAsync(() async {
-        final image =
-            await (boundary.currentContext!.findRenderObject()!
-                    as RenderRepaintBoundary)
-                .toImage(pixelRatio: 1);
+        final image = await (boundary.currentContext!.findRenderObject()!
+                as RenderRepaintBoundary)
+            .toImage(pixelRatio: 1);
         final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!
             .buffer
             .asUint8List();
@@ -181,12 +180,15 @@ void main() {
     // ٤) بعد ما التجربة تخلص: بانر واضح والبيانات زي ما هي.
     await tester.runAsync(() async {
       final db = await sl<AppDatabase>().database;
-      await db.insert('store_settings', {
-        'key': LicenseLocalDataSource.trialStartKey,
-        'value': DateTime.now()
-            .subtract(const Duration(days: 40))
-            .toIso8601String(),
-      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      await db.insert(
+          'store_settings',
+          {
+            'key': LicenseLocalDataSource.trialStartKey,
+            'value': DateTime.now()
+                .subtract(const Duration(days: 40))
+                .toIso8601String(),
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace);
       await sl<LicenseCubit>().refresh();
     });
     await go('/home');

@@ -52,8 +52,8 @@ class LicenseService {
     final state = activated
         ? LicenseState.activated
         : (invoices >= invoicesLimit || days >= daysLimit)
-        ? LicenseState.trialEnded
-        : LicenseState.trial;
+            ? LicenseState.trialEnded
+            : LicenseState.trial;
     return LicenseStatus(
       state: state,
       invoicesUsed: invoices,
@@ -68,9 +68,8 @@ class LicenseService {
       deviceCode: await deviceCode(),
     );
     if (!result.ok) return result.failure;
-    final cleaned = rawCode
-        .replaceAll(RegExp(r'[^0-9A-Za-z]'), '')
-        .toUpperCase();
+    final cleaned =
+        rawCode.replaceAll(RegExp(r'[^0-9A-Za-z]'), '').toUpperCase();
     await local.write(LicenseStore.codeKey, cleaned);
     await local.write(
       LicenseStore.activatedAtKey,

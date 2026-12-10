@@ -104,7 +104,9 @@ class _ShiftsPageState extends State<ShiftsPage> {
                   const SizedBox(height: AppSpacing.s5),
                   Text(
                     'shift.history'.lang,
-                    style: Theme.of(context).textTheme.titleSmall
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleSmall
                         ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: AppSpacing.s2),
@@ -150,7 +152,7 @@ class _ShiftsPageState extends State<ShiftsPage> {
                               shift.closedAt == null
                                   ? '—'
                                   : '${formatArabicDate(shift.closedAt!)} '
-                                        '${formatArabicTime(shift.closedAt!)}',
+                                      '${formatArabicTime(shift.closedAt!)}',
                             ),
                             Text(
                               (shift.countedCash ?? 0).money,

@@ -17,7 +17,8 @@ class AuditRepositoryImpl implements AuditRepository {
     DateTime? to,
     String? staffId,
     int limit = 300,
-  }) => repositoryCall(
-    () => local.entries(from: from, to: to, staffId: staffId, limit: limit),
-  );
+  }) =>
+      repositoryCall(
+        () => local.entries(from: from, to: to, staffId: staffId, limit: limit),
+      );
 }
