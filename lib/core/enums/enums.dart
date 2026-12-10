@@ -49,11 +49,4 @@ enum TransactionType {
   }
 }
 
-enum FieldType {
-  text,
-  number,
-  phone,
-  dropdown,
-  search,
-  date,
-}
+enum FieldType { text, number, phone, dropdown, search, date }

@@ -98,9 +98,7 @@ void main() {
         .map((n) => n.debugLabel ?? '')
         .where((label) => label.startsWith('app-rail-'))
         .toList();
-    expect(order.take(8), [
-      for (var i = 0; i < 8; i++) 'app-rail-$i',
-    ]);
+    expect(order.take(8), [for (var i = 0; i < 8; i++) 'app-rail-$i']);
 
     // نبدأ من غير تركيز، وبعدين Tab واحدة بتروح لأول صف في الشريط.
     FocusManager.instance.primaryFocus?.unfocus();
@@ -112,9 +110,10 @@ void main() {
     final capture = Platform.environment['BASEET_CAPTURE_DIR'];
     if (capture != null) {
       await tester.runAsync(() async {
-        final image = await (boundary.currentContext!.findRenderObject()!
-                as RenderRepaintBoundary)
-            .toImage(pixelRatio: 1);
+        final image =
+            await (boundary.currentContext!.findRenderObject()!
+                    as RenderRepaintBoundary)
+                .toImage(pixelRatio: 1);
         final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!
             .buffer
             .asUint8List();

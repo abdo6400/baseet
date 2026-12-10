@@ -5,6 +5,7 @@ import 'package:baseet/core/common/widgets/app_data_table.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/core/theme/tokens/app_radius.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
+
 import '../../domain/entities/stock_movement.dart';
 import '../cubits/stock_movements/stock_movements_cubit.dart';
 
@@ -41,7 +42,11 @@ class StockMovementsPage extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 1100),
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.s4, AppSpacing.s3, AppSpacing.s4, AppSpacing.s6),
+                  AppSpacing.s4,
+                  AppSpacing.s3,
+                  AppSpacing.s4,
+                  AppSpacing.s6,
+                ),
                 children: [
                   _SummaryRow(totalIn: state.totalIn, totalOut: state.totalOut),
                   const SizedBox(height: AppSpacing.s4),
@@ -61,15 +66,19 @@ class StockMovementsPage extends StatelessWidget {
                           AppTableColumn(label: 'stock.product'.lang, flex: 3),
                           AppTableColumn(label: 'stock.reason'.lang, flex: 2),
                           AppTableColumn(
-                              label: 'stock.quantity'.lang,
-                              flex: 2,
-                              align: TextAlign.end),
+                            label: 'stock.quantity'.lang,
+                            flex: 2,
+                            align: TextAlign.end,
+                          ),
                           AppTableColumn(
-                              label: 'stock.balance_after'.lang,
-                              flex: 2,
-                              align: TextAlign.end),
+                            label: 'stock.balance_after'.lang,
+                            flex: 2,
+                            align: TextAlign.end,
+                          ),
                           AppTableColumn(
-                              label: 'stock.reference'.lang, flex: 2),
+                            label: 'stock.reference'.lang,
+                            flex: 2,
+                          ),
                           AppTableColumn(label: 'stock.date'.lang, flex: 2),
                         ],
                         rows: [
@@ -80,18 +89,21 @@ class StockMovementsPage extends StatelessWidget {
                               // الأرقام بالاتجاه الطبيعي عشان الإشارة تطلع الأول.
                               Directionality(
                                 textDirection: TextDirection.ltr,
-                                child: Text(_signed(movement),
-                                    textAlign: TextAlign.end,
-                                    style: TextStyle(
-                                        color: movement.isIn
-                                            ? _inColor(context)
-                                            : Theme.of(context)
-                                                .colorScheme
-                                                .error,
-                                        fontWeight: FontWeight.w700)),
+                                child: Text(
+                                  _signed(movement),
+                                  textAlign: TextAlign.end,
+                                  style: TextStyle(
+                                    color: movement.isIn
+                                        ? _inColor(context)
+                                        : Theme.of(context).colorScheme.error,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
                               ),
-                              Text('${movement.balanceAfter}',
-                                  textAlign: TextAlign.end),
+                              Text(
+                                '${movement.balanceAfter}',
+                                textAlign: TextAlign.end,
+                              ),
                               Text(movement.referenceNumber),
                               Text(_date(movement.createdAt)),
                             ],
@@ -137,10 +149,8 @@ class _TableBox extends StatelessWidget {
   const _TableBox({required this.rows, required this.child});
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-        height: (72.0 + rows * 52).clamp(180.0, 420.0),
-        child: child,
-      );
+  Widget build(BuildContext context) =>
+      SizedBox(height: (72.0 + rows * 52).clamp(180.0, 420.0), child: child);
 }
 
 /// فلتر الصنف: كل الأصناف أو صنف واحد.
@@ -158,7 +168,9 @@ class _ProductFilter extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 320),
         child: Container(
           padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.s3, vertical: AppSpacing.s1),
+            horizontal: AppSpacing.s3,
+            vertical: AppSpacing.s1,
+          ),
           decoration: BoxDecoration(
             color: theme.colorScheme.surface,
             borderRadius: BorderRadius.circular(AppRadius.md),
@@ -241,15 +253,22 @@ class _SummaryTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
           const SizedBox(height: AppSpacing.s1),
           Directionality(
             textDirection: TextDirection.ltr,
-            child: Text(value,
-                style: theme.textTheme.titleLarge
-                    ?.copyWith(color: tone, fontWeight: FontWeight.w700)),
+            child: Text(
+              value,
+              style: theme.textTheme.titleLarge?.copyWith(
+                color: tone,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
         ],
       ),
@@ -271,9 +290,12 @@ class _EmptyNote extends StatelessWidget {
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
-      child: Text(text,
-          style: theme.textTheme.bodyMedium
-              ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+      child: Text(
+        text,
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
     );
   }
 }
@@ -285,8 +307,9 @@ class _MovementCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final tone =
-        movement.isIn ? theme.colorScheme.primary : theme.colorScheme.error;
+    final tone = movement.isIn
+        ? theme.colorScheme.primary
+        : theme.colorScheme.error;
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpacing.s2),
       padding: const EdgeInsets.all(AppSpacing.s3),
@@ -300,15 +323,20 @@ class _MovementCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(movement.productName,
-                    style: theme.textTheme.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w700)),
                 Text(
-                    '${StockMovementsPage._reasonLabel(movement.reason)} · '
-                    '${movement.referenceNumber} · '
-                    '${StockMovementsPage._date(movement.createdAt)}',
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                  movement.productName,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  '${StockMovementsPage._reasonLabel(movement.reason)} · '
+                  '${movement.referenceNumber} · '
+                  '${StockMovementsPage._date(movement.createdAt)}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ],
             ),
           ),
@@ -317,13 +345,20 @@ class _MovementCard extends StatelessWidget {
             children: [
               Directionality(
                 textDirection: TextDirection.ltr,
-                child: Text(StockMovementsPage._signed(movement),
-                    style: theme.textTheme.titleSmall
-                        ?.copyWith(color: tone, fontWeight: FontWeight.w700)),
+                child: Text(
+                  StockMovementsPage._signed(movement),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: tone,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
-              Text('${'stock.balance_after'.lang} ${movement.balanceAfter}',
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              Text(
+                '${'stock.balance_after'.lang} ${movement.balanceAfter}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
             ],
           ),
         ],

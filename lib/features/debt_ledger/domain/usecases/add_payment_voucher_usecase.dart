@@ -30,12 +30,14 @@ class AddPaymentVoucherUseCase
 
   @override
   Future<Either<Failure, DebtTransactionEntity>> call(
-      AddPaymentVoucherParams params) {
+    AddPaymentVoucherParams params,
+  ) {
     if (params.customerId.isEmpty ||
         !params.amount.isFinite ||
         params.amount <= 0) {
       return Future.value(
-          const Left(ValidationFailure(message: 'validation.invalid_payment')));
+        const Left(ValidationFailure(message: 'validation.invalid_payment')),
+      );
     }
     return repository.addPaymentVoucher(
       customerId: params.customerId,

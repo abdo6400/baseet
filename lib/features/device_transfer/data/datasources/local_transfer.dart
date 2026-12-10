@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+
 import 'package:cryptography/cryptography.dart';
 import 'package:baseet/core/error/exceptions.dart';
+
 import '../../domain/entities/backup_snapshot.dart';
 
 class LocalTransfer {
@@ -23,8 +25,9 @@ class LocalTransfer {
 
   Future<TransferSession> start(String contents, {String? testHost}) async {
     await stop();
-    final interfaces =
-        await NetworkInterface.list(type: InternetAddressType.IPv4);
+    final interfaces = await NetworkInterface.list(
+      type: InternetAddressType.IPv4,
+    );
     final addresses = interfaces
         .expand((i) => i.addresses)
         .where((a) => privateHost(a.address));
@@ -37,18 +40,21 @@ class LocalTransfer {
     final bytes = await key.extractBytes();
     final secret = base64UrlEncode(bytes);
     final authentication = base64UrlEncode((await Sha256().hash(bytes)).bytes);
-    final id =
-        List.generate(24, (_) => Random.secure().nextInt(16).toRadixString(16))
-            .join();
+    final id = List.generate(
+      24,
+      (_) => Random.secure().nextInt(16).toRadixString(16),
+    ).join();
     final box = await algorithm.encrypt(utf8.encode(contents), secretKey: key);
     final envelope = jsonEncode({
       'nonce': base64Encode(box.nonce),
       'cipher': base64Encode(box.cipherText),
-      'mac': base64Encode(box.mac.bytes)
+      'mac': base64Encode(box.mac.bytes),
     });
     final expires = DateTime.now().add(const Duration(minutes: 5));
-    final server =
-        await HttpServer.bind(testHost ?? InternetAddress.anyIPv4, 0);
+    final server = await HttpServer.bind(
+      testHost ?? InternetAddress.anyIPv4,
+      0,
+    );
     _server = server;
     server.listen((request) async {
       try {
@@ -70,20 +76,18 @@ class LocalTransfer {
     });
     _expiry = Timer(const Duration(minutes: 5), stop);
     final code = Uri(
-            scheme: 'baseet',
-            host: 'transfer',
-            queryParameters: {
-              'host': host,
-              'port': server.port.toString(),
-              'id': id
-            },
-            fragment: secret)
-        .toString();
+      scheme: 'baseet',
+      host: 'transfer',
+      queryParameters: {'host': host, 'port': server.port.toString(), 'id': id},
+      fragment: secret,
+    ).toString();
     return TransferSession(code, expires);
   }
 
-  Future<String> receive(String code,
-      {bool allowLoopbackForTesting = false}) async {
+  Future<String> receive(
+    String code, {
+    bool allowLoopbackForTesting = false,
+  }) async {
     final uri = Uri.tryParse(code.trim());
     final host = uri?.queryParameters['host'] ?? '';
     final port = int.tryParse(uri?.queryParameters['port'] ?? '');
@@ -116,10 +120,13 @@ class LocalTransfer {
           .getUrl(Uri(scheme: 'http', host: host, port: port, path: '/$id'))
           .timeout(const Duration(seconds: 10));
       request.followRedirects = false;
-      request.headers.set(HttpHeaders.authorizationHeader,
-          'Bearer ${base64UrlEncode((await Sha256().hash(secret)).bytes)}');
-      final response =
-          await request.close().timeout(const Duration(seconds: 15));
+      request.headers.set(
+        HttpHeaders.authorizationHeader,
+        'Bearer ${base64UrlEncode((await Sha256().hash(secret)).bytes)}',
+      );
+      final response = await request.close().timeout(
+        const Duration(seconds: 15),
+      );
       if (response.statusCode != 200) {
         throw const ValidationException(message: 'simple.transfer_failed');
       }
@@ -131,11 +138,14 @@ class LocalTransfer {
         }
       }
       final map = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
-      final box = SecretBox(base64Decode(map['cipher'] as String),
-          nonce: base64Decode(map['nonce'] as String),
-          mac: Mac(base64Decode(map['mac'] as String)));
-      return utf8
-          .decode(await algorithm.decrypt(box, secretKey: SecretKey(secret)));
+      final box = SecretBox(
+        base64Decode(map['cipher'] as String),
+        nonce: base64Decode(map['nonce'] as String),
+        mac: Mac(base64Decode(map['mac'] as String)),
+      );
+      return utf8.decode(
+        await algorithm.decrypt(box, secretKey: SecretKey(secret)),
+      );
     } finally {
       client.close(force: true);
     }

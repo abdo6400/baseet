@@ -3,10 +3,14 @@ import 'package:baseet/core/database/app_database.dart';
 import 'package:baseet/core/utils/money.dart';
 import 'package:baseet/core/error/exceptions.dart';
 import 'package:baseet/core/services/operation_context.dart';
+
 import '../../domain/entities/purchase.dart';
+
 import 'package:baseet/features/inventory/data/datasources/stock_movement_recorder.dart';
+
 import '../../domain/entities/supplier.dart';
 import '../../domain/entities/supplier_statement.dart';
+
 import 'package:baseet/features/audit/data/datasources/audit_recorder.dart';
 import 'package:baseet/features/audit/domain/entities/audit_action.dart';
 
@@ -68,11 +72,7 @@ class PurchasesLocalDataSource {
     final db = await database.database;
     final changed = await db.update(
       'suppliers',
-      {
-        'name': cleanName,
-        'phone': _clean(phone),
-        'notes': _clean(notes),
-      },
+      {'name': cleanName, 'phone': _clean(phone), 'notes': _clean(notes)},
       where: 'id = ?',
       whereArgs: [id],
     );
@@ -84,13 +84,18 @@ class PurchasesLocalDataSource {
 
   Future<List<Purchase>> purchases({int limit = 100}) async {
     final db = await database.database;
-    final rows =
-        await db.query('purchases', orderBy: 'createdAt DESC', limit: limit);
+    final rows = await db.query(
+      'purchases',
+      orderBy: 'createdAt DESC',
+      limit: limit,
+    );
     if (rows.isEmpty) return const [];
     final itemRows = await db.query('purchase_items');
     final byPurchase = <String, List<PurchaseLine>>{};
     for (final row in itemRows) {
-      byPurchase.putIfAbsent(row['purchaseId'] as String, () => []).add(
+      byPurchase
+          .putIfAbsent(row['purchaseId'] as String, () => [])
+          .add(
             PurchaseLine(
               productId: row['productId'] as String,
               productName: row['productName'] as String,
@@ -118,12 +123,17 @@ class PurchasesLocalDataSource {
     }
     if (paidAmount < 0) {
       throw const ValidationException(
-          message: 'validation.purchase_invalid_payment');
+        message: 'validation.purchase_invalid_payment',
+      );
     }
     final db = await database.database;
     return db.transaction((txn) async {
-      final supplierRows = await txn.query('suppliers',
-          where: 'id = ?', whereArgs: [supplierId], limit: 1);
+      final supplierRows = await txn.query(
+        'suppliers',
+        where: 'id = ?',
+        whereArgs: [supplierId],
+        limit: 1,
+      );
       if (supplierRows.isEmpty) {
         throw const ValidationException(message: 'validation.supplier_missing');
       }
@@ -134,17 +144,24 @@ class PurchasesLocalDataSource {
       for (final line in lines) {
         if (line.quantity <= 0) {
           throw const ValidationException(
-              message: 'validation.purchase_bad_quantity');
+            message: 'validation.purchase_bad_quantity',
+          );
         }
         if (line.unitCost < 0) {
           throw const ValidationException(
-              message: 'validation.purchase_bad_cost');
+            message: 'validation.purchase_bad_cost',
+          );
         }
-        final productRows = await txn.query('products',
-            where: 'id = ?', whereArgs: [line.productId], limit: 1);
+        final productRows = await txn.query(
+          'products',
+          where: 'id = ?',
+          whereArgs: [line.productId],
+          limit: 1,
+        );
         if (productRows.isEmpty) {
           throw const ValidationException(
-              message: 'validation.product_missing');
+            message: 'validation.product_missing',
+          );
         }
         final product = productRows.single;
         // البضاعة تدخل المخزون، وسعر آخر شراء يبقى هو التكلفة.
@@ -157,12 +174,14 @@ class PurchasesLocalDataSource {
           where: 'id = ?',
           whereArgs: [line.productId],
         );
-        storedLines.add(PurchaseLine(
-          productId: line.productId,
-          productName: product['name'] as String,
-          quantity: line.quantity,
-          unitCost: line.unitCost,
-        ));
+        storedLines.add(
+          PurchaseLine(
+            productId: line.productId,
+            productName: product['name'] as String,
+            quantity: line.quantity,
+            unitCost: line.unitCost,
+          ),
+        );
         total += line.unitCost * line.quantity;
       }
 
@@ -170,12 +189,14 @@ class PurchasesLocalDataSource {
       final paid = double.parse(paidAmount.toStringAsFixed(2));
       if (paid > total) {
         throw const ValidationException(
-            message: 'validation.purchase_invalid_payment');
+          message: 'validation.purchase_invalid_payment',
+        );
       }
       final remaining = double.parse((total - paid).toStringAsFixed(2));
       if (paymentMethod == 'cash' && remaining > 0) {
         throw const ValidationException(
-            message: 'validation.purchase_invalid_payment');
+          message: 'validation.purchase_invalid_payment',
+        );
       }
 
       final purchaseId = clock.newId('pur');
@@ -241,7 +262,8 @@ class PurchasesLocalDataSource {
         action: AuditAction.purchase,
         entity: 'purchase',
         entityId: purchaseId,
-        description: 'فاتورة شراء ${purchase.purchaseNumber} من '
+        description:
+            'فاتورة شراء ${purchase.purchaseNumber} من '
             '${purchase.supplierName} بمبلغ '
             '${purchase.totalAmount.toStringAsFixed(2)}',
         amount: purchase.totalAmount,
@@ -260,19 +282,25 @@ class PurchasesLocalDataSource {
     final value = double.parse(amount.toStringAsFixed(2));
     if (value <= 0) {
       throw const ValidationException(
-          message: 'validation.purchase_invalid_payment');
+        message: 'validation.purchase_invalid_payment',
+      );
     }
     final db = await database.database;
     await db.transaction((txn) async {
-      final rows = await txn.query('suppliers',
-          where: 'id = ?', whereArgs: [supplierId], limit: 1);
+      final rows = await txn.query(
+        'suppliers',
+        where: 'id = ?',
+        whereArgs: [supplierId],
+        limit: 1,
+      );
       if (rows.isEmpty) {
         throw const ValidationException(message: 'validation.supplier_missing');
       }
       final debt = (rows.single['totalDebt'] as num).toDouble();
       if (value > debt) {
         throw const ValidationException(
-            message: 'validation.supplier_payment_too_much');
+          message: 'validation.supplier_payment_too_much',
+        );
       }
       await txn.rawUpdate(
         'UPDATE suppliers SET totalDebt = totalDebt - ? WHERE id = ?',
@@ -291,7 +319,8 @@ class PurchasesLocalDataSource {
         action: AuditAction.supplierPayment,
         entity: 'supplier',
         entityId: supplierId,
-        description: 'سداد للمورد ${rows.single['name']} بمبلغ '
+        description:
+            'سداد للمورد ${rows.single['name']} بمبلغ '
             '${value.toStringAsFixed(2)}',
         amount: value,
         reference: paymentId,
@@ -304,17 +333,27 @@ class PurchasesLocalDataSource {
   /// وكل سطر معاه الرصيد اللي علينا بعده.
   Future<SupplierStatement> supplierStatement(String supplierId) async {
     final db = await database.database;
-    final supplierRows = await db.query('suppliers',
-        where: 'id = ?', whereArgs: [supplierId], limit: 1);
+    final supplierRows = await db.query(
+      'suppliers',
+      where: 'id = ?',
+      whereArgs: [supplierId],
+      limit: 1,
+    );
     if (supplierRows.isEmpty) {
       throw const ValidationException(message: 'validation.supplier_missing');
     }
     final supplier = _supplierFromMap(supplierRows.single);
 
-    final purchaseRows = await db
-        .query('purchases', where: 'supplierId = ?', whereArgs: [supplierId]);
-    final paymentRows = await db.query('supplier_payments',
-        where: 'supplierId = ?', whereArgs: [supplierId]);
+    final purchaseRows = await db.query(
+      'purchases',
+      where: 'supplierId = ?',
+      whereArgs: [supplierId],
+    );
+    final paymentRows = await db.query(
+      'supplier_payments',
+      where: 'supplierId = ?',
+      whereArgs: [supplierId],
+    );
 
     final entries = <SupplierStatementEntry>[];
     for (final row in purchaseRows) {
@@ -322,36 +361,42 @@ class PurchasesLocalDataSource {
       final paid = (row['paidAmount'] as num).toDouble();
       final date = DateTime.parse(row['createdAt'] as String);
       final number = row['purchaseNumber'] as String;
-      entries.add(SupplierStatementEntry(
-        id: '${row['id']}_buy',
-        kind: SupplierStatementKind.purchase,
-        date: date,
-        amount: total,
-        balanceAfter: 0,
-        reference: number,
-      ));
-      // الفاتورة الكاش بتتسدد في نفس اللحظة، فبتظهر كدفعة معاها.
-      if (paid > 0) {
-        entries.add(SupplierStatementEntry(
-          id: '${row['id']}_paid',
-          kind: SupplierStatementKind.payment,
+      entries.add(
+        SupplierStatementEntry(
+          id: '${row['id']}_buy',
+          kind: SupplierStatementKind.purchase,
           date: date,
-          amount: paid,
+          amount: total,
           balanceAfter: 0,
           reference: number,
-          note: 'purchases.paid_with_invoice',
-        ));
+        ),
+      );
+      // الفاتورة الكاش بتتسدد في نفس اللحظة، فبتظهر كدفعة معاها.
+      if (paid > 0) {
+        entries.add(
+          SupplierStatementEntry(
+            id: '${row['id']}_paid',
+            kind: SupplierStatementKind.payment,
+            date: date,
+            amount: paid,
+            balanceAfter: 0,
+            reference: number,
+            note: 'purchases.paid_with_invoice',
+          ),
+        );
       }
     }
     for (final row in paymentRows) {
-      entries.add(SupplierStatementEntry(
-        id: row['id'] as String,
-        kind: SupplierStatementKind.payment,
-        date: DateTime.parse(row['date'] as String),
-        amount: (row['amount'] as num).toDouble(),
-        balanceAfter: 0,
-        reference: (row['notes'] as String?) ?? '',
-      ));
+      entries.add(
+        SupplierStatementEntry(
+          id: row['id'] as String,
+          kind: SupplierStatementKind.payment,
+          date: DateTime.parse(row['date'] as String),
+          amount: (row['amount'] as num).toDouble(),
+          balanceAfter: 0,
+          reference: (row['notes'] as String?) ?? '',
+        ),
+      );
     }
 
     entries.sort((a, b) {
@@ -365,15 +410,17 @@ class PurchasesLocalDataSource {
     final withBalance = <SupplierStatementEntry>[];
     for (final entry in entries) {
       running += entry.isPayment ? -entry.amount : entry.amount;
-      withBalance.add(SupplierStatementEntry(
-        id: entry.id,
-        kind: entry.kind,
-        date: entry.date,
-        amount: entry.amount,
-        balanceAfter: Money.round(running),
-        reference: entry.reference,
-        note: entry.note,
-      ));
+      withBalance.add(
+        SupplierStatementEntry(
+          id: entry.id,
+          kind: entry.kind,
+          date: entry.date,
+          amount: entry.amount,
+          balanceAfter: Money.round(running),
+          reference: entry.reference,
+          note: entry.note,
+        ),
+      );
     }
 
     return SupplierStatement(
@@ -388,15 +435,17 @@ class PurchasesLocalDataSource {
   /// إجمالي اللي علينا لكل الموردين.
   Future<double> totalSupplierDebt() async {
     final db = await database.database;
-    final row = await db
-        .rawQuery('SELECT COALESCE(SUM(totalDebt),0) AS total FROM suppliers');
+    final row = await db.rawQuery(
+      'SELECT COALESCE(SUM(totalDebt),0) AS total FROM suppliers',
+    );
     return (row.single['total'] as num).toDouble();
   }
 
   Future<String> _nextPurchaseNumber(Transaction txn) async {
     final row = await txn.rawQuery(
-        "SELECT MAX(CAST(SUBSTR(purchaseNumber, 5) AS INTEGER)) AS maxNo "
-        "FROM purchases WHERE purchaseNumber LIKE 'PUR-%'");
+      "SELECT MAX(CAST(SUBSTR(purchaseNumber, 5) AS INTEGER)) AS maxNo "
+      "FROM purchases WHERE purchaseNumber LIKE 'PUR-%'",
+    );
     final maxNo = (row.single['maxNo'] as int?) ?? 0;
     return 'PUR-${(maxNo + 1).toString().padLeft(4, '0')}';
   }
@@ -407,27 +456,28 @@ class PurchasesLocalDataSource {
   }
 
   Supplier _supplierFromMap(Map<String, Object?> row) => Supplier(
-        id: row['id'] as String,
-        name: row['name'] as String,
-        totalDebt: (row['totalDebt'] as num).toDouble(),
-        createdAt: DateTime.parse(row['createdAt'] as String),
-        phone: row['phone'] as String?,
-        notes: row['notes'] as String?,
-      );
+    id: row['id'] as String,
+    name: row['name'] as String,
+    totalDebt: (row['totalDebt'] as num).toDouble(),
+    createdAt: DateTime.parse(row['createdAt'] as String),
+    phone: row['phone'] as String?,
+    notes: row['notes'] as String?,
+  );
 
   Purchase _purchaseFromMap(
-          Map<String, Object?> row, List<PurchaseLine> lines) =>
-      Purchase(
-        id: row['id'] as String,
-        purchaseNumber: row['purchaseNumber'] as String,
-        supplierId: row['supplierId'] as String,
-        supplierName: row['supplierName'] as String,
-        totalAmount: (row['totalAmount'] as num).toDouble(),
-        paidAmount: (row['paidAmount'] as num).toDouble(),
-        remainingAmount: (row['remainingAmount'] as num).toDouble(),
-        paymentMethod: row['paymentMethod'] as String,
-        createdAt: DateTime.parse(row['createdAt'] as String),
-        lines: lines,
-        notes: row['notes'] as String?,
-      );
+    Map<String, Object?> row,
+    List<PurchaseLine> lines,
+  ) => Purchase(
+    id: row['id'] as String,
+    purchaseNumber: row['purchaseNumber'] as String,
+    supplierId: row['supplierId'] as String,
+    supplierName: row['supplierName'] as String,
+    totalAmount: (row['totalAmount'] as num).toDouble(),
+    paidAmount: (row['paidAmount'] as num).toDouble(),
+    remainingAmount: (row['remainingAmount'] as num).toDouble(),
+    paymentMethod: row['paymentMethod'] as String,
+    createdAt: DateTime.parse(row['createdAt'] as String),
+    lines: lines,
+    notes: row['notes'] as String?,
+  );
 }

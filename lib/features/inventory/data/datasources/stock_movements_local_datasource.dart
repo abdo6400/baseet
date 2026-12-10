@@ -1,4 +1,5 @@
 import 'package:baseet/core/database/app_database.dart';
+
 import '../../domain/entities/stock_movement.dart';
 
 /// قراءة سجل حركة المخزون.

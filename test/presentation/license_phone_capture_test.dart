@@ -32,7 +32,9 @@ void main() {
         .setMockMethodCallHandler(pathChannel, (call) async => tempDir);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-            SystemChannels.platform, (call) async => null);
+          SystemChannels.platform,
+          (call) async => null,
+        );
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
     SharedPreferences.setMockInitialValues({});
@@ -74,9 +76,10 @@ void main() {
     Future<void> shoot(String name) async {
       if (capture == null) return;
       await tester.runAsync(() async {
-        final image = await (boundary.currentContext!.findRenderObject()!
-                as RenderRepaintBoundary)
-            .toImage(pixelRatio: 1);
+        final image =
+            await (boundary.currentContext!.findRenderObject()!
+                    as RenderRepaintBoundary)
+                .toImage(pixelRatio: 1);
         final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!
             .buffer
             .asUint8List();
@@ -108,16 +111,19 @@ void main() {
     await go('/activation');
     for (var i = 0; i < 3; i++) {
       await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 300)));
+        () => Future<void>.delayed(const Duration(milliseconds: 300)),
+      );
       await settle(tester);
     }
     expect(find.text('الصق الكود هنا'), findsOneWidget);
     // كود الجهاز لازم يبان، مش شرطة.
     await shoot('activation');
     expect(
-      find.byWidgetPredicate((widget) =>
-          widget is SelectableText &&
-          RegExp(r'^[0-9A-Z]{8}$').hasMatch(widget.data ?? '')),
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is SelectableText &&
+            RegExp(r'^[0-9A-Z]{8}$').hasMatch(widget.data ?? ''),
+      ),
       findsOneWidget,
     );
 
@@ -126,7 +132,8 @@ void main() {
     await tester.tap(find.text('فعّل البرنامج'));
     await tester.pump();
     await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 400)));
+      () => Future<void>.delayed(const Duration(milliseconds: 400)),
+    );
     await settle(tester);
     expect(find.textContaining('الكود مش كامل'), findsOneWidget);
     await shoot('activation-error');

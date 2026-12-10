@@ -27,7 +27,7 @@ class ShiftDetailCubit extends Cubit<ShiftDetailState> {
   final GetShiftInvoicesUseCase getInvoices;
 
   ShiftDetailCubit({required this.getTotals, required this.getInvoices})
-      : super(const ShiftDetailState());
+    : super(const ShiftDetailState());
 
   Future<void> load(String shiftId) async {
     emit(const ShiftDetailState(loading: true));
@@ -35,11 +35,15 @@ class ShiftDetailCubit extends Cubit<ShiftDetailState> {
     final invoicesResult = await getInvoices(shiftId);
     totalsResult.fold(
       (failure) => emit(ShiftDetailState(error: failure.message)),
-      (totals) => emit(ShiftDetailState(
-        totals: totals,
-        invoices:
-            invoicesResult.fold((_) => const <ShiftInvoice>[], (list) => list),
-      )),
+      (totals) => emit(
+        ShiftDetailState(
+          totals: totals,
+          invoices: invoicesResult.fold(
+            (_) => const <ShiftInvoice>[],
+            (list) => list,
+          ),
+        ),
+      ),
     );
   }
 }

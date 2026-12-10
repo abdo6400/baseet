@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:baseet/features/catalog/domain/entities/product_entity.dart';
+
 import '../../../domain/entities/stock_movement.dart';
 import '../../../domain/usecases/get_inventory_usecase.dart';
 import '../../../domain/usecases/get_stock_movements_usecase.dart';
@@ -35,16 +36,18 @@ class StockMovementsCubit extends Cubit<StockMovementsState> {
   final GetInventoryUseCase getInventory;
 
   StockMovementsCubit(this.getMovements, this.getInventory)
-      : super(const StockMovementsState());
+    : super(const StockMovementsState());
 
   Future<void> load({String? productId, bool keepFilter = true}) async {
     final filter = keepFilter ? (productId ?? state.productId) : null;
-    emit(StockMovementsState(
-      movements: state.movements,
-      products: state.products,
-      productId: filter,
-      loading: true,
-    ));
+    emit(
+      StockMovementsState(
+        movements: state.movements,
+        products: state.products,
+        productId: filter,
+        loading: true,
+      ),
+    );
 
     final products = await getInventory(const GetInventoryParams());
     final movements = await getMovements(filter);
@@ -54,11 +57,13 @@ class StockMovementsCubit extends Cubit<StockMovementsState> {
     products.fold((failure) => error = failure.message, (_) {});
     movements.fold((failure) => error ??= failure.message, (_) {});
 
-    emit(StockMovementsState(
-      movements: movements.getOrElse(() => state.movements),
-      products: products.getOrElse(() => state.products),
-      productId: filter,
-      error: error,
-    ));
+    emit(
+      StockMovementsState(
+        movements: movements.getOrElse(() => state.movements),
+        products: products.getOrElse(() => state.products),
+        productId: filter,
+        error: error,
+      ),
+    );
   }
 }

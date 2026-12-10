@@ -4,8 +4,10 @@ import 'package:baseet/core/common/widgets/app_stat_tile.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/core/theme/tokens/app_radius.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
+
 import '../../domain/entities/report_period.dart';
 import '../cubits/tax_report_cubit.dart';
+
 import 'package:baseet/core/utils/money.dart';
 
 /// تقرير الضريبة لوحده: اللي اتجمع على الفواتير، واللي رجع مع المرتجعات.
@@ -56,7 +58,11 @@ class TaxReportPage extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 1100),
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.s4, AppSpacing.s3, AppSpacing.s4, AppSpacing.s6),
+                  AppSpacing.s4,
+                  AppSpacing.s3,
+                  AppSpacing.s4,
+                  AppSpacing.s6,
+                ),
                 children: [
                   Wrap(
                     spacing: AppSpacing.s2,
@@ -101,20 +107,26 @@ class TaxReportPage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('tax.report_hint'.lang,
-                            style: theme.textTheme.bodyMedium),
+                        Text(
+                          'tax.report_hint'.lang,
+                          style: theme.textTheme.bodyMedium,
+                        ),
                         const SizedBox(height: AppSpacing.s2),
                         Text(
                           '${'tax.invoices'.lang}: ${summary.invoicesCount} · '
                           '${'simple.returns_total'.lang}: ${summary.returnsCount}',
                           style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant),
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                         if (summary.isEmpty) ...[
                           const SizedBox(height: AppSpacing.s2),
-                          Text('tax.empty'.lang,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant)),
+                          Text(
+                            'tax.empty'.lang,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
                         ],
                       ],
                     ),

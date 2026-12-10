@@ -29,13 +29,16 @@ void main() {
     expect(CsvBuilder.number(12.5), '12.50');
   });
 
-  test('فئات الفلوس السريعة: الافتراضي 50/100/200/500 والقراءة بتتحمّل الغلط', () {
-    expect(QuickCashSettings.defaults, [50, 100, 200, 500]);
-    expect(QuickCashSettings.parse(null), [50, 100, 200, 500]);
-    expect(QuickCashSettings.parse(''), [50, 100, 200, 500]);
-    expect(QuickCashSettings.parse('200,50,100'), [50, 100, 200]);
-    // قيم غلط بتتشال، ولو كله غلط بنرجع للافتراضي.
-    expect(QuickCashSettings.parse('0,-5,abc'), [50, 100, 200, 500]);
-    expect(QuickCashSettings.encode([100.0, 50.5, 200.0]), '50.50,100,200');
-  });
+  test(
+    'فئات الفلوس السريعة: الافتراضي 50/100/200/500 والقراءة بتتحمّل الغلط',
+    () {
+      expect(QuickCashSettings.defaults, [50, 100, 200, 500]);
+      expect(QuickCashSettings.parse(null), [50, 100, 200, 500]);
+      expect(QuickCashSettings.parse(''), [50, 100, 200, 500]);
+      expect(QuickCashSettings.parse('200,50,100'), [50, 100, 200]);
+      // قيم غلط بتتشال، ولو كله غلط بنرجع للافتراضي.
+      expect(QuickCashSettings.parse('0,-5,abc'), [50, 100, 200, 500]);
+      expect(QuickCashSettings.encode([100.0, 50.5, 200.0]), '50.50,100,200');
+    },
+  );
 }

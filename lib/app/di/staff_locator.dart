@@ -18,15 +18,12 @@ void initStaffLocator(GetIt sl) {
   sl.registerLazySingleton(() => GetStaffSessionUseCase(sl()));
   sl.registerLazySingleton(() => SetStaffSessionUseCase(sl()));
 
-  sl.registerFactory(() => StaffCubit(
-        getStaff: sl(),
-        saveStaff: sl(),
-        deleteStaff: sl(),
-      ));
+  sl.registerFactory(
+    () => StaffCubit(getStaff: sl(), saveStaff: sl(), deleteStaff: sl()),
+  );
   // الجلسة واحدة على مستوى البرنامج: كل الشاشات بتقرا منها مين بيبيع.
-  sl.registerLazySingleton(() => StaffSessionCubit(
-        getSession: sl(),
-        setSession: sl(),
-        verifyPin: sl(),
-      ));
+  sl.registerLazySingleton(
+    () =>
+        StaffSessionCubit(getSession: sl(), setSession: sl(), verifyPin: sl()),
+  );
 }

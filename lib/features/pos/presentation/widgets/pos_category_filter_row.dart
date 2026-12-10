@@ -32,8 +32,8 @@ class PosCategoryFilterRow extends StatelessWidget {
           final displayName = cat.id == 'cat_0'
               ? StringsManager.posAllCategories.lang
               : cat.id == 'general'
-                  ? 'simple.general'.lang
-                  : cat.name;
+              ? 'simple.general'.lang
+              : cat.name;
 
           return GestureDetector(
             onTap: () => onSelect(cat.id),
@@ -53,8 +53,9 @@ class PosCategoryFilterRow extends StatelessWidget {
                 boxShadow: isSelected
                     ? [
                         BoxShadow(
-                          color:
-                              theme.colorScheme.primary.withValues(alpha: 0.2),
+                          color: theme.colorScheme.primary.withValues(
+                            alpha: 0.2,
+                          ),
                           blurRadius: 6,
                           offset: const Offset(0, 2),
                         ),

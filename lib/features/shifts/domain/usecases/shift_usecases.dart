@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 
 import 'package:baseet/core/error/failures.dart';
 import 'package:baseet/core/usecase/usecase.dart';
+
 import '../entities/shift.dart';
 import '../repositories/shift_repository.dart';
 
@@ -37,8 +38,13 @@ class CloseShiftParams extends Equatable {
   });
 
   @override
-  List<Object?> get props =>
-      [shiftId, countedCash, closedById, closedByName, notes];
+  List<Object?> get props => [
+    shiftId,
+    countedCash,
+    closedById,
+    closedByName,
+    notes,
+  ];
 }
 
 class GetCurrentShiftUseCase extends NoParamsUseCase<Shift?> {

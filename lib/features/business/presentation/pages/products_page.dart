@@ -1,4 +1,5 @@
 import 'package:baseet/core/common/breakpoints.dart';
+
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -13,8 +14,10 @@ import 'package:baseet/core/common/widgets/app_data_table.dart';
 import 'package:baseet/core/theme/tokens/app_radius.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
 import 'package:baseet/features/catalog/domain/entities/product_entity.dart';
+
 import '../cubits/business_cubit.dart';
 import 'product_editor_page.dart';
+
 import 'package:baseet/core/utils/money.dart';
 
 /// المخزون: بحث وفلتر من الهيدر، وبعدها إما جدول كثيف على الديسكتوب
@@ -93,8 +96,8 @@ class _ProductsPageState extends State<ProductsPage> {
                       child: products.isEmpty
                           ? _EmptyProducts(query: query.isEmpty ? null : query)
                           : wide
-                              ? _ProductsTable(products: products)
-                              : _ProductsCards(products: products),
+                          ? _ProductsTable(products: products)
+                          : _ProductsCards(products: products),
                     ),
                   ],
                 ),
@@ -154,10 +157,10 @@ class _Header extends StatelessWidget {
     final productsLabel = count == 0
         ? 'مفيش منتجات'
         : count == 1
-            ? 'صنف واحد'
-            : count <= 10
-                ? '${arabicNumber(count)} أصناف'
-                : '${arabicNumber(count)} صنف';
+        ? 'صنف واحد'
+        : count <= 10
+        ? '${arabicNumber(count)} أصناف'
+        : '${arabicNumber(count)} صنف';
     final countText = Text(
       productsLabel,
       style: theme.textTheme.bodySmall?.copyWith(
@@ -181,7 +184,7 @@ class _Header extends StatelessWidget {
                 children: [
                   filter,
                   const SizedBox(width: AppSpacing.s2),
-                  countText
+                  countText,
                 ],
               ),
             ],
@@ -232,8 +235,9 @@ class _ProductsTable extends StatelessWidget {
           [
             Text(
               product.name,
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(fontWeight: FontWeight.w600),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -245,18 +249,13 @@ class _ProductsTable extends StatelessWidget {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-            Text(arabicNumber(product.stockQuantity),
-                maxLines: 1, style: money),
             Text(
-              product.buyPrice.money,
+              arabicNumber(product.stockQuantity),
               maxLines: 1,
               style: money,
             ),
-            Text(
-              product.sellPrice.money,
-              maxLines: 1,
-              style: money,
-            ),
+            Text(product.buyPrice.money, maxLines: 1, style: money),
+            Text(product.sellPrice.money, maxLines: 1, style: money),
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -273,7 +272,8 @@ class _ProductsTable extends StatelessWidget {
                   iconSize: 18,
                   visualDensity: VisualDensity.compact,
                   onPressed: () => context.push(
-                      '${AppRoutes.stockMovements}?product=${product.id}'),
+                    '${AppRoutes.stockMovements}?product=${product.id}',
+                  ),
                   icon: const Icon(Icons.swap_vert),
                 ),
               ],
@@ -283,16 +283,16 @@ class _ProductsTable extends StatelessWidget {
               product.stockQuantity <= 0
                   ? 'خلص'
                   : product.isLowStock
-                      ? 'قرب يخلص'
-                      : 'متوفر',
+                  ? 'قرب يخلص'
+                  : 'متوفر',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.labelMedium?.copyWith(
                 color: product.stockQuantity <= 0
                     ? theme.colorScheme.error
                     : product.isLowStock
-                        ? theme.colorScheme.tertiary
-                        : theme.colorScheme.onSurfaceVariant,
+                    ? theme.colorScheme.tertiary
+                    : theme.colorScheme.onSurfaceVariant,
                 fontWeight: FontWeight.w600,
               ),
             ),

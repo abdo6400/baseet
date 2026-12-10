@@ -43,23 +43,31 @@ void main() {
     database = AppDatabase.forTesting(db);
     context = SequencedContext();
     checkout = ProcessCheckoutUseCase(
-        PosRepositoryImpl(
-            PosLocalDataSourceImpl(
-                database: database,
-                context: context,
-                audit: AuditRecorder(context, MutableActorContext()))),
-        context);
+      PosRepositoryImpl(
+        PosLocalDataSourceImpl(
+          database: database,
+          context: context,
+          audit: AuditRecorder(context, MutableActorContext()),
+        ),
+      ),
+      context,
+    );
     returns = ReturnsLocalDataSource(database, context);
     reports = ReportsLocalDataSourceImpl(
-            database: database,
-            context: context,
-            shifts: ShiftLocalDataSource(
-                database,
-                context,
-                AuditRecorder(context, MutableActorContext())));
+      database: database,
+      context: context,
+      shifts: ShiftLocalDataSource(
+        database,
+        context,
+        AuditRecorder(context, MutableActorContext()),
+      ),
+    );
 
-    await db
-        .insert('categories', {'id': 'c1', 'name': 'Food', 'iconName': 'grid'});
+    await db.insert('categories', {
+      'id': 'c1',
+      'name': 'Food',
+      'iconName': 'grid',
+    });
     await db.insert('products', {
       'id': 'p1',
       'name': 'Milk',
@@ -83,10 +91,12 @@ void main() {
   tearDown(() => db.close());
 
   test('report nets returns out of sales, cash and profit', () async {
-    final sale = await checkout(saleParams(
-      items: [CartItemEntity(product: product, quantity: 3)],
-      paymentMethod: PaymentMethod.cash,
-    ));
+    final sale = await checkout(
+      saleParams(
+        items: [CartItemEntity(product: product, quantity: 3)],
+        paymentMethod: PaymentMethod.cash,
+      ),
+    );
     expect(sale.isRight(), isTrue);
     final order = (await db.query('orders')).single;
 
@@ -98,12 +108,14 @@ void main() {
     final summary = await reports.getReportSummary(ReportPeriod.today);
 
     // ignore: avoid_print
-    print('REPORT: sales=${summary.totalSales.toStringAsFixed(2)} '
-        'returns=${summary.returnsTotal.toStringAsFixed(2)} '
-        'cash=${summary.cashSales.toStringAsFixed(2)} '
-        'debt=${summary.debtSales.toStringAsFixed(2)} '
-        'profit=${summary.netProfit.toStringAsFixed(2)} '
-        'invoices=${summary.totalInvoicesCount}');
+    print(
+      'REPORT: sales=${summary.totalSales.toStringAsFixed(2)} '
+      'returns=${summary.returnsTotal.toStringAsFixed(2)} '
+      'cash=${summary.cashSales.toStringAsFixed(2)} '
+      'debt=${summary.debtSales.toStringAsFixed(2)} '
+      'profit=${summary.netProfit.toStringAsFixed(2)} '
+      'invoices=${summary.totalInvoicesCount}',
+    );
 
     // 3 حبات بـ10 = 30، رجع منها 1 = 10، فالباقي 20 كاش.
     expect(summary.totalSales, 30);

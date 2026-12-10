@@ -8,7 +8,8 @@ import 'package:baseet/core/theme/builder/app_text_theme_builder.dart';
 ThemeData buildAppLightTheme({String? fontFamily, Locale? locale}) {
   // نفس الخط المستخدم في الثيم لازم يتحدد في ستايلات النافبار، وإلا النص العربي
   // بيتحول لمربعات فاضية على الشاشات الكبيرة.
-  final effectiveFontFamily = fontFamily ??
+  final effectiveFontFamily =
+      fontFamily ??
       (locale?.languageCode == 'ar'
           ? AppTypographyTokens.arabicFontFamily
           : AppTypographyTokens.englishFontFamily);
@@ -31,7 +32,8 @@ ThemeData buildAppLightTheme({String? fontFamily, Locale? locale}) {
     ),
     useMaterial3: true,
     brightness: Brightness.light,
-    fontFamily: fontFamily ??
+    fontFamily:
+        fontFamily ??
         (locale?.languageCode == 'ar'
             ? AppTypographyTokens.arabicFontFamily
             : AppTypographyTokens.englishFontFamily),
@@ -79,7 +81,9 @@ ThemeData buildAppLightTheme({String? fontFamily, Locale? locale}) {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.lg),
         side: BorderSide(
-            color: AppLightSemanticTokens.borderTertiary, width: 1.0),
+          color: AppLightSemanticTokens.borderTertiary,
+          width: 1.0,
+        ),
       ),
     ),
     inputDecorationTheme: buildAppInputTheme(

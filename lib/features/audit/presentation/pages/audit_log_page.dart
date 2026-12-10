@@ -9,6 +9,7 @@ import 'package:baseet/core/theme/tokens/app_spacing.dart';
 import 'package:baseet/core/utils/csv_builder.dart';
 import 'package:baseet/core/utils/money.dart';
 import 'package:baseet/features/staff/presentation/cubits/staff_cubit.dart';
+
 import '../../domain/entities/audit_action.dart';
 import '../../domain/entities/audit_entry.dart';
 import '../cubits/audit_cubit.dart';
@@ -60,11 +61,15 @@ class _AuditLogPageState extends State<AuditLogPage> {
       content: csv,
     );
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(path == null
-          ? 'csv.cancelled'.lang
-          : 'csv.saved'.trArgs(args: [path])),
-    ));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          path == null
+              ? 'csv.cancelled'.lang
+              : 'csv.saved'.trArgs(args: [path]),
+        ),
+      ),
+    );
   }
 
   @override
@@ -77,8 +82,9 @@ class _AuditLogPageState extends State<AuditLogPage> {
           BlocBuilder<AuditCubit, AuditState>(
             builder: (context, state) => IconButton(
               tooltip: 'csv.export'.lang,
-              onPressed:
-                  state.entries.isEmpty ? null : () => _export(state.entries),
+              onPressed: state.entries.isEmpty
+                  ? null
+                  : () => _export(state.entries),
               icon: const Icon(Icons.file_download_outlined),
             ),
           ),
@@ -97,7 +103,11 @@ class _AuditLogPageState extends State<AuditLogPage> {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.s4, AppSpacing.s3, AppSpacing.s4, AppSpacing.s2),
+                  AppSpacing.s4,
+                  AppSpacing.s3,
+                  AppSpacing.s4,
+                  AppSpacing.s2,
+                ),
                 child: Wrap(
                   spacing: AppSpacing.s2,
                   runSpacing: AppSpacing.s2,
@@ -151,7 +161,9 @@ class _AuditLogPageState extends State<AuditLogPage> {
                     }
                     if (state.error != null) {
                       return AppErrorState(
-                          message: state.error!.lang, onRetry: _reload);
+                        message: state.error!.lang,
+                        onRetry: _reload,
+                      );
                     }
                     if (state.entries.isEmpty) {
                       return AppEmptyState(
@@ -161,8 +173,12 @@ class _AuditLogPageState extends State<AuditLogPage> {
                       );
                     }
                     return ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(AppSpacing.s4,
-                          AppSpacing.s2, AppSpacing.s4, AppSpacing.s6),
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.s4,
+                        AppSpacing.s2,
+                        AppSpacing.s4,
+                        AppSpacing.s6,
+                      ),
                       itemCount: state.entries.length,
                       separatorBuilder: (_, __) =>
                           const SizedBox(height: AppSpacing.s2),
@@ -182,11 +198,11 @@ class _AuditLogPageState extends State<AuditLogPage> {
   }
 
   Color _tone(AuditAction action, ThemeData theme) => switch (action.group) {
-        AuditGroup.money => theme.colorScheme.primary,
-        AuditGroup.stock => theme.colorScheme.tertiary,
-        AuditGroup.people => theme.colorScheme.secondary,
-        AuditGroup.management => theme.colorScheme.onSurfaceVariant,
-      };
+    AuditGroup.money => theme.colorScheme.primary,
+    AuditGroup.stock => theme.colorScheme.tertiary,
+    AuditGroup.people => theme.colorScheme.secondary,
+    AuditGroup.management => theme.colorScheme.onSurfaceVariant,
+  };
 }
 
 class _AuditRow extends StatelessWidget {
@@ -199,7 +215,9 @@ class _AuditRow extends StatelessWidget {
     final theme = Theme.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.s3, vertical: AppSpacing.s3),
+        horizontal: AppSpacing.s3,
+        vertical: AppSpacing.s3,
+      ),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(AppRadius.md),
@@ -222,33 +240,44 @@ class _AuditRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // الأرقام في الوصف عربية زي باقي البرنامج.
-                Text(arabicNumber(entry.description),
-                    style: const TextStyle(
-                        fontSize: 13.5, fontWeight: FontWeight.w600)),
+                Text(
+                  arabicNumber(entry.description),
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 const SizedBox(height: 4),
                 Wrap(
                   spacing: AppSpacing.s2,
                   children: [
-                    Text(entry.action.labelKey.lang,
-                        style: theme.textTheme.bodySmall
-                            ?.copyWith(color: color)),
-                    Text('· ${entry.staffName}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant)),
                     Text(
-                        '· ${formatArabicDate(entry.at)} '
-                        '${formatArabicTime(entry.at)}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant)),
+                      entry.action.labelKey.lang,
+                      style: theme.textTheme.bodySmall?.copyWith(color: color),
+                    ),
+                    Text(
+                      '· ${entry.staffName}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    Text(
+                      '· ${formatArabicDate(entry.at)} '
+                      '${formatArabicTime(entry.at)}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                   ],
                 ),
               ],
             ),
           ),
           if (entry.amount != null)
-            Text(entry.amount!.money,
-                style: const TextStyle(
-                    fontSize: 13, fontWeight: FontWeight.w700)),
+            Text(
+              entry.amount!.money,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+            ),
         ],
       ),
     );

@@ -8,7 +8,10 @@ class BaseetMockData {
   static List<CategoryEntity> initialCategories = [
     const CategoryEntity(id: 'cat_0', name: 'الكل', iconName: 'apps'),
     const CategoryEntity(
-        id: 'cat_1', name: 'المشروبات', iconName: 'local_drink'),
+      id: 'cat_1',
+      name: 'المشروبات',
+      iconName: 'local_drink',
+    ),
     const CategoryEntity(id: 'cat_2', name: 'البقوليات', iconName: 'grain'),
     const CategoryEntity(id: 'cat_3', name: 'الألبان', iconName: 'egg'),
     const CategoryEntity(id: 'cat_4', name: 'المعلبات', iconName: 'inventory'),
@@ -25,8 +28,7 @@ class BaseetMockData {
       sellPrice: 50.0,
       stockQuantity: 12,
       minStockLimit: 5,
-      imageUrl:
-          'https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=300&q=80',
+      imageUrl: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=300&q=80',
     ),
     const ProductEntity(
       id: 'prod_2',
@@ -38,8 +40,7 @@ class BaseetMockData {
       sellPrice: 15.0,
       stockQuantity: 45,
       minStockLimit: 10,
-      imageUrl:
-          'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=300&q=80',
+      imageUrl: 'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=300&q=80',
     ),
     const ProductEntity(
       id: 'prod_3',
@@ -51,8 +52,7 @@ class BaseetMockData {
       sellPrice: 35.0,
       stockQuantity: 8,
       minStockLimit: 3,
-      imageUrl:
-          'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=300&q=80',
+      imageUrl: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=300&q=80',
     ),
     const ProductEntity(
       id: 'prod_4',
@@ -64,8 +64,7 @@ class BaseetMockData {
       sellPrice: 85.0,
       stockQuantity: 2,
       minStockLimit: 4,
-      imageUrl:
-          'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=300&q=80',
+      imageUrl: 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=300&q=80',
     ),
     const ProductEntity(
       id: 'prod_5',
@@ -77,8 +76,7 @@ class BaseetMockData {
       sellPrice: 48.0,
       stockQuantity: 20,
       minStockLimit: 5,
-      imageUrl:
-          'https://images.unsplash.com/photo-1576092768241-dec231879fc3?auto=format&fit=crop&w=300&q=80',
+      imageUrl: 'https://images.unsplash.com/photo-1576092768241-dec231879fc3?auto=format&fit=crop&w=300&q=80',
     ),
     const ProductEntity(
       id: 'prod_6',
@@ -90,8 +88,7 @@ class BaseetMockData {
       sellPrice: 34.0,
       stockQuantity: 15,
       minStockLimit: 5,
-      imageUrl:
-          'https://images.unsplash.com/photo-1486297678162-eb2a19b0a32d?auto=format&fit=crop&w=300&q=80',
+      imageUrl: 'https://images.unsplash.com/photo-1486297678162-eb2a19b0a32d?auto=format&fit=crop&w=300&q=80',
     ),
   ];
 

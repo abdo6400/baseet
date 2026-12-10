@@ -30,23 +30,29 @@ void main() {
 
   setUpAll(() async {
     final loader = FontLoader('IBM Plex Sans Arabic')
-      ..addFont(rootBundle.load(
-          'assets/fonts/IBM_Plex_Sans_Arabic/IBMPlexSansArabic-Regular.ttf'))
-      ..addFont(rootBundle.load(
-          'assets/fonts/IBM_Plex_Sans_Arabic/IBMPlexSansArabic-Bold.ttf'));
+      ..addFont(
+        rootBundle.load(
+          'assets/fonts/IBM_Plex_Sans_Arabic/IBMPlexSansArabic-Regular.ttf',
+        ),
+      )
+      ..addFont(
+        rootBundle.load(
+          'assets/fonts/IBM_Plex_Sans_Arabic/IBMPlexSansArabic-Bold.ttf',
+        ),
+      );
     await loader.load();
   });
 
   ProductEntity product(String name, double price) => ProductEntity(
-        id: name,
-        name: name,
-        barcode: '000',
-        categoryId: 'c1',
-        categoryName: 'بقالة',
-        buyPrice: price / 1.3,
-        sellPrice: price,
-        stockQuantity: 10,
-      );
+    id: name,
+    name: name,
+    barcode: '000',
+    categoryId: 'c1',
+    categoryName: 'بقالة',
+    buyPrice: price / 1.3,
+    sellPrice: price,
+    stockQuantity: 10,
+  );
 
   final order = OrderEntity(
     id: 'o1',
@@ -55,7 +61,9 @@ void main() {
       CartItemEntity(product: product('شاي العروسة 250 جم', 48), quantity: 2),
       CartItemEntity(product: product('زيت عافية ذرة 800 مل', 85)),
       CartItemEntity(
-          product: product('جبنة دومي بيضاء 500 جم', 34), quantity: 3),
+        product: product('جبنة دومي بيضاء 500 جم', 34),
+        quantity: 3,
+      ),
     ],
     totalAmount: 283,
     paidAmount: 170,
@@ -73,7 +81,9 @@ void main() {
       CartItemEntity(product: product('شاي العروسة 250 جم', 48), quantity: 2),
       CartItemEntity(product: product('زيت عافية ذرة 800 مل', 85)),
       CartItemEntity(
-          product: product('جبنة دومي بيضاء 500 جم', 34), quantity: 3),
+        product: product('جبنة دومي بيضاء 500 جم', 34),
+        quantity: 3,
+      ),
     ],
     totalAmount: 322.62,
     taxAmount: 39.62,

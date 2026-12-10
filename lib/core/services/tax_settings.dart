@@ -26,8 +26,11 @@ class TaxSettingsStore {
 
   Future<TaxSettings> read() async {
     final db = await database.database;
-    final rows = await db.query('store_settings',
-        where: 'key IN (?, ?)', whereArgs: [enabledKey, rateKey]);
+    final rows = await db.query(
+      'store_settings',
+      where: 'key IN (?, ?)',
+      whereArgs: [enabledKey, rateKey],
+    );
     String? value(String key) => rows
         .where((row) => row['key'] == key)
         .map((row) => row['value'] as String)
@@ -41,12 +44,14 @@ class TaxSettingsStore {
   Future<void> save(TaxSettings settings) async {
     final db = await database.database;
     await db.transaction((txn) async {
-      await txn.insert('store_settings',
-          {'key': enabledKey, 'value': settings.enabled ? '1' : '0'},
-          conflictAlgorithm: ConflictAlgorithm.replace);
-      await txn.insert('store_settings',
-          {'key': rateKey, 'value': settings.ratePercent.toString()},
-          conflictAlgorithm: ConflictAlgorithm.replace);
+      await txn.insert('store_settings', {
+        'key': enabledKey,
+        'value': settings.enabled ? '1' : '0',
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      await txn.insert('store_settings', {
+        'key': rateKey,
+        'value': settings.ratePercent.toString(),
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
     });
   }
 }

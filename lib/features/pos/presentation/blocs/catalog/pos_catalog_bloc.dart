@@ -22,15 +22,22 @@ class PosCatalogBloc extends Bloc<PosCatalogEvent, PosCatalogState> {
   }
 
   Future<void> _onLoadCatalog(
-      LoadPosCatalogEvent event, Emitter<PosCatalogState> emit) async {
+    LoadPosCatalogEvent event,
+    Emitter<PosCatalogState> emit,
+  ) async {
     emit(state.copyWith(status: PosCatalogStatus.loading));
 
     final salesResult = await getTodaySalesUseCase();
     if (salesResult.isLeft()) {
       salesResult.fold(
-          (failure) => emit(state.copyWith(
-              status: PosCatalogStatus.error, errorMessage: failure.message)),
-          (_) {});
+        (failure) => emit(
+          state.copyWith(
+            status: PosCatalogStatus.error,
+            errorMessage: failure.message,
+          ),
+        ),
+        (_) {},
+      );
       return;
     }
     final double sales = salesResult.fold((l) => 0.0, (r) => r);
@@ -38,14 +45,19 @@ class PosCatalogBloc extends Bloc<PosCatalogEvent, PosCatalogState> {
     final categoriesResult = await getCategoriesUseCase();
     if (categoriesResult.isLeft()) {
       categoriesResult.fold(
-          (failure) => emit(state.copyWith(
-              status: PosCatalogStatus.error, errorMessage: failure.message)),
-          (_) {});
+        (failure) => emit(
+          state.copyWith(
+            status: PosCatalogStatus.error,
+            errorMessage: failure.message,
+          ),
+        ),
+        (_) {},
+      );
       return;
     }
     final allCats = categoriesResult.fold(
       (l) => <CategoryEntity>[
-        const CategoryEntity(id: 'cat_0', name: 'الكل', iconName: 'grid')
+        const CategoryEntity(id: 'cat_0', name: 'الكل', iconName: 'grid'),
       ],
       (cats) => [
         const CategoryEntity(id: 'cat_0', name: 'الكل', iconName: 'grid'),
@@ -53,36 +65,54 @@ class PosCatalogBloc extends Bloc<PosCatalogEvent, PosCatalogState> {
       ],
     );
 
-    final catalogResult = await getCatalogUseCase(GetPosCatalogParams(
-      categoryId: event.categoryId ?? state.selectedCategoryId,
-      searchQuery: event.searchQuery ?? state.searchQuery,
-    ));
+    final catalogResult = await getCatalogUseCase(
+      GetPosCatalogParams(
+        categoryId: event.categoryId ?? state.selectedCategoryId,
+        searchQuery: event.searchQuery ?? state.searchQuery,
+      ),
+    );
 
     catalogResult.fold(
-      (failure) => emit(state.copyWith(
-        status: PosCatalogStatus.error,
-        errorMessage: failure.message,
-      )),
-      (products) => emit(state.copyWith(
-        status: PosCatalogStatus.loaded,
-        products: products,
-        categories: allCats,
-        todaySales: sales,
-      )),
+      (failure) => emit(
+        state.copyWith(
+          status: PosCatalogStatus.error,
+          errorMessage: failure.message,
+        ),
+      ),
+      (products) => emit(
+        state.copyWith(
+          status: PosCatalogStatus.loaded,
+          products: products,
+          categories: allCats,
+          todaySales: sales,
+        ),
+      ),
     );
   }
 
   Future<void> _onSelectCategory(
-      SelectCategoryEvent event, Emitter<PosCatalogState> emit) async {
+    SelectCategoryEvent event,
+    Emitter<PosCatalogState> emit,
+  ) async {
     emit(state.copyWith(selectedCategoryId: event.categoryId));
-    add(LoadPosCatalogEvent(
-        categoryId: event.categoryId, searchQuery: state.searchQuery));
+    add(
+      LoadPosCatalogEvent(
+        categoryId: event.categoryId,
+        searchQuery: state.searchQuery,
+      ),
+    );
   }
 
   Future<void> _onSearchCatalog(
-      SearchCatalogEvent event, Emitter<PosCatalogState> emit) async {
+    SearchCatalogEvent event,
+    Emitter<PosCatalogState> emit,
+  ) async {
     emit(state.copyWith(searchQuery: event.query));
-    add(LoadPosCatalogEvent(
-        categoryId: state.selectedCategoryId, searchQuery: event.query));
+    add(
+      LoadPosCatalogEvent(
+        categoryId: state.selectedCategoryId,
+        searchQuery: event.query,
+      ),
+    );
   }
 }

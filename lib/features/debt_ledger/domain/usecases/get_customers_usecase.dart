@@ -29,7 +29,8 @@ class GetCustomersUseCase
 
   @override
   Future<Either<Failure, List<CustomerEntity>>> call(
-      GetCustomersParams params) {
+    GetCustomersParams params,
+  ) {
     return repository.getCustomers(
       searchQuery: params.searchQuery,
       statusFilter: params.statusFilter,

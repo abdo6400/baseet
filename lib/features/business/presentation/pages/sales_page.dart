@@ -1,4 +1,5 @@
 import 'package:baseet/core/common/breakpoints.dart';
+
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -12,8 +13,10 @@ import 'package:baseet/core/theme/tokens/app_radius.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
 import 'package:baseet/features/printing/domain/invoice_document.dart';
 import 'package:baseet/features/printing/presentation/print_preview_page.dart';
+
 import '../../domain/entities/business_data.dart';
 import '../cubits/business_cubit.dart';
+
 import 'package:baseet/core/utils/money.dart';
 
 /// المبيعات السابقة: فاتورة فاتورة، وبالضغط عليها يبان نص الفاتورة اللي
@@ -22,15 +25,17 @@ class SalesPage extends StatelessWidget {
   const SalesPage({super.key});
 
   String receipt(SaleRecord sale) => [
-        '${'simple.invoice'.lang} ${sale.number}',
-        sale.date.toLocal().toString(),
-        if (sale.customer != null) sale.customer!,
-        ...sale.lines.map((line) =>
-            '${line.name} × ${line.quantity} = ${(line.price * line.quantity).money}'),
-        '${'simple.total'.lang}: ${sale.total.money}',
-        '${'simple.paid'.lang}: ${sale.paid.money}',
-        '${'simple.remaining'.lang}: ${sale.remaining.money}',
-      ].join('\n');
+    '${'simple.invoice'.lang} ${sale.number}',
+    sale.date.toLocal().toString(),
+    if (sale.customer != null) sale.customer!,
+    ...sale.lines.map(
+      (line) =>
+          '${line.name} × ${line.quantity} = ${(line.price * line.quantity).money}',
+    ),
+    '${'simple.total'.lang}: ${sale.total.money}',
+    '${'simple.paid'.lang}: ${sale.paid.money}',
+    '${'simple.remaining'.lang}: ${sale.remaining.money}',
+  ].join('\n');
 
   /// بيفتح معاينة الطباعة للفاتورة: نفس الورقة اللي الطابعة هتطلعها،
   /// ومعاها زرار الطباعة الحرارية وحفظ PDF.
@@ -119,14 +124,14 @@ class SalesPage extends StatelessWidget {
                               subtitle: 'simple.invoices_hint'.lang,
                             )
                           : wide
-                              ? _SalesTable(
-                                  sales: sales,
-                                  onTap: (sale) => _showInvoice(context, sale),
-                                )
-                              : _SalesCards(
-                                  sales: sales,
-                                  onTap: (sale) => _showInvoice(context, sale),
-                                ),
+                          ? _SalesTable(
+                              sales: sales,
+                              onTap: (sale) => _showInvoice(context, sale),
+                            )
+                          : _SalesCards(
+                              sales: sales,
+                              onTap: (sale) => _showInvoice(context, sale),
+                            ),
                     ),
                   ],
                 ),
@@ -165,11 +170,7 @@ class _SalesTable extends StatelessWidget {
       rows: [
         for (final sale in sales)
           [
-            Text(
-              sale.number,
-              maxLines: 1,
-              style: money,
-            ),
+            Text(sale.number, maxLines: 1, style: money),
             Text(
               sale.customer ?? 'simple.cash_customer'.lang,
               maxLines: 1,

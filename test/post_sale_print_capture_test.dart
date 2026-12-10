@@ -32,9 +32,8 @@ Future<void> settle(WidgetTester tester, {int rounds = 20}) async {
   }
 }
 
-Future<void> realTime(WidgetTester tester, int ms) => tester.runAsync(
-      () => Future<void>.delayed(Duration(milliseconds: ms)),
-    );
+Future<void> realTime(WidgetTester tester, int ms) =>
+    tester.runAsync(() => Future<void>.delayed(Duration(milliseconds: ms)));
 
 Future<void> capture(WidgetTester tester, GlobalKey key, String name) async {
   final dir = Platform.environment['BASEET_CAPTURE_DIR'];
@@ -79,8 +78,9 @@ void main() {
 
   tearDownAll(() async => sl.reset());
 
-  testWidgets('a completed sale opens its receipt and prints it',
-      (tester) async {
+  testWidgets('a completed sale opens its receipt and prints it', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -153,8 +153,11 @@ void main() {
     await realTime(tester, 1200);
     await settle(tester, rounds: 25);
 
-    expect(find.text('معاينة الطباعة'), findsOneWidget,
-        reason: 'معاينة الفاتورة ما فتحتش بعد البيع');
+    expect(
+      find.text('معاينة الطباعة'),
+      findsOneWidget,
+      reason: 'معاينة الفاتورة ما فتحتش بعد البيع',
+    );
     await capture(tester, boundary, 'post-sale-preview-1280');
 
     // طباعة حرارية حقيقية من المعاينة

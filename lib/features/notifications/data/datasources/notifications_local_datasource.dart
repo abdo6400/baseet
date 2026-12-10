@@ -1,6 +1,7 @@
 import 'package:baseet/core/database/app_database.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:baseet/core/services/operation_context.dart';
+
 import '../../domain/entities/app_notification.dart';
 import '../../domain/entities/notifications_refresh.dart';
 
@@ -70,8 +71,7 @@ class NotificationsLocalDataSource {
         DateTime(now.year, now.month, now.day).toIso8601String(),
         DateTime(now.year, now.month, now.day + 1).toIso8601String(),
       ],
-    ))
-        .single;
+    )).single;
     final count = totals['count'] as int;
     if (count > 0) {
       final total = (totals['total'] as num).toDouble();
@@ -92,21 +92,29 @@ class NotificationsLocalDataSource {
 
   Future<List<AppNotification>> list() async {
     final db = await database.database;
-    final rows =
-        await db.query('notifications', orderBy: 'createdAt DESC', limit: 100);
+    final rows = await db.query(
+      'notifications',
+      orderBy: 'createdAt DESC',
+      limit: 100,
+    );
     return rows.map(_fromMap).toList();
   }
 
   Future<void> markRead(String id) async {
     final db = await database.database;
-    await db.update('notifications', {'readAt': clock.now().toIso8601String()},
-        where: 'id = ? AND readAt IS NULL', whereArgs: [id]);
+    await db.update(
+      'notifications',
+      {'readAt': clock.now().toIso8601String()},
+      where: 'id = ? AND readAt IS NULL',
+      whereArgs: [id],
+    );
   }
 
   Future<void> markAllRead() async {
     final db = await database.database;
-    await db.update('notifications', {'readAt': clock.now().toIso8601String()},
-        where: 'readAt IS NULL');
+    await db.update('notifications', {
+      'readAt': clock.now().toIso8601String(),
+    }, where: 'readAt IS NULL');
   }
 
   /// الإشعار اللي ليه نفس المفتاح مش بيتكرر.
@@ -128,35 +136,31 @@ class NotificationsLocalDataSource {
       severity: severity,
       createdAt: now,
     );
-    final rowId = await db.insert(
-      'notifications',
-      {
-        'id': notification.id,
-        'kind': kind,
-        'title': title,
-        'body': body,
-        'severity': severity,
-        'dedupeKey': dedupeKey,
-        'createdAt': now.toIso8601String(),
-        'readAt': null,
-      },
-      conflictAlgorithm: ConflictAlgorithm.ignore,
-    );
+    final rowId = await db.insert('notifications', {
+      'id': notification.id,
+      'kind': kind,
+      'title': title,
+      'body': body,
+      'severity': severity,
+      'dedupeKey': dedupeKey,
+      'createdAt': now.toIso8601String(),
+      'readAt': null,
+    }, conflictAlgorithm: ConflictAlgorithm.ignore);
     // sqflite بترجع صفر لو الصف اتجاهل بسبب التكرار.
     return rowId == 0 ? null : notification;
   }
 
   AppNotification _fromMap(Map<String, Object?> row) => AppNotification(
-        id: row['id'] as String,
-        kind: row['kind'] as String,
-        title: row['title'] as String,
-        body: row['body'] as String,
-        severity: row['severity'] as String,
-        createdAt: DateTime.parse(row['createdAt'] as String),
-        readAt: row['readAt'] == null
-            ? null
-            : DateTime.parse(row['readAt'] as String),
-      );
+    id: row['id'] as String,
+    kind: row['kind'] as String,
+    title: row['title'] as String,
+    body: row['body'] as String,
+    severity: row['severity'] as String,
+    createdAt: DateTime.parse(row['createdAt'] as String),
+    readAt: row['readAt'] == null
+        ? null
+        : DateTime.parse(row['readAt'] as String),
+  );
 
   static String _dayKey(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -164,8 +168,8 @@ class NotificationsLocalDataSource {
   /// رقم الأسبوع في السنة، عشان تذكير المديونية ميتكررش كل يوم.
   static String _weekKey(DateTime d) {
     final firstDay = DateTime(d.year, 1, 1);
-    final week =
-        ((d.difference(firstDay).inDays + firstDay.weekday) / 7).ceil();
+    final week = ((d.difference(firstDay).inDays + firstDay.weekday) / 7)
+        .ceil();
     return '${d.year}-W$week';
   }
 }

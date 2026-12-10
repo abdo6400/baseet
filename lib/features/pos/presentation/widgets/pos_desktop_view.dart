@@ -170,27 +170,27 @@ class _ProductsPanel extends StatelessWidget {
                     autofocus: true,
                     textInputAction: TextInputAction.done,
                     onSubmitted: onSubmitSearch,
-                    onChanged: (q) => context
-                        .read<PosCatalogBloc>()
-                        .add(SearchCatalogEvent(q)),
+                    onChanged: (q) => context.read<PosCatalogBloc>().add(
+                      SearchCatalogEvent(q),
+                    ),
                     style: theme.textTheme.bodyMedium,
                     decoration: InputDecoration(
                       // نفس لغة الديسكتوب: خلفية بيضا، حد رفيع، ركن 10.
                       filled: true,
                       fillColor: theme.colorScheme.surface,
                       isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(
-                        vertical: 12,
-                      ),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
-                        borderSide:
-                            BorderSide(color: theme.colorScheme.outlineVariant),
+                        borderSide: BorderSide(
+                          color: theme.colorScheme.outlineVariant,
+                        ),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
-                        borderSide:
-                            BorderSide(color: theme.colorScheme.primary),
+                        borderSide: BorderSide(
+                          color: theme.colorScheme.primary,
+                        ),
                       ),
                       prefixIcon: const Padding(
                         padding: EdgeInsets.symmetric(
@@ -260,9 +260,9 @@ class _ProductsPanel extends StatelessWidget {
                         child: _CategoryChip(
                           label: category.name,
                           selected: state.selectedCategoryId == category.id,
-                          onTap: () => context
-                              .read<PosCatalogBloc>()
-                              .add(SelectCategoryEvent(category.id)),
+                          onTap: () => context.read<PosCatalogBloc>().add(
+                            SelectCategoryEvent(category.id),
+                          ),
                         ),
                       ),
                   ],
@@ -302,8 +302,9 @@ class _CategoryChip extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return Material(
-      color:
-          selected ? scheme.onSurface.withValues(alpha: 0.10) : scheme.surface,
+      color: selected
+          ? scheme.onSurface.withValues(alpha: 0.10)
+          : scheme.surface,
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
@@ -489,7 +490,7 @@ class _ProductCardState extends State<_ProductCard> {
                   soldOut
                       ? 'خلص'
                       : '${'simple.quantity'.lang}: '
-                          '${arabicNumber(product.stockQuantity)}',
+                            '${arabicNumber(product.stockQuantity)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelMedium?.copyWith(
@@ -497,8 +498,8 @@ class _ProductCardState extends State<_ProductCard> {
                     color: soldOut
                         ? theme.colorScheme.error
                         : product.isLowStock
-                            ? theme.colorScheme.tertiary
-                            : theme.colorScheme.onSurfaceVariant,
+                        ? theme.colorScheme.tertiary
+                        : theme.colorScheme.onSurfaceVariant,
                     fontWeight: soldOut ? FontWeight.w700 : FontWeight.w400,
                   ),
                 ),
@@ -661,7 +662,8 @@ class _CartPanel extends StatelessWidget {
                         child: Text(
                           'simple.pos_col_item'.lang,
                           style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant),
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
                       const SizedBox(width: PosCartColumns.gap),
@@ -671,7 +673,8 @@ class _CartPanel extends StatelessWidget {
                           'simple.pos_col_qty'.lang,
                           textAlign: TextAlign.center,
                           style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant),
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
                       const SizedBox(width: PosCartColumns.gap),
@@ -681,7 +684,8 @@ class _CartPanel extends StatelessWidget {
                           'simple.pos_col_price'.lang,
                           textAlign: TextAlign.center,
                           style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant),
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
                       const SizedBox(width: PosCartColumns.gap),
@@ -691,7 +695,8 @@ class _CartPanel extends StatelessWidget {
                           'simple.total'.lang,
                           textAlign: TextAlign.center,
                           style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant),
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
                       SizedBox(width: PosCartColumns.remove),
@@ -706,9 +711,11 @@ class _CartPanel extends StatelessWidget {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              AppIcon(AppIcons.cart,
-                                  size: 24,
-                                  color: theme.colorScheme.onSurfaceVariant),
+                              AppIcon(
+                                AppIcons.cart,
+                                size: 24,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
                               const SizedBox(height: AppSpacing.s2),
                               Text(
                                 'simple.cart_empty'.lang,
@@ -775,8 +782,9 @@ class _CartPanel extends StatelessWidget {
                         Text(
                           'simple.total'.lang,
                           style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onPrimary
-                                .withValues(alpha: 0.8),
+                            color: theme.colorScheme.onPrimary.withValues(
+                              alpha: 0.8,
+                            ),
                           ),
                         ),
                         const Spacer(),

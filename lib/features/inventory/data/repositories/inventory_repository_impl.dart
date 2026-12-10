@@ -20,23 +20,27 @@ class InventoryRepositoryImpl implements InventoryRepository {
     String? searchQuery,
     bool onlyLowStock = false,
   }) {
-    return repositoryCall(() => localDataSource.getInventory(
-          categoryId: categoryId,
-          searchQuery: searchQuery,
-          onlyLowStock: onlyLowStock,
-        ));
+    return repositoryCall(
+      () => localDataSource.getInventory(
+        categoryId: categoryId,
+        searchQuery: searchQuery,
+        onlyLowStock: onlyLowStock,
+      ),
+    );
   }
 
   @override
   Future<Either<Failure, ProductEntity>> addProduct(ProductEntity product) {
     return repositoryCall(
-        () => localDataSource.addProduct(ProductModel.fromEntity(product)));
+      () => localDataSource.addProduct(ProductModel.fromEntity(product)),
+    );
   }
 
   @override
   Future<Either<Failure, CategoryEntity>> addCategory(CategoryEntity category) {
     return repositoryCall(
-        () => localDataSource.addCategory(CategoryModel.fromEntity(category)));
+      () => localDataSource.addCategory(CategoryModel.fromEntity(category)),
+    );
   }
 
   @override

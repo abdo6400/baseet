@@ -11,8 +11,10 @@ import 'package:baseet/features/audit/data/datasources/audit_recorder.dart';
 import 'package:baseet/features/audit/domain/entities/audit_action.dart';
 
 abstract class PosLocalDataSource {
-  Future<List<ProductModel>> getCatalog(
-      {String? categoryId, String? searchQuery});
+  Future<List<ProductModel>> getCatalog({
+    String? categoryId,
+    String? searchQuery,
+  });
   Future<OrderModel> checkout(OrderModel order);
   Future<double> getTodaySalesTotal();
 }
@@ -29,8 +31,10 @@ class PosLocalDataSourceImpl implements PosLocalDataSource {
   }) : appDatabase = database;
 
   @override
-  Future<List<ProductModel>> getCatalog(
-      {String? categoryId, String? searchQuery}) async {
+  Future<List<ProductModel>> getCatalog({
+    String? categoryId,
+    String? searchQuery,
+  }) async {
     final db = await appDatabase.database;
 
     String whereClause = '';
@@ -69,11 +73,13 @@ class PosLocalDataSourceImpl implements PosLocalDataSource {
     await db.transaction((txn) async {
       // البيع لازم يكون جوه وردية مفتوحة: الوردية هي اللي بيتقفل عليها
       // الدرج، ففاتورة من غير وردية معناها فلوس من غير مسؤول.
-      final shiftRows = await txn.query('shifts',
-          columns: ['id', 'status'],
-          where: 'id = ?',
-          whereArgs: [order.shiftId],
-          limit: 1);
+      final shiftRows = await txn.query(
+        'shifts',
+        columns: ['id', 'status'],
+        where: 'id = ?',
+        whereArgs: [order.shiftId],
+        limit: 1,
+      );
       if (shiftRows.isEmpty || shiftRows.single['status'] != 'open') {
         throw const ValidationException(message: 'validation.shift_closed');
       }
@@ -93,29 +99,29 @@ class PosLocalDataSourceImpl implements PosLocalDataSource {
 
       // 2. Insert Order Items & Update Product Stock
       for (final item in order.items) {
-        await txn.insert(
-          'order_items',
-          {
-            'id': '${order.id}_${item.product.id}',
-            'orderId': order.id,
-            'productId': item.product.id,
-            'productName': item.product.name,
-            'categoryName': item.product.categoryName,
-            'buyPrice': item.product.buyPrice,
-            'sellPrice': item.product.sellPrice,
-            'quantity': item.quantity,
-            'customPrice': item.customPrice,
-          },
-          conflictAlgorithm: ConflictAlgorithm.abort,
-        );
+        await txn.insert('order_items', {
+          'id': '${order.id}_${item.product.id}',
+          'orderId': order.id,
+          'productId': item.product.id,
+          'productName': item.product.name,
+          'categoryName': item.product.categoryName,
+          'buyPrice': item.product.buyPrice,
+          'sellPrice': item.product.sellPrice,
+          'quantity': item.quantity,
+          'customPrice': item.customPrice,
+        }, conflictAlgorithm: ConflictAlgorithm.abort);
 
-        final updated = await txn.rawUpdate('''
+        final updated = await txn.rawUpdate(
+          '''
           UPDATE products SET stockQuantity = stockQuantity - ?
           WHERE id = ? AND stockQuantity >= ?
-        ''', [item.quantity, item.product.id, item.quantity]);
+        ''',
+          [item.quantity, item.product.id, item.quantity],
+        );
         if (updated != 1) {
           throw const ValidationException(
-              message: 'validation.insufficient_stock');
+            message: 'validation.insufficient_stock',
+          );
         }
         // البيع بيطلّع بضاعة من المخزون.
         await StockMovementRecorder.record(
@@ -133,7 +139,8 @@ class PosLocalDataSourceImpl implements PosLocalDataSource {
       // 2.1 سجل التدقيق: كل فاتورة بتتسجل بمين باعها وبكام، وأي تعديل
       // سعر في السلة بيتسجل لوحده عشان يبان في المراجعة.
       final overridden = order.items.where(
-          (item) => (item.customPrice - item.product.sellPrice).abs() >= 0.005);
+        (item) => (item.customPrice - item.product.sellPrice).abs() >= 0.005,
+      );
       await audit.record(
         txn,
         action: AuditAction.sale,
@@ -171,25 +178,25 @@ class PosLocalDataSourceImpl implements PosLocalDataSource {
 
         if (custMaps.isEmpty) {
           throw const ValidationException(
-              message: 'validation.customer_missing');
+            message: 'validation.customer_missing',
+          );
         }
         {
           final currentDebt = (custMaps.first['totalDebt'] as num).toDouble();
-          final newDebt = DebtPolicy.addCredit(
-                  currentDebt,
-                  order.remainingAmount,
-                  (custMaps.first['creditLimit'] as num).toDouble())
-              .fold(
-                  (failure) =>
-                      throw ValidationException(message: failure.message),
-                  (balance) => balance);
+          final newDebt =
+              DebtPolicy.addCredit(
+                currentDebt,
+                order.remainingAmount,
+                (custMaps.first['creditLimit'] as num).toDouble(),
+              ).fold(
+                (failure) =>
+                    throw ValidationException(message: failure.message),
+                (balance) => balance,
+              );
 
           await txn.update(
             'customers',
-            {
-              'totalDebt': newDebt,
-              'status': custMaps.first['status'],
-            },
+            {'totalDebt': newDebt, 'status': custMaps.first['status']},
             where: 'id = ?',
             whereArgs: [order.customerId],
           );
@@ -230,10 +237,10 @@ class PosLocalDataSourceImpl implements PosLocalDataSource {
 
   /// اسم طريقة الدفع بالعربي لسطر سجل التدقيق.
   String _methodLabel(PaymentMethod method) => switch (method) {
-        PaymentMethod.cash => 'نقدي',
-        PaymentMethod.card => 'بطاقة',
-        PaymentMethod.debt => 'آجل',
-      };
+    PaymentMethod.cash => 'نقدي',
+    PaymentMethod.card => 'بطاقة',
+    PaymentMethod.debt => 'آجل',
+  };
 
   /// آخر رقم فاتورة + 1. بيقرأ من الأرقام الموجودة نفسها، فمفيش عدّاد يضيع.
   Future<String> _nextInvoiceNumber(DatabaseExecutor txn) async {
@@ -250,14 +257,20 @@ class PosLocalDataSourceImpl implements PosLocalDataSource {
     final db = await appDatabase.database;
     final now = context.now();
     final startOfDay = DateTime(now.year, now.month, now.day).toIso8601String();
-    final endOfDay =
-        DateTime(now.year, now.month, now.day + 1).toIso8601String();
+    final endOfDay = DateTime(
+      now.year,
+      now.month,
+      now.day + 1,
+    ).toIso8601String();
 
-    final result = await db.rawQuery('''
+    final result = await db.rawQuery(
+      '''
       SELECT SUM(totalAmount) as totalSales
       FROM orders
       WHERE createdAt >= ? AND createdAt < ?
-    ''', [startOfDay, endOfDay]);
+    ''',
+      [startOfDay, endOfDay],
+    );
 
     if (result.isNotEmpty && result.first['totalSales'] != null) {
       return (result.first['totalSales'] as num).toDouble();

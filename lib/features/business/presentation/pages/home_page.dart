@@ -1,4 +1,5 @@
 import 'package:baseet/core/common/breakpoints.dart';
+
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -13,8 +14,10 @@ import 'package:baseet/core/common/widgets/app_stat_tile.dart';
 import 'package:baseet/core/theme/tokens/app_radius.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
 import 'package:baseet/features/notifications/presentation/widgets/notifications_bell.dart';
+
 import '../../domain/entities/business_data.dart';
 import '../cubits/business_cubit.dart';
+
 import 'package:baseet/features/catalog/domain/entities/product_entity.dart';
 import 'package:baseet/core/utils/money.dart';
 import 'package:baseet/features/licensing/presentation/widgets/trial_strip.dart';
@@ -80,8 +83,10 @@ class HomePage extends StatelessWidget {
                     ],
                     if (state.error != null) ...[
                       const SizedBox(height: AppSpacing.s3),
-                      Text(state.error!.lang,
-                          style: TextStyle(color: theme.colorScheme.error)),
+                      Text(
+                        state.error!.lang,
+                        style: TextStyle(color: theme.colorScheme.error),
+                      ),
                     ],
                     const SizedBox(height: AppSpacing.s3),
                     Row(
@@ -152,7 +157,8 @@ class _ForwardChevron extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isRtl = Directionality.of(context) == TextDirection.rtl;
-    final resolved = color ??
+    final resolved =
+        color ??
         IconTheme.of(context).color ??
         Theme.of(context).colorScheme.onSurface;
     return SizedBox(
@@ -250,7 +256,9 @@ class _PrimaryAction extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.s5, vertical: AppSpacing.s5),
+            horizontal: AppSpacing.s5,
+            vertical: AppSpacing.s5,
+          ),
           child: Row(
             children: [
               Container(
@@ -373,11 +381,16 @@ class _LowStockBanner extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.s4, vertical: AppSpacing.s3),
+            horizontal: AppSpacing.s4,
+            vertical: AppSpacing.s3,
+          ),
           child: Row(
             children: [
-              AppIcon(AppIcons.warning,
-                  size: 18, color: theme.colorScheme.tertiary),
+              AppIcon(
+                AppIcons.warning,
+                size: 18,
+                color: theme.colorScheme.tertiary,
+              ),
               const SizedBox(width: AppSpacing.s2),
               Expanded(
                 child: Text(
@@ -455,66 +468,68 @@ class _ToolsGrid extends StatelessWidget {
         label: 'simple.products'.lang,
         icon: Icons.inventory_2_outlined,
         route: AppRoutes.inventory,
-        push: false
+        push: false,
       ),
       (
         label: 'simple.customers'.lang,
         icon: Icons.people_outline,
         route: AppRoutes.debts,
-        push: false
+        push: false,
       ),
       (
         label: 'simple.invoices'.lang,
         icon: Icons.receipt_long_outlined,
         route: AppRoutes.sales,
-        push: true
+        push: true,
       ),
       (
         label: 'purchases.title'.lang,
         icon: Icons.local_shipping_outlined,
         route: AppRoutes.purchases,
-        push: true
+        push: true,
       ),
       (
         label: 'simple.movements'.lang,
         icon: Icons.swap_vert,
         route: AppRoutes.stockMovements,
-        push: true
+        push: true,
       ),
       (
         label: 'simple.reports'.lang,
         icon: Icons.bar_chart_outlined,
         route: AppRoutes.reports,
-        push: false
+        push: false,
       ),
       (
         label: 'simple.transfer'.lang,
         icon: Icons.qr_code_2,
         route: AppRoutes.transfer,
-        push: true
+        push: true,
       ),
     ];
-    return LayoutBuilder(builder: (context, box) {
-      final columns = box.maxWidth > 800 ? 3 : 2;
-      final width = (box.maxWidth - AppSpacing.s3 * (columns - 1)) / columns;
-      return Wrap(
-        spacing: AppSpacing.s3,
-        runSpacing: AppSpacing.s3,
-        children: [
-          for (final item in items)
-            SizedBox(
-              width: width,
-              child: _ToolTile(
-                label: item.label,
-                icon: item.icon,
-                onTap: () => item.push
-                    ? context.push(item.route)
-                    : context.go(item.route),
+    return LayoutBuilder(
+      builder: (context, box) {
+        final columns = box.maxWidth > 800 ? 3 : 2;
+        final width = (box.maxWidth - AppSpacing.s3 * (columns - 1)) / columns;
+        return Wrap(
+          spacing: AppSpacing.s3,
+          runSpacing: AppSpacing.s3,
+          children: [
+            for (final item in items)
+              SizedBox(
+                width: width,
+                child: _ToolTile(
+                  label: item.label,
+                  icon: item.icon,
+                  onTap: () => item.push
+                      ? context.push(item.route)
+                      : context.go(item.route),
+                ),
               ),
-            ),
-        ],
-      );
-    });
+          ],
+        );
+      },
+    );
   }
 }
 
@@ -539,7 +554,9 @@ class _ToolTile extends StatelessWidget {
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.s4, vertical: AppSpacing.s4),
+            horizontal: AppSpacing.s4,
+            vertical: AppSpacing.s4,
+          ),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadius.lg),
             border: Border.all(color: theme.colorScheme.outlineVariant),
@@ -581,14 +598,19 @@ class _SettingsRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.s2),
           child: Row(
             children: [
-              AppIcon(AppIcons.settings,
-                  size: 20, color: theme.colorScheme.onSurfaceVariant),
+              AppIcon(
+                AppIcons.settings,
+                size: 20,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
               const SizedBox(width: AppSpacing.s2),
               Text('simple.settings'.lang, style: theme.textTheme.bodyMedium),
               const SizedBox(width: AppSpacing.s1),
               // السهم جنب الكلام نفسه، مش على الطرف التاني من الشاشة.
               _ForwardChevron(
-                  size: 16, color: theme.colorScheme.onSurfaceVariant),
+                size: 16,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ],
           ),
         ),
@@ -643,8 +665,9 @@ class _DesktopHomeState extends State<_DesktopHome> {
     final scheme = theme.colorScheme;
     final data = widget.data;
     final state = widget.state;
-    final lowStockProducts =
-        data.products.where((p) => p.isLowStock).toList(growable: false);
+    final lowStockProducts = data.products
+        .where((p) => p.isLowStock)
+        .toList(growable: false);
     final outOfStock = data.products.where((p) => p.stockQuantity <= 0).length;
     final debtors = data.customers.where((c) => c.totalDebt > 0).length;
     final shown = data.sales.where(_matches).take(8).toList(growable: false);
@@ -700,8 +723,9 @@ class _DesktopHomeState extends State<_DesktopHome> {
                     style: theme.textTheme.bodyMedium,
                     decoration: InputDecoration(
                       hintText: 'ابحث عن منتج أو فاتورة...',
-                      hintStyle: theme.textTheme.bodyMedium
-                          ?.copyWith(color: scheme.onSurfaceVariant),
+                      hintStyle: theme.textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
                       prefixIcon: Icon(
                         Icons.search,
                         size: 18,
@@ -795,8 +819,9 @@ class _DesktopHomeState extends State<_DesktopHome> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                    flex: 3,
-                    child: _invoicesCard(context, shown, shownTotal, money)),
+                  flex: 3,
+                  child: _invoicesCard(context, shown, shownTotal, money),
+                ),
                 const SizedBox(width: AppSpacing.s4),
                 Expanded(
                   flex: 2,
@@ -834,8 +859,12 @@ class _DesktopHomeState extends State<_DesktopHome> {
     );
   }
 
-  Widget _invoicesCard(BuildContext context, List<SaleRecord> shown,
-      double shownTotal, TextStyle? money) {
+  Widget _invoicesCard(
+    BuildContext context,
+    List<SaleRecord> shown,
+    double shownTotal,
+    TextStyle? money,
+  ) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return _card(context, [
@@ -844,8 +873,9 @@ class _DesktopHomeState extends State<_DesktopHome> {
           Text('أحدث الفواتير', style: theme.textTheme.headlineLarge),
           const SizedBox(width: AppSpacing.s2),
           Text(
-            'simple.invoices_today'
-                .trArgs(args: [arabicNumber(widget.data.todayInvoices)]),
+            'simple.invoices_today'.trArgs(
+              args: [arabicNumber(widget.data.todayInvoices)],
+            ),
             style: theme.textTheme.labelMedium?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
@@ -885,8 +915,9 @@ class _DesktopHomeState extends State<_DesktopHome> {
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
           child: Text(
             'simple.no_invoices'.lang,
-            style: theme.textTheme.bodyMedium
-                ?.copyWith(color: scheme.onSurfaceVariant),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
           ),
         )
       else
@@ -930,18 +961,18 @@ class _DesktopHomeState extends State<_DesktopHome> {
                   sale.fullyReturned
                       ? 'مرتجعة'
                       : sale.hasReturn
-                          ? 'مرتجعة جزئياً'
-                          : sale.remaining > 0
-                              ? 'غير مسددة'
-                              : 'مكتملة',
+                      ? 'مرتجعة جزئياً'
+                      : sale.remaining > 0
+                      ? 'غير مسددة'
+                      : 'مكتملة',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: money?.copyWith(
                     color: sale.hasReturn
                         ? scheme.error
                         : sale.remaining > 0
-                            ? scheme.tertiary
-                            : scheme.primary,
+                        ? scheme.tertiary
+                        : scheme.primary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -1017,8 +1048,9 @@ class _DesktopHomeState extends State<_DesktopHome> {
       if (products.isEmpty)
         Text(
           'كل المنتجات كمياتها كويسة.',
-          style: theme.textTheme.bodyMedium
-              ?.copyWith(color: scheme.onSurfaceVariant),
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
         )
       else
         for (final product in products.take(5))
@@ -1069,9 +1101,10 @@ class _DesktopHomeState extends State<_DesktopHome> {
   }
 
   Widget _topSellersCard(
-      BuildContext context,
-      List<MapEntry<String, ({int qty, double revenue})>> sellers,
-      TextStyle? money) {
+    BuildContext context,
+    List<MapEntry<String, ({int qty, double revenue})>> sellers,
+    TextStyle? money,
+  ) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return _card(context, [
@@ -1080,8 +1113,9 @@ class _DesktopHomeState extends State<_DesktopHome> {
       if (sellers.isEmpty)
         Text(
           'لسه مفيش مبيعات النهاردة.',
-          style: theme.textTheme.bodyMedium
-              ?.copyWith(color: scheme.onSurfaceVariant),
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
         )
       else
         for (final (index, entry) in sellers.take(4).indexed)

@@ -11,7 +11,8 @@ class CsvBuilder {
 
   static String cell(Object? value) {
     final text = value == null ? '' : '$value';
-    final needsQuotes = text.contains(',') ||
+    final needsQuotes =
+        text.contains(',') ||
         text.contains('"') ||
         text.contains('\n') ||
         text.contains('\r');
@@ -19,8 +20,7 @@ class CsvBuilder {
     return '"${text.replaceAll('"', '""')}"';
   }
 
-  static String row(List<Object?> values) =>
-      values.map(cell).join(',');
+  static String row(List<Object?> values) => values.map(cell).join(',');
 
   /// جدول كامل: أول سطر عناوين الأعمدة، وبعده السطور.
   static String table(List<String> headers, List<List<Object?>> rows) {

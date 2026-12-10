@@ -32,15 +32,15 @@ class AuditEntry extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        at,
-        staffId,
-        staffName,
-        action,
-        entity,
-        entityId,
-        description,
-        amount,
-        reference,
-      ];
+    id,
+    at,
+    staffId,
+    staffName,
+    action,
+    entity,
+    entityId,
+    description,
+    amount,
+    reference,
+  ];
 }

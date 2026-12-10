@@ -52,8 +52,9 @@ void main() {
 
   tearDownAll(() async => sl.reset());
 
-  testWidgets('stock log shows the sale and the purchase with balances',
-      (tester) async {
+  testWidgets('stock log shows the sale and the purchase with balances', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -70,8 +71,9 @@ void main() {
     late int before;
     late int afterSale;
     await tester.runAsync(() async {
-      final catalog =
-          await sl<GetInventoryUseCase>()(const GetInventoryParams());
+      final catalog = await sl<GetInventoryUseCase>()(
+        const GetInventoryParams(),
+      );
       final products = catalog.getOrElse(() => []);
       final enough = products.where((p) => p.stockQuantity >= 6).toList();
       final product = enough.isNotEmpty ? enough.first : products.first;
@@ -79,15 +81,19 @@ void main() {
       productName = product.name;
       before = product.stockQuantity;
       await openTestShift(await sl<AppDatabase>().database);
-      final sale = await sl<ProcessCheckoutUseCase>()(saleParams(
-        items: [CartItemEntity(product: product, quantity: 2)],
-        paymentMethod: PaymentMethod.cash,
-      ));
+      final sale = await sl<ProcessCheckoutUseCase>()(
+        saleParams(
+          items: [CartItemEntity(product: product, quantity: 2)],
+          paymentMethod: PaymentMethod.cash,
+        ),
+      );
       // ignore: avoid_print
       print('SALE: ${sale.fold((f) => f.message, (o) => o.invoiceNumber)}');
-      final row =
-          (await db.query('products', where: 'id = ?', whereArgs: [productId]))
-              .single;
+      final row = (await db.query(
+        'products',
+        where: 'id = ?',
+        whereArgs: [productId],
+      )).single;
       afterSale = row['stockQuantity'] as int;
     });
 
@@ -95,7 +101,9 @@ void main() {
     late int afterPurchase;
     await tester.runAsync(() async {
       final purchases = PurchasesLocalDataSource(
-          sl<AppDatabase>(), const SystemOperationContext());
+        sl<AppDatabase>(),
+        const SystemOperationContext(),
+      );
       final supplier = await purchases.createSupplier(name: 'مورد الألبان');
       await purchases.createPurchase(
         supplierId: supplier.id,
@@ -105,9 +113,11 @@ void main() {
         paidAmount: 21,
         paymentMethod: 'cash',
       );
-      final row =
-          (await db.query('products', where: 'id = ?', whereArgs: [productId]))
-              .single;
+      final row = (await db.query(
+        'products',
+        where: 'id = ?',
+        whereArgs: [productId],
+      )).single;
       afterPurchase = row['stockQuantity'] as int;
     });
 
@@ -143,8 +153,10 @@ void main() {
     await capture(tester, boundary, 'stock-movements-360');
 
     // ignore: avoid_print
-    print('STOCK DRIVE: $productName $before -> $afterSale (sale 2) -> '
-        '$afterPurchase (purchase 3)');
+    print(
+      'STOCK DRIVE: $productName $before -> $afterSale (sale 2) -> '
+      '$afterPurchase (purchase 3)',
+    );
 
     expect(afterSale, before - 2);
     expect(afterPurchase, afterSale + 3);
@@ -152,7 +164,8 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pump(const Duration(seconds: 2));
     await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 400)));
+      () => Future<void>.delayed(const Duration(milliseconds: 400)),
+    );
     await tester.pump();
   });
 }

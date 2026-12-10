@@ -127,9 +127,9 @@ class _PosCartLineState extends State<PosCartLine> {
     }
     _toRest(_quantity);
     if (value == widget.item.quantity) return;
-    context
-        .read<CartBloc>()
-        .add(UpdateItemQuantityEvent(widget.item.product.id, value));
+    context.read<CartBloc>().add(
+      UpdateItemQuantityEvent(widget.item.product.id, value),
+    );
   }
 
   void _commitPrice() {
@@ -141,9 +141,9 @@ class _PosCartLineState extends State<PosCartLine> {
     _toRest(_price);
     final rounded = Money.round(value);
     if (rounded == widget.item.customPrice) return;
-    context
-        .read<CartBloc>()
-        .add(UpdateItemPriceEvent(widget.item.product.id, rounded));
+    context.read<CartBloc>().add(
+      UpdateItemPriceEvent(widget.item.product.id, rounded),
+    );
   }
 
   @override
@@ -197,9 +197,9 @@ class _PosCartLineState extends State<PosCartLine> {
           child: IconButton(
             iconSize: 18,
             tooltip: 'simple.remove_line'.lang,
-            onPressed: () => context
-                .read<CartBloc>()
-                .add(RemoveProductFromCartEvent(item.product.id)),
+            onPressed: () => context.read<CartBloc>().add(
+              RemoveProductFromCartEvent(item.product.id),
+            ),
             icon: const Icon(Icons.close),
           ),
         ),
@@ -226,8 +226,9 @@ class _PosCartLineState extends State<PosCartLine> {
         keyboardType: TextInputType.numberWithOptions(decimal: allowDecimal),
         textInputAction: TextInputAction.done,
         onSubmitted: onSubmitted,
-        style: theme.textTheme.bodyMedium
-            ?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+        style: theme.textTheme.bodyMedium?.copyWith(
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
         inputFormatters: [
           FilteringTextInputFormatter.allow(
             allowDecimal ? RegExp(r'[0-9.]') : RegExp(r'[0-9]'),
@@ -235,8 +236,10 @@ class _PosCartLineState extends State<PosCartLine> {
         ],
         decoration: InputDecoration(
           isDense: true,
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 4,
+            vertical: 8,
+          ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(6),
             borderSide: BorderSide(color: scheme.outlineVariant),

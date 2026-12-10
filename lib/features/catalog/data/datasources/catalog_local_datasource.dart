@@ -6,8 +6,12 @@ class CatalogLocalDataSource {
   CatalogLocalDataSource(this.database);
   Future<List<CategoryModel>> getCategories() async {
     final db = await database.database;
-    final rows = await db.query('categories',
-        where: 'id != ?', whereArgs: ['cat_0'], orderBy: 'name ASC');
+    final rows = await db.query(
+      'categories',
+      where: 'id != ?',
+      whereArgs: ['cat_0'],
+      orderBy: 'name ASC',
+    );
     return rows.map(CategoryModel.fromMap).toList();
   }
 }

@@ -51,11 +51,11 @@ void main() {
     // نفسه، والمنصة مش موجودة في التست فبنرد على القناة بنفسنا.
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-      if (call.method == 'Clipboard.setData') {
-        copiedText = (call.arguments as Map)['text'] as String?;
-      }
-      return null;
-    });
+          if (call.method == 'Clipboard.setData') {
+            copiedText = (call.arguments as Map)['text'] as String?;
+          }
+          return null;
+        });
     final icons = FontLoader('MaterialIcons')
       ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
     await icons.load();
@@ -85,9 +85,10 @@ void main() {
     Future<void> shoot(String name) async {
       if (capture == null) return;
       await tester.runAsync(() async {
-        final image = await (boundary.currentContext!.findRenderObject()!
-                as RenderRepaintBoundary)
-            .toImage(pixelRatio: 1);
+        final image =
+            await (boundary.currentContext!.findRenderObject()!
+                    as RenderRepaintBoundary)
+                .toImage(pixelRatio: 1);
         final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!
             .buffer
             .asUint8List();
@@ -125,13 +126,16 @@ void main() {
     // كود الجهاز بيتقرا من قاعدة البيانات، فبنستنى زمن حقيقي أكتر من مرة.
     for (var i = 0; i < 3; i++) {
       await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 300)));
+        () => Future<void>.delayed(const Duration(milliseconds: 300)),
+      );
       await settle(tester);
     }
     expect(
-      find.byWidgetPredicate((widget) =>
-          widget is SelectableText &&
-          RegExp(r'^[0-9A-Z]{8}$').hasMatch(widget.data ?? '')),
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is SelectableText &&
+            RegExp(r'^[0-9A-Z]{8}$').hasMatch(widget.data ?? ''),
+      ),
       findsOneWidget,
     );
     expect(find.textContaining('كود الجهاز'), findsWidgets);
@@ -155,7 +159,8 @@ void main() {
     await tester.pump();
     // التحقق محتاج قراءة من قاعدة البيانات، فبنستنى زمن حقيقي.
     await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 400)));
+      () => Future<void>.delayed(const Duration(milliseconds: 400)),
+    );
     await settle(tester);
     expect(find.textContaining('الكود مش كامل'), findsOneWidget);
     await shoot('activation-error');
@@ -167,7 +172,8 @@ void main() {
     await tester.tap(find.text('فعّل البرنامج'));
     await tester.pump();
     await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 400)));
+      () => Future<void>.delayed(const Duration(milliseconds: 400)),
+    );
     await settle(tester);
     expect(find.textContaining('التفعيل مش متظبط'), findsOneWidget);
     await shoot('activation-not-configured');
@@ -175,15 +181,12 @@ void main() {
     // ٤) بعد ما التجربة تخلص: بانر واضح والبيانات زي ما هي.
     await tester.runAsync(() async {
       final db = await sl<AppDatabase>().database;
-      await db.insert(
-          'store_settings',
-          {
-            'key': LicenseLocalDataSource.trialStartKey,
-            'value': DateTime.now()
-                .subtract(const Duration(days: 40))
-                .toIso8601String(),
-          },
-          conflictAlgorithm: ConflictAlgorithm.replace);
+      await db.insert('store_settings', {
+        'key': LicenseLocalDataSource.trialStartKey,
+        'value': DateTime.now()
+            .subtract(const Duration(days: 40))
+            .toIso8601String(),
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
       await sl<LicenseCubit>().refresh();
     });
     await go('/home');
@@ -195,7 +198,8 @@ void main() {
     // ٥) الإعدادات: صف التفعيل بالعدّادين.
     await go('/more');
     await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 800)));
+      () => Future<void>.delayed(const Duration(milliseconds: 800)),
+    );
     await settle(tester);
     // الصف تحت في الصفحة، فبننزل ليه قبل اللقطة.
     await tester.scrollUntilVisible(

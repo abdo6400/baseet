@@ -68,8 +68,9 @@ void main() {
 
   tearDownAll(() async => sl.reset());
 
-  testWidgets('invoice list opens the print preview and prints',
-      (tester) async {
+  testWidgets('invoice list opens the print preview and prints', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);

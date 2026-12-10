@@ -12,6 +12,7 @@ import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/core/theme/tokens/app_radius.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
 import 'package:baseet/core/utils/money.dart';
+
 import '../../domain/entities/shift.dart';
 import '../cubits/shifts_cubit.dart';
 import '../widgets/close_shift_dialog.dart';
@@ -35,17 +36,20 @@ class _ShiftsPageState extends State<ShiftsPage> {
   Future<void> _open() async {
     final opened = await showOpenShiftDialog(context);
     if (opened && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('shift.opened_done'.lang)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('shift.opened_done'.lang)));
     }
   }
 
   Future<void> _close(Shift shift, ShiftTotals totals) async {
-    final closed = await showCloseShiftDialog(context,
-        shift: shift, totals: totals);
+    final closed = await showCloseShiftDialog(
+      context,
+      shift: shift,
+      totals: totals,
+    );
     if (closed && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('shift.closed_done'.lang)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('shift.closed_done'.lang)));
     }
   }
 
@@ -93,15 +97,16 @@ class _ShiftsPageState extends State<ShiftsPage> {
                       totals: state.currentTotals,
                       onClose: () => _close(current, state.currentTotals),
                       onDetails: () => context.push(
-                          AppRoutes.shiftDetailPath(current.id),
-                          extra: current),
+                        AppRoutes.shiftDetailPath(current.id),
+                        extra: current,
+                      ),
                     ),
                   const SizedBox(height: AppSpacing.s5),
-                  Text('shift.history'.lang,
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleSmall
-                          ?.copyWith(fontWeight: FontWeight.w700)),
+                  Text(
+                    'shift.history'.lang,
+                    style: Theme.of(context).textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
                   const SizedBox(height: AppSpacing.s2),
                   if (history.isEmpty)
                     SizedBox(
@@ -115,37 +120,42 @@ class _ShiftsPageState extends State<ShiftsPage> {
                     AppDataTable(
                       fillHeight: false,
                       onRowTap: (index) => context.push(
-                          AppRoutes.shiftDetailPath(history[index].id),
-                          extra: history[index]),
+                        AppRoutes.shiftDetailPath(history[index].id),
+                        extra: history[index],
+                      ),
                       columns: [
+                        AppTableColumn(label: 'shift.staff'.lang, flex: 3),
+                        AppTableColumn(label: 'shift.opened_at'.lang, flex: 3),
+                        AppTableColumn(label: 'shift.closed_at'.lang, flex: 3),
                         AppTableColumn(
-                            label: 'shift.staff'.lang, flex: 3),
+                          label: 'shift.counted_cash'.lang,
+                          flex: 2,
+                          align: TextAlign.end,
+                        ),
                         AppTableColumn(
-                            label: 'shift.opened_at'.lang, flex: 3),
-                        AppTableColumn(
-                            label: 'shift.closed_at'.lang, flex: 3),
-                        AppTableColumn(
-                            label: 'shift.counted_cash'.lang,
-                            flex: 2,
-                            align: TextAlign.end),
-                        AppTableColumn(
-                            label: 'shift.difference'.lang,
-                            flex: 2,
-                            align: TextAlign.end),
+                          label: 'shift.difference'.lang,
+                          flex: 2,
+                          align: TextAlign.end,
+                        ),
                       ],
                       rows: [
                         for (final shift in history)
                           [
                             Text(shift.staffName),
                             Text(
-                                '${formatArabicDate(shift.openedAt)} '
-                                '${formatArabicTime(shift.openedAt)}'),
-                            Text(shift.closedAt == null
-                                ? '—'
-                                : '${formatArabicDate(shift.closedAt!)} '
-                                    '${formatArabicTime(shift.closedAt!)}'),
-                            Text((shift.countedCash ?? 0).money,
-                                textAlign: TextAlign.end),
+                              '${formatArabicDate(shift.openedAt)} '
+                              '${formatArabicTime(shift.openedAt)}',
+                            ),
+                            Text(
+                              shift.closedAt == null
+                                  ? '—'
+                                  : '${formatArabicDate(shift.closedAt!)} '
+                                        '${formatArabicTime(shift.closedAt!)}',
+                            ),
+                            Text(
+                              (shift.countedCash ?? 0).money,
+                              textAlign: TextAlign.end,
+                            ),
                             Text(
                               (shift.difference ?? 0).money,
                               textAlign: TextAlign.end,
@@ -167,12 +177,14 @@ class _ShiftsPageState extends State<ShiftsPage> {
                             contentPadding: EdgeInsets.zero,
                             title: Text(shift.staffName),
                             subtitle: Text(
-                                '${formatArabicDate(shift.openedAt)} · '
-                                'جرد ${(shift.countedCash ?? 0).money}'),
+                              '${formatArabicDate(shift.openedAt)} · '
+                              'جرد ${(shift.countedCash ?? 0).money}',
+                            ),
                             trailing: Text((shift.difference ?? 0).money),
                             onTap: () => context.push(
-                                AppRoutes.shiftDetailPath(shift.id),
-                                extra: shift),
+                              AppRoutes.shiftDetailPath(shift.id),
+                              extra: shift,
+                            ),
                           ),
                       ],
                     ),
@@ -206,18 +218,27 @@ class _NoShiftCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.point_of_sale_outlined,
-                  color: theme.colorScheme.primary),
+              Icon(
+                Icons.point_of_sale_outlined,
+                color: theme.colorScheme.primary,
+              ),
               const SizedBox(width: AppSpacing.s2),
-              Text('shift.none_open'.lang,
-                  style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.w800)),
+              Text(
+                'shift.none_open'.lang,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: AppSpacing.s2),
-          Text('shift.none_open_hint'.lang,
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          Text(
+            'shift.none_open_hint'.lang,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
           const SizedBox(height: AppSpacing.s4),
           AppButton(
             text: 'shift.open_action'.lang,
@@ -263,28 +284,38 @@ class _CurrentShiftCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: scheme.primary.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(AppRadius.full),
                 ),
-                child: Text('shift.open_now'.lang,
-                    style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: scheme.primary)),
+                child: Text(
+                  'shift.open_now'.lang,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: scheme.primary,
+                  ),
+                ),
               ),
               const SizedBox(width: AppSpacing.s2),
-              Text(shift.staffName,
-                  style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.w800)),
+              Text(
+                shift.staffName,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
               const Spacer(),
               Text(
                 '${formatArabicTime(shift.openedAt)} · '
                 '${formatArabicDate(shift.openedAt)}',
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: scheme.onSurfaceVariant),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -294,8 +325,7 @@ class _CurrentShiftCard extends StatelessWidget {
             runSpacing: AppSpacing.s3,
             children: [
               _Figure('shift.opening_cash'.lang, shift.openingCash.money),
-              _Figure('shift.invoices'.lang,
-                  arabicNumber(totals.invoiceCount)),
+              _Figure('shift.invoices'.lang, arabicNumber(totals.invoiceCount)),
               _Figure('shift.sales_total'.lang, totals.salesTotal.money),
               _Figure('shift.cash_in'.lang, totals.cashIn.money),
               _Figure('shift.cash_refunds'.lang, totals.cashOut.money),
@@ -340,16 +370,21 @@ class _Figure extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
           const SizedBox(height: 2),
-          Text(value,
-              style: TextStyle(
-                fontSize: strong ? 18 : 15,
-                fontWeight: FontWeight.w800,
-                color: strong ? theme.colorScheme.primary : null,
-              )),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: strong ? 18 : 15,
+              fontWeight: FontWeight.w800,
+              color: strong ? theme.colorScheme.primary : null,
+            ),
+          ),
         ],
       ),
     );

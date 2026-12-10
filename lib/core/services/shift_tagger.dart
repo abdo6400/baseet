@@ -10,26 +10,35 @@ Future<void> tagWithOpenShift(
   String table,
   String id,
 ) async {
-  final shifts = await txn.query('shifts',
-      columns: ['id', 'staffId', 'staffName'],
-      where: "status = 'open'",
-      orderBy: 'openedAt DESC',
-      limit: 1);
+  final shifts = await txn.query(
+    'shifts',
+    columns: ['id', 'staffId', 'staffName'],
+    where: "status = 'open'",
+    orderBy: 'openedAt DESC',
+    limit: 1,
+  );
   final shiftId = shifts.isEmpty ? null : shifts.single['id'] as String?;
   String? staffId = shifts.isEmpty ? null : shifts.single['staffId'] as String?;
-  String? staffName =
-      shifts.isEmpty ? null : shifts.single['staffName'] as String?;
+  String? staffName = shifts.isEmpty
+      ? null
+      : shifts.single['staffName'] as String?;
 
   // الموظف اللي على الجهاز دلوقتي أدق من اللي فتح الوردية.
-  final session = await txn.query('store_settings',
-      where: 'key = ?', whereArgs: ['activeStaffId'], limit: 1);
+  final session = await txn.query(
+    'store_settings',
+    where: 'key = ?',
+    whereArgs: ['activeStaffId'],
+    limit: 1,
+  );
   final activeId = session.isEmpty ? null : session.single['value'] as String?;
   if (activeId != null && activeId.isNotEmpty) {
-    final staffRows = await txn.query('staff',
-        columns: ['id', 'name'],
-        where: 'id = ? AND isActive = 1',
-        whereArgs: [activeId],
-        limit: 1);
+    final staffRows = await txn.query(
+      'staff',
+      columns: ['id', 'name'],
+      where: 'id = ? AND isActive = 1',
+      whereArgs: [activeId],
+      limit: 1,
+    );
     if (staffRows.isNotEmpty) {
       staffId = staffRows.single['id'] as String?;
       staffName = staffRows.single['name'] as String?;

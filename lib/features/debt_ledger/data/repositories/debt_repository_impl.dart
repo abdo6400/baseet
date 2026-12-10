@@ -20,11 +20,13 @@ class DebtRepositoryImpl implements DebtRepository {
     DebtStatus? statusFilter,
     bool sortByHighest = false,
   }) {
-    return repositoryCall(() => localDataSource.getCustomers(
-          searchQuery: searchQuery,
-          statusFilter: statusFilter,
-          sortByHighest: sortByHighest,
-        ));
+    return repositoryCall(
+      () => localDataSource.getCustomers(
+        searchQuery: searchQuery,
+        statusFilter: statusFilter,
+        sortByHighest: sortByHighest,
+      ),
+    );
   }
 
   @override
@@ -34,15 +36,18 @@ class DebtRepositoryImpl implements DebtRepository {
 
   @override
   Future<Either<Failure, List<DebtTransactionEntity>>> getCustomerTransactions(
-      String customerId) {
+    String customerId,
+  ) {
     return repositoryCall(
-        () => localDataSource.getCustomerTransactions(customerId));
+      () => localDataSource.getCustomerTransactions(customerId),
+    );
   }
 
   @override
   Future<Either<Failure, CustomerEntity>> addCustomer(CustomerEntity customer) {
     return repositoryCall(
-        () => localDataSource.addCustomer(CustomerModel.fromEntity(customer)));
+      () => localDataSource.addCustomer(CustomerModel.fromEntity(customer)),
+    );
   }
 
   @override
@@ -52,12 +57,14 @@ class DebtRepositoryImpl implements DebtRepository {
     required String? notes,
     String? receiptPath,
   }) {
-    return repositoryCall(() => localDataSource.addPaymentVoucher(
-          customerId: customerId,
-          amount: amount,
-          notes: notes,
-          receiptPath: receiptPath,
-        ));
+    return repositoryCall(
+      () => localDataSource.addPaymentVoucher(
+        customerId: customerId,
+        amount: amount,
+        notes: notes,
+        receiptPath: receiptPath,
+      ),
+    );
   }
 
   @override

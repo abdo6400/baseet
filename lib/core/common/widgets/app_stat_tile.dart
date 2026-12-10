@@ -108,16 +108,17 @@ class AppStatTile extends StatelessWidget {
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: (compactValue
-                    ? theme.textTheme.headlineLarge
-                    : theme.textTheme.displaySmall)
-                ?.copyWith(
-              height: 1.2,
-              color: _valueColor(scheme),
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0,
-              fontFeatures: [ui.FontFeature.tabularFigures()],
-            ),
+            style:
+                (compactValue
+                        ? theme.textTheme.headlineLarge
+                        : theme.textTheme.displaySmall)
+                    ?.copyWith(
+                      height: 1.2,
+                      color: _valueColor(scheme),
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0,
+                      fontFeatures: [ui.FontFeature.tabularFigures()],
+                    ),
           ),
           if (secondary != null) ...[
             const SizedBox(height: 2),
@@ -126,10 +127,12 @@ class AppStatTile extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.labelMedium?.copyWith(
-                color:
-                    secondaryIsAlarm ? scheme.error : scheme.onSurfaceVariant,
-                fontWeight:
-                    secondaryIsAlarm ? FontWeight.w600 : FontWeight.w400,
+                color: secondaryIsAlarm
+                    ? scheme.error
+                    : scheme.onSurfaceVariant,
+                fontWeight: secondaryIsAlarm
+                    ? FontWeight.w600
+                    : FontWeight.w400,
               ),
             ),
           ],

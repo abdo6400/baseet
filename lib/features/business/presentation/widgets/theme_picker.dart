@@ -35,9 +35,9 @@ class ThemePicker extends StatelessWidget {
                 _PaletteCard(
                   palette: palette,
                   selected: palette.id == state.paletteId,
-                  onTap: () => context
-                      .read<ThemeBloc>()
-                      .add(ChangePaletteEvent(palette.id)),
+                  onTap: () => context.read<ThemeBloc>().add(
+                    ChangePaletteEvent(palette.id),
+                  ),
                 ),
             ],
           ),
@@ -166,8 +166,8 @@ class _PaletteCard extends StatelessWidget {
   }
 
   Widget _dot(Color color) => Container(
-        width: 10,
-        height: 10,
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      );
+    width: 10,
+    height: 10,
+    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+  );
 }

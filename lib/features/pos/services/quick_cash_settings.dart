@@ -37,9 +37,11 @@ class QuickCashSettings {
   static String encode(List<double> values) {
     final clean = values.where((v) => v > 0 && v <= 1000000).toList()..sort();
     return clean
-        .map((v) => v == v.roundToDouble()
-            ? v.toStringAsFixed(0)
-            : v.toStringAsFixed(2))
+        .map(
+          (v) => v == v.roundToDouble()
+              ? v.toStringAsFixed(0)
+              : v.toStringAsFixed(2),
+        )
         .join(',');
   }
 }

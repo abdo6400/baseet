@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../domain/entities/purchase.dart';
 import '../../domain/entities/supplier.dart';
 import '../../domain/usecases/purchases_usecases.dart';
@@ -35,19 +36,26 @@ class PurchasesCubit extends Cubit<PurchasesState> {
   ) : super(const PurchasesState());
 
   Future<void> load() async {
-    emit(PurchasesState(
-        suppliers: state.suppliers, purchases: state.purchases, loading: true));
+    emit(
+      PurchasesState(
+        suppliers: state.suppliers,
+        purchases: state.purchases,
+        loading: true,
+      ),
+    );
     final suppliers = await getSuppliers();
     final purchases = await getPurchases();
     if (isClosed) return;
     String? error;
     suppliers.fold((failure) => error = failure.message, (_) {});
     purchases.fold((failure) => error ??= failure.message, (_) {});
-    emit(PurchasesState(
-      suppliers: suppliers.getOrElse(() => state.suppliers),
-      purchases: purchases.getOrElse(() => state.purchases),
-      error: error,
-    ));
+    emit(
+      PurchasesState(
+        suppliers: suppliers.getOrElse(() => state.suppliers),
+        purchases: purchases.getOrElse(() => state.purchases),
+        error: error,
+      ),
+    );
   }
 
   /// بترجع رسالة الخطأ، أو null لو الحفظ نجح.
@@ -63,7 +71,8 @@ class PurchasesCubit extends Cubit<PurchasesState> {
   /// بترجع رسالة الخطأ، أو null لو الدفعة نجحت.
   Future<String?> pay(String supplierId, double amount) async {
     final result = await paySupplier(
-        PaySupplierParams(supplierId: supplierId, amount: amount));
+      PaySupplierParams(supplierId: supplierId, amount: amount),
+    );
     final message = result.fold((failure) => failure.message, (_) => null);
     if (message == null) await load();
     return message;

@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../domain/entities/backup_snapshot.dart';
 import '../../domain/usecases/transfer_usecases.dart';
 import '../../domain/repositories/transfer_repository.dart';
@@ -9,13 +10,14 @@ class TransferState {
   final String? error, message;
   final TransferSession? session;
   final BackupSnapshot? preview;
-  const TransferState(
-      {this.busy = false,
-      this.restored = false,
-      this.error,
-      this.message,
-      this.session,
-      this.preview});
+  const TransferState({
+    this.busy = false,
+    this.restored = false,
+    this.error,
+    this.message,
+    this.session,
+    this.preview,
+  });
 }
 
 class TransferCubit extends Cubit<TransferState> {
@@ -26,8 +28,10 @@ class TransferCubit extends Cubit<TransferState> {
     emit(const TransferState(busy: true));
     final result = await StartTransferUseCase(repository)();
     if (!isClosed) {
-      result.fold((f) => emit(TransferState(error: f.message)),
-          (s) => emit(TransferState(session: s)));
+      result.fold(
+        (f) => emit(TransferState(error: f.message)),
+        (s) => emit(TransferState(session: s)),
+      );
     }
   }
 
@@ -35,11 +39,14 @@ class TransferCubit extends Cubit<TransferState> {
     if (state.busy) return;
     await repository.stop();
     emit(const TransferState(busy: true));
-    final result =
-        await ReceiveTransferUseCase(repository)(ReceiveParams(code));
+    final result = await ReceiveTransferUseCase(repository)(
+      ReceiveParams(code),
+    );
     if (!isClosed) {
-      result.fold((f) => emit(TransferState(error: f.message)),
-          (s) => emit(TransferState(preview: s)));
+      result.fold(
+        (f) => emit(TransferState(error: f.message)),
+        (s) => emit(TransferState(preview: s)),
+      );
     }
   }
 
@@ -49,8 +56,10 @@ class TransferCubit extends Cubit<TransferState> {
     emit(const TransferState(busy: true));
     final result = await PickBackupUseCase(repository)();
     if (!isClosed) {
-      result.fold((f) => emit(TransferState(error: f.message)),
-          (s) => emit(TransferState(preview: s)));
+      result.fold(
+        (f) => emit(TransferState(error: f.message)),
+        (s) => emit(TransferState(preview: s)),
+      );
     }
   }
 
@@ -65,9 +74,11 @@ class TransferCubit extends Cubit<TransferState> {
     // بنسجّل وقت آخر نسخة عشان الشاشة تفكّر صاحب المحل لو بقاله كتير.
     if (saved) await BackupStamp.markSaved();
     if (!isClosed) {
-      emit(error != null
-          ? TransferState(error: error)
-          : TransferState(message: saved ? 'simple.backup_saved' : null));
+      emit(
+        error != null
+            ? TransferState(error: error)
+            : TransferState(message: saved ? 'simple.backup_saved' : null),
+      );
     }
   }
 
@@ -75,13 +86,16 @@ class TransferCubit extends Cubit<TransferState> {
     final preview = state.preview;
     if (state.busy || preview == null) return;
     emit(const TransferState(busy: true));
-    final result =
-        await RestoreBackupUseCase(repository)(RestoreParams(preview));
+    final result = await RestoreBackupUseCase(repository)(
+      RestoreParams(preview),
+    );
     if (!isClosed) {
       result.fold(
-          (f) => emit(TransferState(error: f.message)),
-          (_) => emit(
-              const TransferState(restored: true, message: 'simple.restored')));
+        (f) => emit(TransferState(error: f.message)),
+        (_) => emit(
+          const TransferState(restored: true, message: 'simple.restored'),
+        ),
+      );
     }
   }
 

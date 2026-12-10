@@ -23,10 +23,22 @@ void main() {
       );
     });
 
-    final payload =
-        Uint8List.fromList([0x1B, 0x40, 0x1D, 0x76, 0x30, 0x00, 1, 2, 3]);
-    final result = await const ThermalPrinter()
-        .printBytes(payload, host: '127.0.0.1', port: server.port);
+    final payload = Uint8List.fromList([
+      0x1B,
+      0x40,
+      0x1D,
+      0x76,
+      0x30,
+      0x00,
+      1,
+      2,
+      3,
+    ]);
+    final result = await const ThermalPrinter().printBytes(
+      payload,
+      host: '127.0.0.1',
+      port: server.port,
+    );
 
     await done.future.timeout(const Duration(seconds: 5));
     await server.close();
@@ -42,17 +54,20 @@ void main() {
     await server.close();
 
     final result = await const ThermalPrinter().printBytes(
-        Uint8List.fromList([1, 2, 3]),
-        host: '127.0.0.1',
-        port: port);
+      Uint8List.fromList([1, 2, 3]),
+      host: '127.0.0.1',
+      port: port,
+    );
 
     expect(result.ok, isFalse);
     expect(result.message, isNotNull);
   });
 
   test('عنوان فاضي بيرجع رسالة إعداد', () async {
-    final result =
-        await const ThermalPrinter().printBytes(Uint8List(0), host: '  ');
+    final result = await const ThermalPrinter().printBytes(
+      Uint8List(0),
+      host: '  ',
+    );
     expect(result.ok, isFalse);
     expect(result.message, contains('IP'));
   });

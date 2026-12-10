@@ -6,12 +6,7 @@ class AppIcon extends StatelessWidget {
   final double? size;
   final Color? color;
 
-  const AppIcon(
-    this.icon, {
-    super.key,
-    this.size,
-    this.color,
-  });
+  const AppIcon(this.icon, {super.key, this.size, this.color});
 
   @override
   Widget build(BuildContext context) {

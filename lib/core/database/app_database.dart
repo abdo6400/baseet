@@ -49,7 +49,11 @@ class AppDatabase {
 
   /// بتضيف العمود لو مش موجود، عشان الترقية تشتغل على أي نسخة قديمة.
   static Future<void> _addColumnIfMissing(
-      Database db, String table, String column, String definition) async {
+    Database db,
+    String table,
+    String column,
+    String definition,
+  ) async {
     final columns = await db.rawQuery('PRAGMA table_info($table)');
     final exists = columns.any((row) => row['name'] == column);
     if (!exists) {
@@ -58,10 +62,14 @@ class AppDatabase {
   }
 
   static Future<void> upgradeSchema(
-      Database db, int oldVersion, int newVersion) async {
+    Database db,
+    int oldVersion,
+    int newVersion,
+  ) async {
     if (oldVersion < 2) {
       await db.execute(
-          'CREATE TABLE IF NOT EXISTS store_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+        'CREATE TABLE IF NOT EXISTS store_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+      );
     }
     if (oldVersion < 3) {
       await db.execute(_notificationsTable);
@@ -80,11 +88,23 @@ class AppDatabase {
     // 7: الضريبة على الفاتورة والمرتجع.
     if (oldVersion < 7) {
       await _addColumnIfMissing(
-          db, 'orders', 'taxAmount', 'REAL NOT NULL DEFAULT 0');
+        db,
+        'orders',
+        'taxAmount',
+        'REAL NOT NULL DEFAULT 0',
+      );
       await _addColumnIfMissing(
-          db, 'orders', 'taxRate', 'REAL NOT NULL DEFAULT 0');
+        db,
+        'orders',
+        'taxRate',
+        'REAL NOT NULL DEFAULT 0',
+      );
       await _addColumnIfMissing(
-          db, 'sales_returns', 'taxAmount', 'REAL NOT NULL DEFAULT 0');
+        db,
+        'sales_returns',
+        'taxAmount',
+        'REAL NOT NULL DEFAULT 0',
+      );
     }
     // 8: الموظفين والصلاحيات، الورديات، وسجل التدقيق. والفاتورة بقت
     // مربوطة بالوردية والموظف اللي باع، عشان «مين باع إيه» يبقى مسجّل.
@@ -285,13 +305,15 @@ class AppDatabase {
     final hasStatus = columns.any((column) => column['name'] == 'status');
     if (!hasStatus) {
       await db.execute(
-          "ALTER TABLE orders ADD COLUMN status TEXT NOT NULL DEFAULT 'completed'");
+        "ALTER TABLE orders ADD COLUMN status TEXT NOT NULL DEFAULT 'completed'",
+      );
     }
   }
 
   static Future<void> createSchema(Database db) async {
     await db.execute(
-        'CREATE TABLE IF NOT EXISTS store_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+      'CREATE TABLE IF NOT EXISTS store_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+    );
     await db.execute(_notificationsTable);
     // 1. Categories
     await db.execute('''
@@ -404,15 +426,12 @@ class AppDatabase {
 
     // Seed Categories
     for (final cat in BaseetMockData.initialCategories) {
-      batch.insert(
-          'categories',
-          {
-            'id': cat.id,
-            'name': cat.name,
-            'iconName': cat.iconName,
-            'colorHex': cat.colorHex,
-          },
-          conflictAlgorithm: ConflictAlgorithm.replace);
+      batch.insert('categories', {
+        'id': cat.id,
+        'name': cat.name,
+        'iconName': cat.iconName,
+        'colorHex': cat.colorHex,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
     }
 
     // الكميات المبيعة في الفواتير التجريبية بتتخصم من المخزون اللي فاضل.
@@ -430,55 +449,46 @@ class AppDatabase {
     for (final prod in BaseetMockData.initialProducts) {
       final remainingStock =
           prod.stockQuantity - (soldQuantities[prod.id] ?? 0);
-      batch.insert(
-          'products',
-          {
-            'id': prod.id,
-            'name': prod.name,
-            'barcode': prod.barcode,
-            'categoryId': prod.categoryId,
-            'categoryName': prod.categoryName,
-            'buyPrice': prod.buyPrice,
-            'sellPrice': prod.sellPrice,
-            'stockQuantity': remainingStock < 0 ? 0 : remainingStock,
-            'minStockLimit': prod.minStockLimit,
-            'imageUrl': prod.imageUrl,
-          },
-          conflictAlgorithm: ConflictAlgorithm.replace);
+      batch.insert('products', {
+        'id': prod.id,
+        'name': prod.name,
+        'barcode': prod.barcode,
+        'categoryId': prod.categoryId,
+        'categoryName': prod.categoryName,
+        'buyPrice': prod.buyPrice,
+        'sellPrice': prod.sellPrice,
+        'stockQuantity': remainingStock < 0 ? 0 : remainingStock,
+        'minStockLimit': prod.minStockLimit,
+        'imageUrl': prod.imageUrl,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
     }
 
     // Seed Customers
     for (final cust in BaseetMockData.initialCustomers) {
-      batch.insert(
-          'customers',
-          {
-            'id': cust.id,
-            'name': cust.name,
-            'phone': cust.phone,
-            'totalDebt': cust.totalDebt,
-            'creditLimit': cust.creditLimit,
-            'lastPaymentDate': cust.lastPaymentDate?.toIso8601String(),
-            'address': cust.address,
-            'notes': cust.notes,
-            'status': cust.status.name,
-          },
-          conflictAlgorithm: ConflictAlgorithm.replace);
+      batch.insert('customers', {
+        'id': cust.id,
+        'name': cust.name,
+        'phone': cust.phone,
+        'totalDebt': cust.totalDebt,
+        'creditLimit': cust.creditLimit,
+        'lastPaymentDate': cust.lastPaymentDate?.toIso8601String(),
+        'address': cust.address,
+        'notes': cust.notes,
+        'status': cust.status.name,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
     }
 
     // Seed Transactions
     for (final tx in BaseetMockData.initialTransactions) {
-      batch.insert(
-          'debt_transactions',
-          {
-            'id': tx.id,
-            'customerId': tx.customerId,
-            'type': tx.type.name,
-            'amount': tx.amount,
-            'date': tx.date.toIso8601String(),
-            'notes': tx.notes,
-            'remainingBalance': tx.remainingBalance,
-          },
-          conflictAlgorithm: ConflictAlgorithm.replace);
+      batch.insert('debt_transactions', {
+        'id': tx.id,
+        'customerId': tx.customerId,
+        'type': tx.type.name,
+        'amount': tx.amount,
+        'date': tx.date.toIso8601String(),
+        'notes': tx.notes,
+        'remainingBalance': tx.remainingBalance,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
     }
 
     // Seed Orders + Order Items (فواتير مكتملة تغذي شاشة المبيعات والتقارير)
@@ -508,31 +518,33 @@ class AppDatabase {
         });
       }
       final paid = total * (order['paidRatio'] as double);
-      batch.insert(
-          'orders',
-          {
-            'id': order['id'],
-            'invoiceNumber': order['number'],
-            'totalAmount': total,
-            'paidAmount': paid,
-            'remainingAmount': total - paid,
-            'paymentMethod': customer == null ? 'cash' : 'credit',
-            'customerId': customer?.id,
-            'customerName': customer?.name,
-            'createdAt': DateTime.now()
-                .subtract(Duration(days: order['daysAgo'] as int))
-                .toIso8601String(),
-          },
-          conflictAlgorithm: ConflictAlgorithm.replace);
+      batch.insert('orders', {
+        'id': order['id'],
+        'invoiceNumber': order['number'],
+        'totalAmount': total,
+        'paidAmount': paid,
+        'remainingAmount': total - paid,
+        'paymentMethod': customer == null ? 'cash' : 'credit',
+        'customerId': customer?.id,
+        'customerName': customer?.name,
+        'createdAt': DateTime.now()
+            .subtract(Duration(days: order['daysAgo'] as int))
+            .toIso8601String(),
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
       for (final item in items) {
-        batch.insert('order_items', item,
-            conflictAlgorithm: ConflictAlgorithm.replace);
+        batch.insert(
+          'order_items',
+          item,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
       }
     }
 
     // اسم المتجر التجريبي: بيظهر في الهيدر وعلى الفاتورة المطبوعة.
-    batch.insert('store_settings', {'key': 'name', 'value': 'بقالة النور'},
-        conflictAlgorithm: ConflictAlgorithm.replace);
+    batch.insert('store_settings', {
+      'key': 'name',
+      'value': 'بقالة النور',
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
 
     await batch.commit(noResult: true);
   }
@@ -558,7 +570,7 @@ class AppDatabase {
         'debt_transactions',
         'customers',
         'products',
-        'categories'
+        'categories',
       ]) {
         await txn.delete(table);
       }

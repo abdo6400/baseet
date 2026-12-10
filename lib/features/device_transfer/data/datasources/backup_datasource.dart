@@ -1,10 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+
 import 'package:path/path.dart' as p;
 import 'package:baseet/core/database/app_database.dart';
 import 'package:baseet/core/error/exceptions.dart';
 import 'package:baseet/features/licensing/data/datasources/license_local_datasource.dart';
+
 import '../../domain/entities/backup_snapshot.dart';
 
 class BackupDataSource {
@@ -30,7 +32,7 @@ class BackupDataSource {
     // مسؤول عن الفلوس ومن غير سجل يثبت مين عمل إيه.
     'staff',
     'shifts',
-    'audit_log'
+    'audit_log',
   ];
 
   /// نسخة 3: نفس الجداول من غير الموظفين والورديات وسجل التدقيق.
@@ -48,7 +50,7 @@ class BackupDataSource {
     'purchases',
     'purchase_items',
     'supplier_payments',
-    'store_settings'
+    'store_settings',
   ];
 
   /// نسخة 2 كانت بتنقل 7 جداول بس. بنقبلها عشان النسخ القديمة تفضل تفتح.
@@ -59,7 +61,7 @@ class BackupDataSource {
     'orders',
     'order_items',
     'debt_transactions',
-    'store_settings'
+    'store_settings',
   ];
   static const int version = 4;
   static const maxBytes = 32 * 1024 * 1024;
@@ -77,11 +79,11 @@ class BackupDataSource {
         final where = table == 'store_settings'
             ? 'key NOT IN (${List.filled(LicenseLocalDataSource.keys.length, '?').join(',')})'
             : null;
-        rows[table] = (await txn.query(table,
-                where: where,
-                whereArgs: where == null ? null : LicenseLocalDataSource.keys))
-            .map((row) => Map<String, Object?>.from(row))
-            .toList();
+        rows[table] = (await txn.query(
+          table,
+          where: where,
+          whereArgs: where == null ? null : LicenseLocalDataSource.keys,
+        )).map((row) => Map<String, Object?>.from(row)).toList();
       }
       return rows;
     });
@@ -102,13 +104,15 @@ class BackupDataSource {
         }
       }
     }
-    return inspect(jsonEncode({
-      'format': 'baseet',
-      'version': version,
-      'createdAt': DateTime.now().toIso8601String(),
-      'tables': data,
-      'attachments': attachments
-    }));
+    return inspect(
+      jsonEncode({
+        'format': 'baseet',
+        'version': version,
+        'createdAt': DateTime.now().toIso8601String(),
+        'tables': data,
+        'attachments': attachments,
+      }),
+    );
   }
 
   BackupSnapshot inspect(String contents) {
@@ -126,7 +130,8 @@ class BackupDataSource {
       final rows = data['tables'] as Map<String, dynamic>;
       if (rows.length != expected.length ||
           expected.any(
-              (t) => rows[t] is! List || (rows[t] as List).length > 100000)) {
+            (t) => rows[t] is! List || (rows[t] as List).length > 100000,
+          )) {
         invalid();
       }
       final attachments = data['attachments'] as Map<String, dynamic>;
@@ -200,11 +205,12 @@ class BackupDataSource {
         }
       }
       return BackupSnapshot(
-          contents: contents,
-          createdAt: DateTime.parse(data['createdAt'] as String),
-          products: (rows['products'] as List).length,
-          customers: (rows['customers'] as List).length,
-          invoices: (rows['orders'] as List).length);
+        contents: contents,
+        createdAt: DateTime.parse(data['createdAt'] as String),
+        products: (rows['products'] as List).length,
+        customers: (rows['customers'] as List).length,
+        invoices: (rows['orders'] as List).length,
+      );
     } catch (_) {
       invalid();
     }
@@ -223,8 +229,13 @@ class BackupDataSource {
     final safety = await export();
     await File(p.join(documents.path, 'before-transfer.baseet'))
         .writeAsString(safety.contents, flush: true);
-    final folder = Directory(p.join(documents.path, 'receipts',
-        '${DateTime.now().microsecondsSinceEpoch}_${Random.secure().nextInt(1 << 30)}'));
+    final folder = Directory(
+      p.join(
+        documents.path,
+        'receipts',
+        '${DateTime.now().microsecondsSinceEpoch}_${Random.secure().nextInt(1 << 30)}',
+      ),
+    );
     await folder.create(recursive: true);
     try {
       final attachments = data['attachments'] as Map<String, dynamic>;
@@ -237,7 +248,7 @@ class BackupDataSource {
         for (final table in fileTables) {
           final columns = {
             for (final row in await txn.rawQuery('PRAGMA table_info($table)'))
-              row['name']
+              row['name'],
           };
           for (final row in rows[table]) {
             if ((row as Map).keys.any((key) => !columns.contains(key))) {
@@ -250,10 +261,12 @@ class BackupDataSource {
         for (final table in tables.reversed) {
           // بنمسح البيانات كلها، ومفاتيح التفعيل بس هي اللي بتفضل على الجهاز.
           if (table == 'store_settings') {
-            await txn.delete(table,
-                where:
-                    'key NOT IN (${List.filled(LicenseLocalDataSource.keys.length, '?').join(',')})',
-                whereArgs: LicenseLocalDataSource.keys);
+            await txn.delete(
+              table,
+              where:
+                  'key NOT IN (${List.filled(LicenseLocalDataSource.keys.length, '?').join(',')})',
+              whereArgs: LicenseLocalDataSource.keys,
+            );
           } else {
             await txn.delete(table);
           }
@@ -263,7 +276,9 @@ class BackupDataSource {
             final row = Map<String, Object?>.from(raw as Map);
             if (row['receiptPath'] is String) {
               row['receiptPath'] = p.join(
-                  folder.path, (row['receiptPath'] as String).substring(11));
+                folder.path,
+                (row['receiptPath'] as String).substring(11),
+              );
             }
             await txn.insert(table, row);
           }

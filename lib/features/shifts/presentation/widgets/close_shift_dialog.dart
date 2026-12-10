@@ -8,6 +8,7 @@ import 'package:baseet/core/theme/tokens/app_radius.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
 import 'package:baseet/core/utils/money.dart';
 import 'package:baseet/features/staff/presentation/cubits/staff_session_cubit.dart';
+
 import '../../domain/entities/shift.dart';
 import '../cubits/shifts_cubit.dart';
 
@@ -74,11 +75,11 @@ class _CloseShiftDialogState extends State<_CloseShiftDialog> {
       _error = null;
     });
     final closed = await context.read<ShiftsCubit>().closeCurrent(
-          countedCash: counted,
-          closedById: staff?.id ?? widget.shift.staffId,
-          closedByName: staff?.name ?? widget.shift.staffName,
-          notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
-        );
+      countedCash: counted,
+      closedById: staff?.id ?? widget.shift.staffId,
+      closedByName: staff?.name ?? widget.shift.staffName,
+      notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
+    );
     if (!mounted) return;
     if (closed != null) {
       Navigator.of(context).pop(true);
@@ -97,16 +98,20 @@ class _CloseShiftDialogState extends State<_CloseShiftDialog> {
     final difference = _difference;
 
     Widget row(String label, String value, {Color? color}) => Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.s1),
-          child: Row(
-            children: [
-              Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
-              Text(value,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w700, color: color)),
-            ],
+      padding: const EdgeInsets.only(bottom: AppSpacing.s1),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
+          Text(
+            value,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
           ),
-        );
+        ],
+      ),
+    );
 
     return AlertDialog(
       title: Text('shift.close'.lang),
@@ -125,14 +130,24 @@ class _CloseShiftDialogState extends State<_CloseShiftDialog> {
                 ),
                 child: Column(
                   children: [
-                    row('shift.opening_cash'.lang, widget.shift.openingCash.money),
+                    row(
+                      'shift.opening_cash'.lang,
+                      widget.shift.openingCash.money,
+                    ),
                     row('shift.cash_sales'.lang, widget.totals.cashSales.money),
-                    row('shift.down_payments'.lang,
-                        widget.totals.downPayments.money),
-                    row('shift.debt_collected'.lang,
-                        widget.totals.debtCollected.money),
-                    row('shift.cash_refunds'.lang, widget.totals.cashRefunds.money,
-                        color: scheme.error),
+                    row(
+                      'shift.down_payments'.lang,
+                      widget.totals.downPayments.money,
+                    ),
+                    row(
+                      'shift.debt_collected'.lang,
+                      widget.totals.debtCollected.money,
+                    ),
+                    row(
+                      'shift.cash_refunds'.lang,
+                      widget.totals.cashRefunds.money,
+                      color: scheme.error,
+                    ),
                     const Divider(),
                     row('shift.expected_cash'.lang, _expected.money),
                   ],
@@ -143,8 +158,9 @@ class _CloseShiftDialogState extends State<_CloseShiftDialog> {
                 controller: _counted,
                 label: 'shift.counted_cash'.lang,
                 hint: _expected.toStringAsFixed(0),
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 autofocus: true,
                 onChanged: (_) => setState(() {}),
               ),
@@ -161,8 +177,8 @@ class _CloseShiftDialogState extends State<_CloseShiftDialog> {
                     difference == 0
                         ? 'shift.no_difference'.lang
                         : (difference > 0
-                            ? 'shift.over'.lang
-                            : 'shift.short'.lang),
+                              ? 'shift.over'.lang
+                              : 'shift.short'.lang),
                     difference.money,
                     color: difference == 0 ? scheme.primary : scheme.error,
                   ),

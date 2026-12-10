@@ -55,15 +55,15 @@ class ProductEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        name,
-        barcode,
-        categoryId,
-        categoryName,
-        buyPrice,
-        sellPrice,
-        stockQuantity,
-        minStockLimit,
-        imageUrl,
-      ];
+    id,
+    name,
+    barcode,
+    categoryId,
+    categoryName,
+    buyPrice,
+    sellPrice,
+    stockQuantity,
+    minStockLimit,
+    imageUrl,
+  ];
 }

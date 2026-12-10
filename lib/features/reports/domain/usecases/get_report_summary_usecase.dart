@@ -23,7 +23,8 @@ class GetReportSummaryUseCase
 
   @override
   Future<Either<Failure, ReportSummaryEntity>> call(
-      GetReportSummaryParams params) {
+    GetReportSummaryParams params,
+  ) {
     return repository.getReportSummary(params.period);
   }
 }

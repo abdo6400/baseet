@@ -10,7 +10,8 @@ import 'package:baseet/features/purchases/presentation/cubits/supplier_statement
 void initPurchasesLocator(GetIt sl) {
   sl.registerLazySingleton(() => PurchasesLocalDataSource(sl(), sl(), sl()));
   sl.registerLazySingleton<PurchasesRepository>(
-      () => PurchasesRepositoryImpl(sl()));
+    () => PurchasesRepositoryImpl(sl()),
+  );
   sl.registerLazySingleton(() => GetSuppliersUseCase(sl()));
   sl.registerLazySingleton(() => SaveSupplierUseCase(sl()));
   sl.registerLazySingleton(() => GetPurchasesUseCase(sl()));
@@ -19,7 +20,8 @@ void initPurchasesLocator(GetIt sl) {
   sl.registerLazySingleton(() => TotalSupplierDebtUseCase(sl()));
   sl.registerLazySingleton(() => GetSupplierStatementUseCase(sl()));
   sl.registerFactoryParam<SupplierStatementCubit, String, void>(
-      (supplierId, _) => SupplierStatementCubit(sl(), supplierId));
+    (supplierId, _) => SupplierStatementCubit(sl(), supplierId),
+  );
   sl.registerFactory(() => PurchasesCubit(sl(), sl(), sl(), sl()));
   sl.registerFactory(() => PurchaseEditorCubit(sl(), sl(), sl(), sl()));
 }

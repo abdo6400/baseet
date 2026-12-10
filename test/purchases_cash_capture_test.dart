@@ -23,8 +23,11 @@ Future<void> addLine(WidgetTester tester, Finder tile) async {
   final before = lineCount(tester);
   await tester.tap(tile);
   await tester.pump();
-  await pumpUntil(tester, () => lineCount(tester) >= before,
-      reason: 'إضافة سطر للفاتورة');
+  await pumpUntil(
+    tester,
+    () => lineCount(tester) >= before,
+    reason: 'إضافة سطر للفاتورة',
+  );
 }
 
 /// فاتورة كاش من الشاشات: المخزون بيزيد، واللي علينا للمورد مابيتحركش.
@@ -65,8 +68,9 @@ void main() {
 
   tearDownAll(() async => sl.reset());
 
-  testWidgets('cash purchase adds stock and leaves the supplier debt alone',
-      (tester) async {
+  testWidgets('cash purchase adds stock and leaves the supplier debt alone', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -77,8 +81,8 @@ void main() {
     final stockBefore = <String, int>{};
     await tester.runAsync(() async {
       db = await sl<AppDatabase>().database;
-      debtBefore =
-          ((await db.query('suppliers')).single['totalDebt'] as num).toDouble();
+      debtBefore = ((await db.query('suppliers')).single['totalDebt'] as num)
+          .toDouble();
       for (final row in await db.query('products')) {
         stockBefore[row['id'] as String] = row['stockQuantity'] as int;
       }
@@ -100,15 +104,21 @@ void main() {
     final ctx = tester.element(find.byType(Scaffold).first);
     GoRouter.of(ctx).push(AppRoutes.purchases);
     await pumpUntilFound(tester, find.text('فاتورة شراء'));
-    await tapAndWait(tester, find.text('فاتورة شراء'),
-        until: find.text('حفظ الفاتورة'));
+    await tapAndWait(
+      tester,
+      find.text('فاتورة شراء'),
+      until: find.text('حفظ الفاتورة'),
+    );
     await pumpUntilFound(tester, find.byType(ListTile));
     await settle(tester, rounds: 8);
     await pumpUntilFound(tester, find.textContaining('شركة الألبان'));
     await addLine(tester, find.byType(ListTile).first);
     await tapAndWait(tester, find.text('كاش'));
-    await tapAndWait(tester, find.text('حفظ الفاتورة'),
-        until: find.textContaining('PUR-'));
+    await tapAndWait(
+      tester,
+      find.text('حفظ الفاتورة'),
+      until: find.textContaining('PUR-'),
+    );
     await pumpUntilGone(tester, find.text('حفظ الفاتورة'));
     await settle(tester, rounds: 8);
     await capture(tester, boundary, 'purchases-cash-1280');
@@ -119,8 +129,11 @@ void main() {
     await tester.runAsync(() async {
       purchases = await db.query('purchases', orderBy: 'purchaseNumber ASC');
       supplier = (await db.query('suppliers')).single;
-      items = await db.query('purchase_items',
-          where: 'purchaseId = ?', whereArgs: [purchases.last['id']]);
+      items = await db.query(
+        'purchase_items',
+        where: 'purchaseId = ?',
+        whereArgs: [purchases.last['id']],
+      );
     });
     final cash = purchases.last;
     final productId = items.single['productId'] as String;
@@ -128,40 +141,48 @@ void main() {
     late int stockAfter;
     late String productName;
     await tester.runAsync(() async {
-      final row =
-          (await db.query('products', where: 'id = ?', whereArgs: [productId]))
-              .single;
+      final row = (await db.query(
+        'products',
+        where: 'id = ?',
+        whereArgs: [productId],
+      )).single;
       stockAfter = row['stockQuantity'] as int;
       productName = row['name'] as String;
     });
     final debtAfter = (supplier['totalDebt'] as num).toDouble();
 
     // ignore: avoid_print
-    print('CASH DRIVE: ${cash['purchaseNumber']} '
-        'total=${(cash['totalAmount'] as num).toStringAsFixed(2)} '
-        'paid=${(cash['paidAmount'] as num).toStringAsFixed(2)} '
-        'remaining=${(cash['remainingAmount'] as num).toStringAsFixed(2)} | '
-        'debt ${debtBefore.toStringAsFixed(2)} -> '
-        '${debtAfter.toStringAsFixed(2)} | '
-        '$productName stock ${stockBefore[productId]} -> $stockAfter');
+    print(
+      'CASH DRIVE: ${cash['purchaseNumber']} '
+      'total=${(cash['totalAmount'] as num).toStringAsFixed(2)} '
+      'paid=${(cash['paidAmount'] as num).toStringAsFixed(2)} '
+      'remaining=${(cash['remainingAmount'] as num).toStringAsFixed(2)} | '
+      'debt ${debtBefore.toStringAsFixed(2)} -> '
+      '${debtAfter.toStringAsFixed(2)} | '
+      '$productName stock ${stockBefore[productId]} -> $stockAfter',
+    );
 
     expect((cash['paymentMethod'] as String), 'cash');
     expect((cash['remainingAmount'] as num).toDouble(), 0);
-    expect((cash['paidAmount'] as num).toDouble(),
-        (cash['totalAmount'] as num).toDouble());
+    expect(
+      (cash['paidAmount'] as num).toDouble(),
+      (cash['totalAmount'] as num).toDouble(),
+    );
     expect(debtAfter, debtBefore, reason: 'الكاش مابيزودش اللي علينا');
     expect(stockAfter, stockBefore[productId]! + quantity);
 
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pump(const Duration(seconds: 2));
     await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 400)));
+      () => Future<void>.delayed(const Duration(milliseconds: 400)),
+    );
     await tester.pump();
 
     // نستنى شغل قاعدة البيانات اللي شغال في الخلفية يخلص: لو التست قفل
     // والاستعلام لسه مستني القفل، بيفضل مؤقت مفتوح والتست بيفشل.
     await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 600)));
+      () => Future<void>.delayed(const Duration(milliseconds: 600)),
+    );
     await tester.pump();
   });
 }

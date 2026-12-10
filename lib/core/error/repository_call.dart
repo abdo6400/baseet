@@ -16,7 +16,8 @@ Future<Either<Failure, T>> repositoryCall<T>(Future<T> Function() call) async {
   } on DatabaseException catch (e) {
     if (e.isUniqueConstraintError()) {
       return const Left(
-          ValidationFailure(message: 'validation.duplicate_record'));
+        ValidationFailure(message: 'validation.duplicate_record'),
+      );
     }
     return const Left(CacheFailure(message: 'validation.storage_error'));
   } catch (e) {

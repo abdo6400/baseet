@@ -22,9 +22,8 @@ Future<void> settle(WidgetTester tester, {int rounds = 20}) async {
   }
 }
 
-Future<void> realTime(WidgetTester tester, int ms) => tester.runAsync(
-      () => Future<void>.delayed(Duration(milliseconds: ms)),
-    );
+Future<void> realTime(WidgetTester tester, int ms) =>
+    tester.runAsync(() => Future<void>.delayed(Duration(milliseconds: ms)));
 
 Future<void> capture(WidgetTester tester, GlobalKey key, String name) async {
   final dir = Platform.environment['BASEET_CAPTURE_DIR'];
@@ -70,22 +69,32 @@ void main() {
   tearDownAll(() async => sl.reset());
 
   // لسه بيتظبط: الاختبار بيعلّق في الـ harness قبل أول لقطة.
-  testWidgets('returning one item from a saved invoice', skip: true,
-      (tester) async {
+  testWidgets('returning one item from a saved invoice', skip: true, (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
     final db = await sl<AppDatabase>().database;
-    final order =
-        (await db.query('orders', orderBy: 'createdAt DESC', limit: 1)).single;
-    final item = (await db.query('order_items',
-            where: 'orderId = ?', whereArgs: [order['id']]))
-        .first;
-    final stockBefore = ((await db
-            .query('products', where: 'id = ?', whereArgs: [item['productId']]))
-        .single['stockQuantity'] as int);
+    final order = (await db.query(
+      'orders',
+      orderBy: 'createdAt DESC',
+      limit: 1,
+    )).single;
+    final item = (await db.query(
+      'order_items',
+      where: 'orderId = ?',
+      whereArgs: [order['id']],
+    )).first;
+    final stockBefore =
+        ((await db.query(
+              'products',
+              where: 'id = ?',
+              whereArgs: [item['productId']],
+            )).single['stockQuantity']
+            as int);
 
     final boundary = GlobalKey();
     await tester.pumpWidget(
@@ -124,15 +133,23 @@ void main() {
     await settle(tester, rounds: 20);
 
     final returns = await db.query('sales_returns');
-    final stockAfter = ((await db
-            .query('products', where: 'id = ?', whereArgs: [item['productId']]))
-        .single['stockQuantity'] as int);
-    final orderAfter =
-        (await db.query('orders', where: 'id = ?', whereArgs: [order['id']]))
-            .single;
+    final stockAfter =
+        ((await db.query(
+              'products',
+              where: 'id = ?',
+              whereArgs: [item['productId']],
+            )).single['stockQuantity']
+            as int);
+    final orderAfter = (await db.query(
+      'orders',
+      where: 'id = ?',
+      whereArgs: [order['id']],
+    )).single;
     // ignore: avoid_print
-    print('RETURN: docs=${returns.length} stock $stockBefore -> $stockAfter '
-        'status=${orderAfter['status']}');
+    print(
+      'RETURN: docs=${returns.length} stock $stockBefore -> $stockAfter '
+      'status=${orderAfter['status']}',
+    );
 
     expect(returns, hasLength(1), reason: 'المرتجع ما اتسجلش');
     expect(stockAfter, stockBefore + 1, reason: 'المخزون مارجعش');

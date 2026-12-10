@@ -7,6 +7,7 @@ import 'package:baseet/core/common/widgets/button/app_button.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/core/theme/tokens/app_radius.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
+
 import '../../domain/entities/staff_member.dart';
 import '../cubits/staff_cubit.dart';
 import '../cubits/staff_session_cubit.dart';
@@ -72,11 +73,15 @@ class _StaffPageState extends State<StaffPage> {
     if (!ok || !mounted) return;
     final switched = await context.read<StaffSessionCubit>().switchTo(staff.id);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(switched
-          ? 'staff.signed_in'.trArgs(args: [staff.name])
-          : 'common_error'.lang),
-    ));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          switched
+              ? 'staff.signed_in'.trArgs(args: [staff.name])
+              : 'common_error'.lang,
+        ),
+      ),
+    );
   }
 
   @override
@@ -159,7 +164,9 @@ class _StaffCard extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.s4, vertical: AppSpacing.s3),
+        horizontal: AppSpacing.s4,
+        vertical: AppSpacing.s3,
+      ),
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -173,7 +180,9 @@ class _StaffCard extends StatelessWidget {
             child: Text(
               staff.name.isEmpty ? '؟' : staff.name.substring(0, 1),
               style: TextStyle(
-                  color: scheme.primary, fontWeight: FontWeight.w800),
+                color: scheme.primary,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
           const SizedBox(width: AppSpacing.s3),
@@ -185,26 +194,38 @@ class _StaffCard extends StatelessWidget {
                   spacing: AppSpacing.s2,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text(staff.name,
-                        style: const TextStyle(
-                            fontSize: 15, fontWeight: FontWeight.w700)),
-                    _Badge(text: staff.role.labelKey.lang, tone: scheme.primary),
+                    Text(
+                      staff.name,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    _Badge(
+                      text: staff.role.labelKey.lang,
+                      tone: scheme.primary,
+                    ),
                     if (staff.hasPin)
                       _Badge(text: 'staff.has_pin'.lang, tone: scheme.tertiary),
                     if (!staff.isActive)
                       _Badge(text: 'staff.inactive'.lang, tone: scheme.error),
                     if (current?.id == staff.id)
-                      _Badge(text: 'staff.current'.lang, tone: scheme.secondary),
+                      _Badge(
+                        text: 'staff.current'.lang,
+                        tone: scheme.secondary,
+                      ),
                   ],
                 ),
                 const SizedBox(height: 4),
                 Text(
                   staff.isOwner
                       ? 'staff.owner_all'.lang
-                      : 'staff.permission_count'
-                          .trArgs(args: ['${staff.permissions.length}']),
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: scheme.onSurfaceVariant),
+                      : 'staff.permission_count'.trArgs(
+                          args: ['${staff.permissions.length}'],
+                        ),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
@@ -244,9 +265,14 @@ class _Badge extends StatelessWidget {
         color: tone.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(AppRadius.full),
       ),
-      child: Text(text,
-          style: TextStyle(
-              fontSize: 11, fontWeight: FontWeight.w700, color: tone)),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: tone,
+        ),
+      ),
     );
   }
 }

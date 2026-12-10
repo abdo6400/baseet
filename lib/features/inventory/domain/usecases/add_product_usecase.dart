@@ -24,10 +24,11 @@ class AddProductUseCase extends ParamsUseCase<ProductEntity, AddProductParams> {
   @override
   Future<Either<Failure, ProductEntity>> call(AddProductParams params) {
     final product = params.product.copyWith(
-        id: context.newId('prod'),
-        barcode: params.product.barcode.trim().isEmpty
-            ? context.newId('622')
-            : params.product.barcode);
+      id: context.newId('prod'),
+      barcode: params.product.barcode.trim().isEmpty
+          ? context.newId('622')
+          : params.product.barcode,
+    );
     if (product.name.trim().isEmpty ||
         product.barcode.isEmpty ||
         !product.buyPrice.isFinite ||
@@ -37,7 +38,8 @@ class AddProductUseCase extends ParamsUseCase<ProductEntity, AddProductParams> {
         product.stockQuantity < 0 ||
         product.minStockLimit < 0) {
       return Future.value(
-          const Left(ValidationFailure(message: 'validation.invalid_product')));
+        const Left(ValidationFailure(message: 'validation.invalid_product')),
+      );
     }
     return repository.addProduct(product);
   }

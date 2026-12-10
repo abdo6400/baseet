@@ -44,21 +44,21 @@ void main() {
         [
           'assets/fonts/IBM_Plex_Sans_Arabic/IBMPlexSansArabic-Regular.ttf',
           'assets/fonts/IBM_Plex_Sans_Arabic/IBMPlexSansArabic-Bold.ttf',
-        ]
+        ],
       ),
       (
         'Almarai',
         [
           'assets/fonts/almarai/Almarai-Regular.ttf',
           'assets/fonts/almarai/Almarai-Bold.ttf',
-        ]
+        ],
       ),
       (
         'Tajawal',
         [
           'assets/fonts/tajawal/Tajawal-Regular.ttf',
           'assets/fonts/tajawal/Tajawal-Bold.ttf',
-        ]
+        ],
       ),
     ]) {
       final loader = FontLoader(family);
@@ -114,9 +114,10 @@ void main() {
     Future<void> shoot(String name) async {
       if (capture == null) return;
       await tester.runAsync(() async {
-        final image = await (boundary.currentContext!.findRenderObject()!
-                as RenderRepaintBoundary)
-            .toImage(pixelRatio: 1);
+        final image =
+            await (boundary.currentContext!.findRenderObject()!
+                    as RenderRepaintBoundary)
+                .toImage(pixelRatio: 1);
         final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!
             .buffer
             .asUint8List();

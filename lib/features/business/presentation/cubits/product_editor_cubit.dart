@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:baseet/features/catalog/domain/entities/product_entity.dart';
 import 'package:baseet/features/inventory/domain/usecases/add_product_usecase.dart';
+
 import '../../domain/usecases/business_usecases.dart';
 
 class ProductEditorState {
@@ -20,8 +21,10 @@ class ProductEditorCubit extends Cubit<ProductEditorState> {
         ? await update(SaveProductParams(product))
         : await add(AddProductParams(product));
     if (!isClosed) {
-      result.fold((f) => emit(ProductEditorState(error: f.message)),
-          (_) => emit(const ProductEditorState(saved: true)));
+      result.fold(
+        (f) => emit(ProductEditorState(error: f.message)),
+        (_) => emit(const ProductEditorState(saved: true)),
+      );
     }
   }
 }

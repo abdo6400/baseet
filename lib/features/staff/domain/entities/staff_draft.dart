@@ -27,6 +27,13 @@ class StaffDraft extends Equatable {
   });
 
   @override
-  List<Object?> get props =>
-      [id, name, role, permissions, pin, phone, isActive];
+  List<Object?> get props => [
+    id,
+    name,
+    role,
+    permissions,
+    pin,
+    phone,
+    isActive,
+  ];
 }

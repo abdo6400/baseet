@@ -5,8 +5,11 @@ import 'package:baseet/features/catalog/data/models/category_model.dart';
 import 'package:baseet/features/catalog/data/models/product_model.dart';
 
 abstract class InventoryLocalDataSource {
-  Future<List<ProductModel>> getInventory(
-      {String? categoryId, String? searchQuery, bool onlyLowStock = false});
+  Future<List<ProductModel>> getInventory({
+    String? categoryId,
+    String? searchQuery,
+    bool onlyLowStock = false,
+  });
   Future<ProductModel> addProduct(ProductModel product);
   Future<CategoryModel> addCategory(CategoryModel category);
   Future<InventoryStats> getInventoryStats();
@@ -16,7 +19,7 @@ class InventoryLocalDataSourceImpl implements InventoryLocalDataSource {
   final AppDatabase appDatabase;
 
   InventoryLocalDataSourceImpl({required AppDatabase database})
-      : appDatabase = database;
+    : appDatabase = database;
 
   @override
   Future<List<ProductModel>> getInventory({
@@ -67,8 +70,9 @@ class InventoryLocalDataSourceImpl implements InventoryLocalDataSource {
 
     if (product.categoryId == 'general') {
       await db.rawInsert(
-          'INSERT OR IGNORE INTO categories(id,name,iconName) VALUES(?,?,?)',
-          ['general', 'general', 'grid']);
+        'INSERT OR IGNORE INTO categories(id,name,iconName) VALUES(?,?,?)',
+        ['general', 'general', 'grid'],
+      );
     }
     await db.insert(
       'products',
@@ -96,8 +100,9 @@ class InventoryLocalDataSourceImpl implements InventoryLocalDataSource {
   Future<InventoryStats> getInventoryStats() async {
     final db = await appDatabase.database;
 
-    final countResult =
-        await db.rawQuery('SELECT COUNT(*) as count FROM products');
+    final countResult = await db.rawQuery(
+      'SELECT COUNT(*) as count FROM products',
+    );
     final lowStockResult = await db.rawQuery(
       'SELECT COUNT(*) as lowCount FROM products WHERE stockQuantity <= minStockLimit',
     );
@@ -109,12 +114,13 @@ class InventoryLocalDataSourceImpl implements InventoryLocalDataSource {
     final int lowStockCount = Sqflite.firstIntValue(lowStockResult) ?? 0;
     final double stockValue =
         (valueResult.isNotEmpty && valueResult.first['valuation'] != null)
-            ? (valueResult.first['valuation'] as num).toDouble()
-            : 0.0;
+        ? (valueResult.first['valuation'] as num).toDouble()
+        : 0.0;
 
     return InventoryStats(
-        totalProducts: totalProducts,
-        lowStockCount: lowStockCount,
-        stockValue: stockValue);
+      totalProducts: totalProducts,
+      lowStockCount: lowStockCount,
+      stockValue: stockValue,
+    );
   }
 }

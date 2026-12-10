@@ -7,7 +7,9 @@ void main() {
     final now = DateTime(2026, 12, 7, 12);
     expect(BackupStamp.due(null, now), isTrue);
     expect(
-        BackupStamp.due(now.subtract(const Duration(days: 6)), now), isFalse);
+      BackupStamp.due(now.subtract(const Duration(days: 6)), now),
+      isFalse,
+    );
     expect(BackupStamp.due(now.subtract(const Duration(days: 7)), now), isTrue);
   });
 

@@ -38,12 +38,14 @@ class BaseetApp extends StatelessWidget {
         BlocProvider<InventoryListBloc>(create: (_) => sl<InventoryListBloc>()),
         BlocProvider<ReportsBloc>(create: (_) => sl<ReportsBloc>()),
         BlocProvider<NotificationsCubit>(
-            create: (_) => sl<NotificationsCubit>()..load()),
+          create: (_) => sl<NotificationsCubit>()..load(),
+        ),
         BlocProvider<LicenseCubit>(create: (_) => sl<LicenseCubit>()..load()),
         // مين شغال على الجهاز، والوردية المفتوحة: الاتنين على مستوى البرنامج
         // عشان الكاشير والتقارير يشوفوا نفس الحالة.
         BlocProvider<StaffSessionCubit>(
-            create: (_) => sl<StaffSessionCubit>()..load()),
+          create: (_) => sl<StaffSessionCubit>()..load(),
+        ),
         BlocProvider<ShiftsCubit>(create: (_) => sl<ShiftsCubit>()..load()),
       ],
       child: BlocBuilder<ThemeBloc, ThemeState>(
@@ -53,7 +55,8 @@ class BaseetApp extends StatelessWidget {
               // مفتاح بيعتمد على اللوحة والوضع: لما اللوحة تتغير الشجرة كلها
               // بتتبني من جديد، فمفيش لون قديم بيفضل على الشاشة.
               key: ValueKey(
-                  'app-${themeState.mode.name}-${themeState.paletteId}'),
+                'app-${themeState.mode.name}-${themeState.paletteId}',
+              ),
               debugShowCheckedModeBanner: false,
               // نصوص Material لازم تيجي من material_ui نفسه، مش من flutter_localizations،
               // وإلا الشاشات بترمي "No MaterialLocalizations found".
@@ -73,9 +76,7 @@ class BaseetApp extends StatelessWidget {
                   maxScaleFactor: 1.15,
                 );
                 return MediaQuery(
-                  data: mediaQueryData.copyWith(
-                    textScaler: clampedTextScaler,
-                  ),
+                  data: mediaQueryData.copyWith(textScaler: clampedTextScaler),
                   child: child ?? const SizedBox.shrink(),
                 );
               },

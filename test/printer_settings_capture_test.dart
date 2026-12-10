@@ -39,7 +39,7 @@ void main() {
         [
           'assets/fonts/IBM_Plex_Sans_Arabic/IBMPlexSansArabic-Regular.ttf',
           'assets/fonts/IBM_Plex_Sans_Arabic/IBMPlexSansArabic-Bold.ttf',
-        ]
+        ],
       ),
     ]) {
       final loader = FontLoader(family);
@@ -112,9 +112,10 @@ void main() {
     final capture = Platform.environment['BASEET_CAPTURE_DIR'];
     if (capture != null) {
       await tester.runAsync(() async {
-        final image = await (boundary.currentContext!.findRenderObject()!
-                as RenderRepaintBoundary)
-            .toImage(pixelRatio: 1);
+        final image =
+            await (boundary.currentContext!.findRenderObject()!
+                    as RenderRepaintBoundary)
+                .toImage(pixelRatio: 1);
         final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!
             .buffer
             .asUint8List();

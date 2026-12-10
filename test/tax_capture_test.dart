@@ -83,10 +83,13 @@ void main() {
     );
     await settle(tester, rounds: 4);
     await tester.enterText(
-        find.descendant(of: section, matching: find.byType(TextField)), '14');
+      find.descendant(of: section, matching: find.byType(TextField)),
+      '14',
+    );
     await tester.pump();
-    await tester
-        .tap(find.descendant(of: section, matching: find.byType(FilledButton)));
+    await tester.tap(
+      find.descendant(of: section, matching: find.byType(FilledButton)),
+    );
     await settle(tester, rounds: 10);
 
     // الحفظ بيتم في قاعدة البيانات على isolate حقيقي، فالوقت الوهمي في
@@ -95,7 +98,8 @@ void main() {
     TaxSettings? saved;
     for (var tries = 0; tries < 25; tries++) {
       await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 200)));
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
       await settle(tester, rounds: 2);
       saved = await tester.runAsync(() => sl<TaxSettingsStore>().read());
       if (saved != null && saved.enabled && saved.ratePercent == 14) break;
@@ -114,29 +118,32 @@ void main() {
     late double tax;
     await tester.runAsync(() async {
       final db = await sl<AppDatabase>().database;
-      final catalog =
-          await sl<GetInventoryUseCase>()(const GetInventoryParams());
+      final catalog = await sl<GetInventoryUseCase>()(
+        const GetInventoryParams(),
+      );
       final products = catalog.getOrElse(() => []);
       final enough = products.where((p) => p.stockQuantity >= 4).toList();
       final product = enough.isNotEmpty ? enough.first : products.first;
       await openTestShift(await sl<AppDatabase>().database);
-      final sale = await sl<ProcessCheckoutUseCase>()(saleParams(
-        items: [CartItemEntity(product: product, quantity: 3)],
-        paymentMethod: PaymentMethod.cash,
-      ));
+      final sale = await sl<ProcessCheckoutUseCase>()(
+        saleParams(
+          items: [CartItemEntity(product: product, quantity: 3)],
+          paymentMethod: PaymentMethod.cash,
+        ),
+      );
       final order = sale.getOrElse(() => throw StateError('sale failed'));
       subtotal = order.totalAmount - order.taxAmount;
       tax = order.taxAmount;
       await ReturnsLocalDataSource(
-              sl<AppDatabase>(), const SystemOperationContext())
-          .createReturn(
-        orderId: order.id,
-        quantitiesByProduct: {product.id: 1},
-      );
+        sl<AppDatabase>(),
+        const SystemOperationContext(),
+      ).createReturn(orderId: order.id, quantitiesByProduct: {product.id: 1});
       final rows = await db.query('sales_returns');
       // ignore: avoid_print
-      print('INVOICE: subtotal=$subtotal tax=$tax total=${order.totalAmount} '
-          '| returns=${rows.length}');
+      print(
+        'INVOICE: subtotal=$subtotal tax=$tax total=${order.totalAmount} '
+        '| returns=${rows.length}',
+      );
     });
     expect(tax, greaterThan(0));
 
@@ -151,7 +158,8 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pump(const Duration(seconds: 2));
     await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 400)));
+      () => Future<void>.delayed(const Duration(milliseconds: 400)),
+    );
     await tester.pump();
   });
 }

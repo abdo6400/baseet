@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 
 import 'package:baseet/core/error/failures.dart';
 import 'package:baseet/core/usecase/usecase.dart';
+
 import '../entities/staff_draft.dart';
 import '../entities/staff_member.dart';
 import '../repositories/staff_repository.dart';
@@ -32,15 +33,17 @@ class SaveStaffUseCase extends ParamsUseCase<StaffMember, StaffDraft> {
     if (pin != null && pin.isNotEmpty && !PinHasher.isValidPin(pin)) {
       return const Left(ValidationFailure(message: 'staff.error_pin'));
     }
-    return repository.save(StaffDraft(
-      id: params.id,
-      name: name,
-      role: params.role,
-      permissions: params.permissions,
-      pin: pin,
-      phone: params.phone?.trim(),
-      isActive: params.isActive,
-    ));
+    return repository.save(
+      StaffDraft(
+        id: params.id,
+        name: name,
+        role: params.role,
+        permissions: params.permissions,
+        pin: pin,
+        phone: params.phone?.trim(),
+        isActive: params.isActive,
+      ),
+    );
   }
 }
 
@@ -49,11 +52,11 @@ class DeleteStaffUseCase extends ParamsUseCase<void, String> {
   DeleteStaffUseCase(this.repository);
 
   @override
-  Future<Either<Failure, void>> call(String params) => repository.delete(params);
+  Future<Either<Failure, void>> call(String params) =>
+      repository.delete(params);
 }
 
-class VerifyStaffPinUseCase
-    extends ParamsUseCase<bool, VerifyStaffPinParams> {
+class VerifyStaffPinUseCase extends ParamsUseCase<bool, VerifyStaffPinParams> {
   final StaffRepository repository;
   VerifyStaffPinUseCase(this.repository);
 

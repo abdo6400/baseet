@@ -10,11 +10,12 @@ class ProcessLookupsState extends Equatable {
   final List<CustomerEntity> customers;
   final bool loading;
   final String? error;
-  const ProcessLookupsState(
-      {this.categories = const [],
-      this.customers = const [],
-      this.loading = false,
-      this.error});
+  const ProcessLookupsState({
+    this.categories = const [],
+    this.customers = const [],
+    this.loading = false,
+    this.error,
+  });
   @override
   List<Object?> get props => [categories, customers, loading, error];
 }
@@ -23,23 +24,27 @@ class ProcessLookupsCubit extends Cubit<ProcessLookupsState> {
   final GetCategoriesUseCase getCategories;
   final GetCustomersUseCase getCustomers;
   ProcessLookupsCubit(this.getCategories, this.getCustomers)
-      : super(const ProcessLookupsState());
+    : super(const ProcessLookupsState());
   Future<void> load({bool categories = false, bool customers = false}) async {
     emit(const ProcessLookupsState(loading: true));
     var cats = <CategoryEntity>[];
     var people = <CustomerEntity>[];
     String? error;
     if (categories) {
-      (await getCategories())
-          .fold((failure) => error = failure.message, (value) => cats = value);
+      (await getCategories()).fold(
+        (failure) => error = failure.message,
+        (value) => cats = value,
+      );
     }
     if (customers) {
-      (await getCustomers(const GetCustomersParams())).fold(
-          (failure) => error = failure.message, (value) => people = value);
+      (await getCustomers(
+        const GetCustomersParams(),
+      )).fold((failure) => error = failure.message, (value) => people = value);
     }
     if (!isClosed) {
-      emit(ProcessLookupsState(
-          categories: cats, customers: people, error: error));
+      emit(
+        ProcessLookupsState(categories: cats, customers: people, error: error),
+      );
     }
   }
 }

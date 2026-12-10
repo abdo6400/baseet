@@ -8,6 +8,7 @@ import 'package:baseet/core/common/widgets/form/app_text_field.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/core/theme/tokens/app_radius.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
+
 import '../../domain/entities/staff_draft.dart';
 import '../../domain/entities/staff_member.dart';
 import '../../domain/entities/staff_permission.dart';
@@ -33,15 +34,17 @@ class StaffEditorDialog extends StatefulWidget {
 }
 
 class _StaffEditorDialogState extends State<StaffEditorDialog> {
-  late final TextEditingController _name =
-      TextEditingController(text: widget.staff?.name ?? '');
-  late final TextEditingController _phone =
-      TextEditingController(text: widget.staff?.phone ?? '');
+  late final TextEditingController _name = TextEditingController(
+    text: widget.staff?.name ?? '',
+  );
+  late final TextEditingController _phone = TextEditingController(
+    text: widget.staff?.phone ?? '',
+  );
   final TextEditingController _pin = TextEditingController();
 
   late StaffRole _role = widget.staff?.role ?? StaffRole.cashier;
-  late Set<StaffPermission> _permissions = widget.staff?.permissions.isNotEmpty ==
-          true
+  late Set<StaffPermission> _permissions =
+      widget.staff?.permissions.isNotEmpty == true
       ? {...widget.staff!.permissions}
       : {...StaffRole.cashier.defaultPermissions};
   late bool _isActive = widget.staff?.isActive ?? true;
@@ -102,14 +105,19 @@ class _StaffEditorDialogState extends State<StaffEditorDialog> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(
-              AppSpacing.s5, AppSpacing.s4, AppSpacing.s4, AppSpacing.s2),
+            AppSpacing.s5,
+            AppSpacing.s4,
+            AppSpacing.s4,
+            AppSpacing.s2,
+          ),
           child: Row(
             children: [
               Expanded(
                 child: Text(
                   (_isNew ? 'staff.add' : 'staff.edit').lang,
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w700),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               IconButton(
@@ -138,8 +146,10 @@ class _StaffEditorDialogState extends State<StaffEditorDialog> {
                   keyboardType: TextInputType.phone,
                 ),
                 const SizedBox(height: AppSpacing.s3),
-                Text('staff.role'.lang,
-                    style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text(
+                  'staff.role'.lang,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
                 const SizedBox(height: AppSpacing.s2),
                 Wrap(
                   spacing: AppSpacing.s2,
@@ -165,13 +175,18 @@ class _StaffEditorDialogState extends State<StaffEditorDialog> {
                 Row(
                   children: [
                     Expanded(
-                      child: Text('staff.permissions'.lang,
-                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                      child: Text(
+                        'staff.permissions'.lang,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
                     ),
                     if (_role.hasEverything)
-                      Text('staff.owner_all'.lang,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant)),
+                      Text(
+                        'staff.owner_all'.lang,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.s2),
@@ -185,17 +200,18 @@ class _StaffEditorDialogState extends State<StaffEditorDialog> {
                       for (final permission in StaffPermission.values)
                         CheckboxListTile(
                           dense: true,
-                          value: _role.hasEverything ||
+                          value:
+                              _role.hasEverything ||
                               _permissions.contains(permission),
                           onChanged: _role.hasEverything
                               ? null
                               : (value) => setState(() {
-                                    if (value == true) {
-                                      _permissions.add(permission);
-                                    } else {
-                                      _permissions.remove(permission);
-                                    }
-                                  }),
+                                  if (value == true) {
+                                    _permissions.add(permission);
+                                  } else {
+                                    _permissions.remove(permission);
+                                  }
+                                }),
                           title: Text(permission.labelKey.lang),
                           controlAffinity: ListTileControlAffinity.leading,
                         ),
@@ -212,8 +228,10 @@ class _StaffEditorDialogState extends State<StaffEditorDialog> {
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: AppSpacing.s2),
-                  Text(_error!.lang,
-                      style: TextStyle(color: theme.colorScheme.error)),
+                  Text(
+                    _error!.lang,
+                    style: TextStyle(color: theme.colorScheme.error),
+                  ),
                 ],
               ],
             ),

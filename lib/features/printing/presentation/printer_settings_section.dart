@@ -14,8 +14,9 @@ class PrinterSettingsSection extends StatefulWidget {
 
 class _PrinterSettingsSectionState extends State<PrinterSettingsSection> {
   final TextEditingController _host = TextEditingController();
-  final TextEditingController _port =
-      TextEditingController(text: '${PrinterSettings.defaultPort}');
+  final TextEditingController _port = TextEditingController(
+    text: '${PrinterSettings.defaultPort}',
+  );
   bool _busy = false;
   PrintResult? _result;
 
@@ -53,8 +54,10 @@ class _PrinterSettingsSectionState extends State<PrinterSettingsSection> {
       _result = null;
     });
     await PrinterSettings.save(host: _host.text, port: _portValue);
-    final result = await const ThermalPrinter()
-        .testConnection(host: _host.text, port: _portValue);
+    final result = await const ThermalPrinter().testConnection(
+      host: _host.text,
+      port: _portValue,
+    );
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -129,10 +132,11 @@ class _PrinterSettingsSectionState extends State<PrinterSettingsSection> {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: (result.ok
-                      ? theme.colorScheme.primary
-                      : theme.colorScheme.error)
-                  .withValues(alpha: 0.10),
+              color:
+                  (result.ok
+                          ? theme.colorScheme.primary
+                          : theme.colorScheme.error)
+                      .withValues(alpha: 0.10),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Row(

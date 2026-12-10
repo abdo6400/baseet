@@ -55,14 +55,14 @@ class CustomerEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        name,
-        phone,
-        totalDebt,
-        creditLimit,
-        status,
-        lastPaymentDate,
-        address,
-        notes,
-      ];
+    id,
+    name,
+    phone,
+    totalDebt,
+    creditLimit,
+    status,
+    lastPaymentDate,
+    address,
+    notes,
+  ];
 }

@@ -10,11 +10,7 @@ class StaffSessionState extends Equatable {
   final bool loading;
   final String? error;
 
-  const StaffSessionState({
-    this.staff,
-    this.loading = false,
-    this.error,
-  });
+  const StaffSessionState({this.staff, this.loading = false, this.error});
 
   StaffSessionState copyWith({
     StaffMember? staff,
@@ -64,7 +60,8 @@ class StaffSessionCubit extends Cubit<StaffSessionState> {
 
   Future<bool> verify(String staffId, String pin) async {
     final result = await verifyPin(
-        VerifyStaffPinParams(staffId: staffId, pin: pin));
+      VerifyStaffPinParams(staffId: staffId, pin: pin),
+    );
     return result.fold((_) => false, (ok) => ok);
   }
 
@@ -72,7 +69,9 @@ class StaffSessionCubit extends Cubit<StaffSessionState> {
     final result = await setSession(staffId);
     if (result.isLeft()) {
       result.fold(
-          (failure) => emit(state.copyWith(error: failure.message)), (_) {});
+        (failure) => emit(state.copyWith(error: failure.message)),
+        (_) {},
+      );
       return false;
     }
     await load();

@@ -46,24 +46,32 @@ void main() {
     context = SequencedContext();
     taxStore = TaxSettingsStore(database);
     checkout = ProcessCheckoutUseCase(
-        PosRepositoryImpl(
-            PosLocalDataSourceImpl(
-                database: database,
-                context: context,
-                audit: AuditRecorder(context, MutableActorContext()))),
-        context,
-        taxSettings: taxStore);
+      PosRepositoryImpl(
+        PosLocalDataSourceImpl(
+          database: database,
+          context: context,
+          audit: AuditRecorder(context, MutableActorContext()),
+        ),
+      ),
+      context,
+      taxSettings: taxStore,
+    );
     returns = ReturnsLocalDataSource(database, context);
     reports = ReportsLocalDataSourceImpl(
-            database: database,
-            context: context,
-            shifts: ShiftLocalDataSource(
-                database,
-                context,
-                AuditRecorder(context, MutableActorContext())));
+      database: database,
+      context: context,
+      shifts: ShiftLocalDataSource(
+        database,
+        context,
+        AuditRecorder(context, MutableActorContext()),
+      ),
+    );
 
-    await db
-        .insert('categories', {'id': 'c1', 'name': 'Food', 'iconName': 'grid'});
+    await db.insert('categories', {
+      'id': 'c1',
+      'name': 'Food',
+      'iconName': 'grid',
+    });
     await db.insert('products', {
       'id': 'p1',
       'name': 'Milk',
@@ -86,27 +94,30 @@ void main() {
 
   tearDown(() => db.close());
 
-  test('VAT is added to the invoice, refunded on return, and reported',
-      () async {
+  test('VAT is added to the invoice, refunded on return, and reported', () async {
     await taxStore.save(const TaxSettings(enabled: true, ratePercent: 14));
 
     final settings = await taxStore.read();
     // ignore: avoid_print
     print(
-        'SETTINGS enabled=${settings.enabled} rate=${settings.ratePercent} active=${settings.active}');
+      'SETTINGS enabled=${settings.enabled} rate=${settings.ratePercent} active=${settings.active}',
+    );
     final rows = await db.query('store_settings');
     // ignore: avoid_print
     print('ROWS $rows');
-    final sale = await checkout(saleParams(
-      items: [CartItemEntity(product: product, quantity: 3)],
-      paymentMethod: PaymentMethod.cash,
-    ));
+    final sale = await checkout(
+      saleParams(
+        items: [CartItemEntity(product: product, quantity: 3)],
+        paymentMethod: PaymentMethod.cash,
+      ),
+    );
     final order = sale.getOrElse(() => throw StateError('sale failed'));
     final saved = (await db.query('orders')).single;
 
     // ignore: avoid_print
     print(
-        'ORDER tax=${order.taxAmount} rate=${order.taxRate} total=${order.totalAmount} rowTax=${saved['taxAmount']}');
+      'ORDER tax=${order.taxAmount} rate=${order.taxRate} total=${order.totalAmount} rowTax=${saved['taxAmount']}',
+    );
     // 3 حبات × 10 = 30، ضريبة 14% = 4.20، الإجمالي 34.20.
     expect(order.taxAmount, 4.2);
     expect(order.taxRate, 14);
@@ -124,12 +135,14 @@ void main() {
 
     final tax = await reports.getTaxSummary(ReportPeriod.today);
     // ignore: avoid_print
-    print('TAX: sales=${tax.taxableSales.toStringAsFixed(2)} '
-        'collected=${tax.taxCollected.toStringAsFixed(2)} '
-        'returns=${tax.returnsTaxable.toStringAsFixed(2)} '
-        'returnsTax=${tax.taxOnReturns.toStringAsFixed(2)} '
-        'net=${tax.netTax.toStringAsFixed(2)} '
-        'invoices=${tax.invoicesCount} returns=${tax.returnsCount}');
+    print(
+      'TAX: sales=${tax.taxableSales.toStringAsFixed(2)} '
+      'collected=${tax.taxCollected.toStringAsFixed(2)} '
+      'returns=${tax.returnsTaxable.toStringAsFixed(2)} '
+      'returnsTax=${tax.taxOnReturns.toStringAsFixed(2)} '
+      'net=${tax.netTax.toStringAsFixed(2)} '
+      'invoices=${tax.invoicesCount} returns=${tax.returnsCount}',
+    );
 
     expect(tax.taxableSales, 30);
     expect(tax.taxCollected, 4.2);
@@ -146,10 +159,12 @@ void main() {
 
     // لو الضريبة اتقفلت، الفواتير الجديدة بتطلع بدونها.
     await taxStore.save(const TaxSettings());
-    final plain = await checkout(saleParams(
-      items: [CartItemEntity(product: product, quantity: 1)],
-      paymentMethod: PaymentMethod.cash,
-    ));
+    final plain = await checkout(
+      saleParams(
+        items: [CartItemEntity(product: product, quantity: 1)],
+        paymentMethod: PaymentMethod.cash,
+      ),
+    );
     final plainOrder = plain.getOrElse(() => throw StateError('sale failed'));
     expect(plainOrder.taxAmount, 0);
     expect(plainOrder.totalAmount, 10);

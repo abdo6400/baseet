@@ -7,16 +7,18 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
   final ProcessCheckoutUseCase processCheckoutUseCase;
 
   CheckoutBloc({required this.processCheckoutUseCase})
-      : super(const CheckoutState()) {
+    : super(const CheckoutState()) {
     on<SetPaymentMethodEvent>((event, emit) {
       emit(state.copyWith(paymentMethod: event.method));
     });
 
     on<SelectCustomerForDebtEvent>((event, emit) {
-      emit(state.copyWith(
-        customerId: event.customerId,
-        customerName: event.customerName,
-      ));
+      emit(
+        state.copyWith(
+          customerId: event.customerId,
+          customerName: event.customerName,
+        ),
+      );
     });
 
     on<SetPaidAmountEvent>((event, emit) {
@@ -31,14 +33,18 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
   }
 
   Future<void> _onSubmitCheckout(
-      SubmitCheckoutEvent event, Emitter<CheckoutState> emit) async {
+    SubmitCheckoutEvent event,
+    Emitter<CheckoutState> emit,
+  ) async {
     if (state.status == CheckoutStatus.submitting ||
         state.status == CheckoutStatus.success) {
       return;
     }
-    emit(state.copyWith(
-        status: CheckoutStatus.submitting, action: event.action));
-    final result = await processCheckoutUseCase(ProcessCheckoutParams(
+    emit(
+      state.copyWith(status: CheckoutStatus.submitting, action: event.action),
+    );
+    final result = await processCheckoutUseCase(
+      ProcessCheckoutParams(
         items: event.items,
         paymentMethod: state.paymentMethod,
         paidAmount: state.paidAmount,
@@ -48,17 +54,23 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
         receiptPath: event.receiptPath,
         shiftId: event.shiftId,
         staffId: event.staffId,
-        staffName: event.staffName));
+        staffName: event.staffName,
+      ),
+    );
 
     result.fold(
-      (failure) => emit(state.copyWith(
-        status: CheckoutStatus.error,
-        errorMessage: failure.message,
-      )),
-      (completed) => emit(state.copyWith(
-        status: CheckoutStatus.success,
-        completedOrder: completed,
-      )),
+      (failure) => emit(
+        state.copyWith(
+          status: CheckoutStatus.error,
+          errorMessage: failure.message,
+        ),
+      ),
+      (completed) => emit(
+        state.copyWith(
+          status: CheckoutStatus.success,
+          completedOrder: completed,
+        ),
+      ),
     );
   }
 }

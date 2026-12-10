@@ -1,4 +1,5 @@
 import 'package:baseet/core/common/breakpoints.dart';
+
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -13,9 +14,11 @@ import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/core/utils/app_icons.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
 import 'package:baseet/features/reports/domain/entities/report_period.dart';
+
 import '../blocs/reports/reports_bloc.dart';
 import '../blocs/reports/reports_event.dart';
 import '../blocs/reports/reports_state.dart';
+
 import 'package:baseet/core/utils/money.dart';
 import 'package:baseet/features/reports/domain/entities/report_summary_entity.dart';
 
@@ -55,9 +58,9 @@ class _ReportsPageState extends State<ReportsPage> {
           ),
           IconButton(
             tooltip: 'simple.refresh'.lang,
-            onPressed: () => context
-                .read<ReportsBloc>()
-                .add(const LoadReportsSummaryEvent()),
+            onPressed: () => context.read<ReportsBloc>().add(
+              const LoadReportsSummaryEvent(),
+            ),
             icon: AppIcon(AppIcons.refresh),
           ),
         ],
@@ -83,8 +86,8 @@ class _ReportsPageState extends State<ReportsPage> {
                           label: Text('simple.period_${period.name}'.lang),
                           selected: period == state.period,
                           onSelected: (_) => context.read<ReportsBloc>().add(
-                                LoadReportsSummaryEvent(period: period),
-                              ),
+                            LoadReportsSummaryEvent(period: period),
+                          ),
                         ),
                         const SizedBox(width: AppSpacing.s2),
                       ],
@@ -98,9 +101,9 @@ class _ReportsPageState extends State<ReportsPage> {
                       height: 240,
                       child: AppErrorState(
                         message: state.errorMessage!.lang,
-                        onRetry: () => context
-                            .read<ReportsBloc>()
-                            .add(const LoadReportsSummaryEvent()),
+                        onRetry: () => context.read<ReportsBloc>().add(
+                          const LoadReportsSummaryEvent(),
+                        ),
                       ),
                     ),
                   if (summary != null) ...[
@@ -112,10 +115,7 @@ class _ReportsPageState extends State<ReportsPage> {
                         children: [
                           Expanded(
                             flex: 3,
-                            child: _TopProducts(
-                              summary: summary,
-                              wide: true,
-                            ),
+                            child: _TopProducts(summary: summary, wide: true),
                           ),
                           const SizedBox(width: AppSpacing.s4),
                           Expanded(

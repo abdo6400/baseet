@@ -46,18 +46,24 @@ void main() {
     // سياق واحد مشترك: العدّاد لازم يفضل ماشي على كل المستندات.
     final context = SequencedContext();
     checkout = ProcessCheckoutUseCase(
-        PosRepositoryImpl(
-            PosLocalDataSourceImpl(
-                database: database,
-                context: context,
-                audit: AuditRecorder(context, MutableActorContext()))),
-        context);
+      PosRepositoryImpl(
+        PosLocalDataSourceImpl(
+          database: database,
+          context: context,
+          audit: AuditRecorder(context, MutableActorContext()),
+        ),
+      ),
+      context,
+    );
     returns = ReturnsLocalDataSource(database, context);
     purchases = PurchasesLocalDataSource(database, context);
     movements = StockMovementsLocalDataSource(database);
 
-    await db
-        .insert('categories', {'id': 'c1', 'name': 'Food', 'iconName': 'grid'});
+    await db.insert('categories', {
+      'id': 'c1',
+      'name': 'Food',
+      'iconName': 'grid',
+    });
     await db.insert('products', {
       'id': 'p1',
       'name': 'Milk',
@@ -80,69 +86,79 @@ void main() {
 
   tearDown(() => db.close());
 
-  test('sale, return and purchase leave a log that matches the stock',
-      () async {
-    // 1) بيع حبتين
-    final sale = await checkout(saleParams(
-      items: [CartItemEntity(product: product, quantity: 2)],
-      paymentMethod: PaymentMethod.cash,
-    ));
-    expect(sale.isRight(), isTrue);
-    final order = (await db.query('orders')).single;
+  test(
+    'sale, return and purchase leave a log that matches the stock',
+    () async {
+      // 1) بيع حبتين
+      final sale = await checkout(
+        saleParams(
+          items: [CartItemEntity(product: product, quantity: 2)],
+          paymentMethod: PaymentMethod.cash,
+        ),
+      );
+      expect(sale.isRight(), isTrue);
+      final order = (await db.query('orders')).single;
 
-    // 2) مرتجع حبة
-    await returns.createReturn(
-      orderId: order['id'] as String,
-      quantitiesByProduct: const {'p1': 1},
-    );
+      // 2) مرتجع حبة
+      await returns.createReturn(
+        orderId: order['id'] as String,
+        quantitiesByProduct: const {'p1': 1},
+      );
 
-    // 3) شراء حبتين
-    final supplier = await purchases.createSupplier(name: 'مورد');
-    await purchases.createPurchase(
-      supplierId: supplier.id,
-      lines: const [
-        PurchaseDraftLine(productId: 'p1', quantity: 2, unitCost: 5)
-      ],
-      paidAmount: 10,
-      paymentMethod: 'cash',
-    );
+      // 3) شراء حبتين
+      final supplier = await purchases.createSupplier(name: 'مورد');
+      await purchases.createPurchase(
+        supplierId: supplier.id,
+        lines: const [
+          PurchaseDraftLine(productId: 'p1', quantity: 2, unitCost: 5),
+        ],
+        paidAmount: 10,
+        paymentMethod: 'cash',
+      );
 
-    final rows = await movements.list();
-    final chronological = rows.reversed.toList();
+      final rows = await movements.list();
+      final chronological = rows.reversed.toList();
 
-    // ignore: avoid_print
-    print('MOVEMENTS: ${chronological.map((m) => '${m.reason} ${m.quantity} '
-        '(${m.referenceNumber}) -> ${m.balanceAfter}').join(' | ')}');
+      // ignore: avoid_print
+      print(
+        'MOVEMENTS: ${chronological.map((m) => '${m.reason} ${m.quantity} '
+            '(${m.referenceNumber}) -> ${m.balanceAfter}').join(' | ')}',
+      );
 
-    expect(chronological, hasLength(3));
-    expect(chronological[0].reason, 'sale');
-    expect(chronological[0].quantity, -2);
-    expect(chronological[0].balanceAfter, 3);
-    expect(chronological[1].reason, 'return');
-    expect(chronological[1].quantity, 1);
-    expect(chronological[1].balanceAfter, 4);
-    expect(chronological[2].reason, 'purchase');
-    expect(chronological[2].quantity, 2);
-    expect(chronological[2].balanceAfter, 6);
+      expect(chronological, hasLength(3));
+      expect(chronological[0].reason, 'sale');
+      expect(chronological[0].quantity, -2);
+      expect(chronological[0].balanceAfter, 3);
+      expect(chronological[1].reason, 'return');
+      expect(chronological[1].quantity, 1);
+      expect(chronological[1].balanceAfter, 4);
+      expect(chronological[2].reason, 'purchase');
+      expect(chronological[2].quantity, 2);
+      expect(chronological[2].balanceAfter, 6);
 
-    // المستندات: كل حركة مربوطة بالفاتورة اللي جابتها.
-    expect(chronological[0].referenceNumber, 'INV-0001');
-    expect(chronological[1].referenceNumber, 'RET-0001');
-    expect(chronological[2].referenceNumber, 'PUR-0001');
+      // المستندات: كل حركة مربوطة بالفاتورة اللي جابتها.
+      expect(chronological[0].referenceNumber, 'INV-0001');
+      expect(chronological[1].referenceNumber, 'RET-0001');
+      expect(chronological[2].referenceNumber, 'PUR-0001');
 
-    // السلسلة: كل رصيد = اللي قبله + الحركة، وآخر رصيد = مخزون الصنف.
-    var balance = 5;
-    for (final movement in chronological) {
-      balance += movement.quantity;
-      expect(movement.balanceAfter, balance);
-    }
-    final stock =
-        (await db.query('products', where: 'id = ?', whereArgs: ['p1']))
-            .single['stockQuantity'] as int;
-    expect(balance, stock, reason: 'آخر رصيد في السجل لازم يساوي المخزون');
+      // السلسلة: كل رصيد = اللي قبله + الحركة، وآخر رصيد = مخزون الصنف.
+      var balance = 5;
+      for (final movement in chronological) {
+        balance += movement.quantity;
+        expect(movement.balanceAfter, balance);
+      }
+      final stock =
+          (await db.query(
+                'products',
+                where: 'id = ?',
+                whereArgs: ['p1'],
+              )).single['stockQuantity']
+              as int;
+      expect(balance, stock, reason: 'آخر رصيد في السجل لازم يساوي المخزون');
 
-    // فلترة بصنف واحد.
-    expect((await movements.list(productId: 'p1')), hasLength(3));
-    expect((await movements.list(productId: 'other')), isEmpty);
-  });
+      // فلترة بصنف واحد.
+      expect((await movements.list(productId: 'p1')), hasLength(3));
+      expect((await movements.list(productId: 'other')), isEmpty);
+    },
+  );
 }

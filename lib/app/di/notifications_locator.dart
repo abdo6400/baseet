@@ -11,7 +11,8 @@ void initNotificationsLocator(GetIt sl) {
   sl.registerLazySingleton<SystemNotifications>(createSystemNotifications);
   sl.registerLazySingleton(() => NotificationsLocalDataSource(sl(), sl()));
   sl.registerLazySingleton<NotificationsRepository>(
-      () => NotificationsRepositoryImpl(sl()));
+    () => NotificationsRepositoryImpl(sl()),
+  );
   sl.registerLazySingleton(() => LoadNotificationsUseCase(sl()));
   sl.registerLazySingleton(() => MarkNotificationReadUseCase(sl()));
   sl.registerLazySingleton(() => MarkAllNotificationsReadUseCase(sl()));

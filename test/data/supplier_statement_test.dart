@@ -28,8 +28,11 @@ void main() {
     database = AppDatabase.forTesting(db);
     context = SequencedContext();
     purchases = PurchasesLocalDataSource(database, context);
-    await db
-        .insert('categories', {'id': 'c1', 'name': 'Food', 'iconName': 'grid'});
+    await db.insert('categories', {
+      'id': 'c1',
+      'name': 'Food',
+      'iconName': 'grid',
+    });
     await db.insert('products', {
       'id': 'p1',
       'name': 'Milk',
@@ -50,7 +53,7 @@ void main() {
     await purchases.createPurchase(
       supplierId: supplier.id,
       lines: const [
-        PurchaseDraftLine(productId: 'p1', quantity: 2, unitCost: 10)
+        PurchaseDraftLine(productId: 'p1', quantity: 2, unitCost: 10),
       ],
       paidAmount: 0,
       paymentMethod: 'credit',
@@ -59,7 +62,7 @@ void main() {
     await purchases.createPurchase(
       supplierId: supplier.id,
       lines: const [
-        PurchaseDraftLine(productId: 'p1', quantity: 3, unitCost: 10)
+        PurchaseDraftLine(productId: 'p1', quantity: 3, unitCost: 10),
       ],
       paidAmount: 0,
       paymentMethod: 'credit',
@@ -69,14 +72,19 @@ void main() {
 
     final statement = await purchases.supplierStatement(supplier.id);
     final lines = statement.entries
-        .map((e) => '${e.isPayment ? 'pay' : 'buy'} '
-            '${e.amount.toStringAsFixed(2)} -> ${e.balanceAfter.toStringAsFixed(2)}')
+        .map(
+          (e) =>
+              '${e.isPayment ? 'pay' : 'buy'} '
+              '${e.amount.toStringAsFixed(2)} -> ${e.balanceAfter.toStringAsFixed(2)}',
+        )
         .toList();
     // ignore: avoid_print
-    print('SUPPLIER STATEMENT (newest first): ${lines.join(' | ')} | '
-        'debt=${statement.totalDebt.toStringAsFixed(2)} '
-        'bought=${statement.totalPurchases.toStringAsFixed(2)} '
-        'paid=${statement.totalPayments.toStringAsFixed(2)}');
+    print(
+      'SUPPLIER STATEMENT (newest first): ${lines.join(' | ')} | '
+      'debt=${statement.totalDebt.toStringAsFixed(2)} '
+      'bought=${statement.totalPurchases.toStringAsFixed(2)} '
+      'paid=${statement.totalPayments.toStringAsFixed(2)}',
+    );
 
     expect(statement.entries, hasLength(3));
     // الأحدث الأول: الدفعة، وبعدين الفاتورتين.
@@ -94,7 +102,7 @@ void main() {
     await purchases.createPurchase(
       supplierId: supplier.id,
       lines: const [
-        PurchaseDraftLine(productId: 'p1', quantity: 1, unitCost: 10)
+        PurchaseDraftLine(productId: 'p1', quantity: 1, unitCost: 10),
       ],
       paidAmount: 10,
       paymentMethod: 'cash',

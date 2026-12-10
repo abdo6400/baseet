@@ -78,13 +78,18 @@ class ShiftsCubit extends Cubit<ShiftsState> {
       totalsResult.fold((_) {}, (value) => totals = value);
     }
 
-    emit(ShiftsState(
-      status: error == null ? ShiftsStatus.ready : ShiftsStatus.error,
-      current: current,
-      currentTotals: totals,
-      history: historyResult.fold((failure) => const <Shift>[], (list) => list),
-      error: error,
-    ));
+    emit(
+      ShiftsState(
+        status: error == null ? ShiftsStatus.ready : ShiftsStatus.error,
+        current: current,
+        currentTotals: totals,
+        history: historyResult.fold(
+          (failure) => const <Shift>[],
+          (list) => list,
+        ),
+        error: error,
+      ),
+    );
   }
 
   Future<bool> open({
@@ -93,16 +98,20 @@ class ShiftsCubit extends Cubit<ShiftsState> {
     required double openingCash,
   }) async {
     emit(state.copyWith(status: ShiftsStatus.saving, clearError: true));
-    final result = await openShift(OpenShiftParams(
-      staffId: staffId,
-      staffName: staffName,
-      openingCash: openingCash,
-    ));
+    final result = await openShift(
+      OpenShiftParams(
+        staffId: staffId,
+        staffName: staffName,
+        openingCash: openingCash,
+      ),
+    );
     if (result.isLeft()) {
       result.fold(
-          (failure) => emit(state.copyWith(
-              status: ShiftsStatus.error, error: failure.message)),
-          (_) {});
+        (failure) => emit(
+          state.copyWith(status: ShiftsStatus.error, error: failure.message),
+        ),
+        (_) {},
+      );
       return false;
     }
     await load();
@@ -118,19 +127,23 @@ class ShiftsCubit extends Cubit<ShiftsState> {
     final shift = state.current;
     if (shift == null) return null;
     emit(state.copyWith(status: ShiftsStatus.saving, clearError: true));
-    final result = await closeShift(CloseShiftParams(
-      shiftId: shift.id,
-      countedCash: countedCash,
-      closedById: closedById,
-      closedByName: closedByName,
-      notes: notes,
-    ));
+    final result = await closeShift(
+      CloseShiftParams(
+        shiftId: shift.id,
+        countedCash: countedCash,
+        closedById: closedById,
+        closedByName: closedByName,
+        notes: notes,
+      ),
+    );
     Shift? closed;
     if (result.isLeft()) {
       result.fold(
-          (failure) => emit(state.copyWith(
-              status: ShiftsStatus.error, error: failure.message)),
-          (_) {});
+        (failure) => emit(
+          state.copyWith(status: ShiftsStatus.error, error: failure.message),
+        ),
+        (_) {},
+      );
       return null;
     }
     result.fold((_) {}, (value) => closed = value);

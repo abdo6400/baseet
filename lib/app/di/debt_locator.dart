@@ -15,7 +15,8 @@ import 'package:baseet/features/debt_ledger/presentation/blocs/payment_voucher/p
 void initDebtLocator(GetIt sl) {
   // Datasource
   sl.registerLazySingleton<DebtLocalDataSource>(
-      () => DebtLocalDataSourceImpl(database: sl(), context: sl(), audit: sl()));
+    () => DebtLocalDataSourceImpl(database: sl(), context: sl(), audit: sl()),
+  );
 
   // Repository
   sl.registerLazySingleton<DebtRepository>(() => DebtRepositoryImpl(sl()));
@@ -28,15 +29,18 @@ void initDebtLocator(GetIt sl) {
   sl.registerLazySingleton(() => GetDebtStatsUseCase(sl()));
 
   // BLoCs
-  sl.registerFactory(() => CustomersListBloc(
-        getCustomersUseCase: sl(),
-        getDebtStatsUseCase: sl(),
-      ));
   sl.registerFactory(
-      () => CustomerStatementBloc(getCustomerStatementUseCase: sl()));
+    () =>
+        CustomersListBloc(getCustomersUseCase: sl(), getDebtStatsUseCase: sl()),
+  );
+  sl.registerFactory(
+    () => CustomerStatementBloc(getCustomerStatementUseCase: sl()),
+  );
   sl.registerFactory(() => AddCustomerBloc(addCustomerUseCase: sl()));
-  sl.registerFactory(() => PaymentVoucherBloc(
-        addPaymentVoucherUseCase: sl(),
-        getCustomersUseCase: sl(),
-      ));
+  sl.registerFactory(
+    () => PaymentVoucherBloc(
+      addPaymentVoucherUseCase: sl(),
+      getCustomersUseCase: sl(),
+    ),
+  );
 }

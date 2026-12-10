@@ -18,12 +18,7 @@ class CategoryModel extends CategoryEntity {
   }
 
   Map<String, dynamic> toMap() {
-    return {
-      'id': id,
-      'name': name,
-      'iconName': iconName,
-      'colorHex': colorHex,
-    };
+    return {'id': id, 'name': name, 'iconName': iconName, 'colorHex': colorHex};
   }
 
   factory CategoryModel.fromEntity(CategoryEntity entity) {

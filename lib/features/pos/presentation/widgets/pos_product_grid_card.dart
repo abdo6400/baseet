@@ -10,8 +10,11 @@ import 'package:material_ui/material_ui.dart';
 class PosProductGridCard extends StatelessWidget {
   final ProductEntity product;
   final VoidCallback onAddToCart;
-  const PosProductGridCard(
-      {super.key, required this.product, required this.onAddToCart});
+  const PosProductGridCard({
+    super.key,
+    required this.product,
+    required this.onAddToCart,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -26,15 +29,19 @@ class PosProductGridCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(product.name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleMedium),
+            Text(
+              product.name,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleMedium,
+            ),
             const Spacer(),
-            Text(product.sellPrice.price,
-                style: theme.textTheme.titleLarge,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis),
+            Text(
+              product.sellPrice.price,
+              style: theme.textTheme.titleLarge,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
             Text(
               '${'simple.quantity'.lang}: '
               '${arabicNumber(product.stockQuantity)}',
@@ -47,8 +54,9 @@ class PosProductGridCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             FilledButton(
-                onPressed: soldOut ? null : onAddToCart,
-                child: Text((soldOut ? 'simple.sold_out' : 'simple.add').lang)),
+              onPressed: soldOut ? null : onAddToCart,
+              child: Text((soldOut ? 'simple.sold_out' : 'simple.add').lang),
+            ),
           ],
         ),
       ),

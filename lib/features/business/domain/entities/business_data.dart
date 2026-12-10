@@ -14,19 +14,20 @@ class SaleRecord extends Equatable {
 
   /// اللي اترجع من الفاتورة دي (مجموع المرتجعات غير الملغية).
   final double refunded;
-  const SaleRecord(
-      {required this.id,
-      required this.number,
-      required this.date,
-      required this.total,
-      required this.paid,
-      required this.remaining,
-      this.tax = 0,
-      this.taxRate = 0,
-      required this.paymentMethod,
-      this.customer,
-      this.lines = const [],
-      this.refunded = 0});
+  const SaleRecord({
+    required this.id,
+    required this.number,
+    required this.date,
+    required this.total,
+    required this.paid,
+    required this.remaining,
+    this.tax = 0,
+    this.taxRate = 0,
+    required this.paymentMethod,
+    this.customer,
+    this.lines = const [],
+    this.refunded = 0,
+  });
 
   /// عليها مرتجع؟
   bool get hasReturn => refunded > 0;
@@ -35,19 +36,19 @@ class SaleRecord extends Equatable {
   bool get fullyReturned => refunded > 0 && refunded >= total - 0.005;
   @override
   List<Object?> get props => [
-        id,
-        number,
-        date,
-        total,
-        paid,
-        remaining,
-        tax,
-        taxRate,
-        paymentMethod,
-        customer,
-        lines,
-        refunded
-      ];
+    id,
+    number,
+    date,
+    total,
+    paid,
+    remaining,
+    tax,
+    taxRate,
+    paymentMethod,
+    customer,
+    lines,
+    refunded,
+  ];
 }
 
 class SaleLine extends Equatable {
@@ -69,28 +70,29 @@ class BusinessData extends Equatable {
   final List<ProductEntity> products;
   final List<CustomerEntity> customers;
   final List<SaleRecord> sales;
-  const BusinessData(
-      {this.storeName = '',
-      this.storePhone = '',
-      this.storeAddress = '',
-      this.todaySales = 0,
-      this.totalDebt = 0,
-      this.todayInvoices = 0,
-      this.lowStock = 0,
-      this.products = const [],
-      this.customers = const [],
-      this.sales = const []});
+  const BusinessData({
+    this.storeName = '',
+    this.storePhone = '',
+    this.storeAddress = '',
+    this.todaySales = 0,
+    this.totalDebt = 0,
+    this.todayInvoices = 0,
+    this.lowStock = 0,
+    this.products = const [],
+    this.customers = const [],
+    this.sales = const [],
+  });
   @override
   List<Object?> get props => [
-        storeName,
-        storePhone,
-        storeAddress,
-        todaySales,
-        totalDebt,
-        todayInvoices,
-        lowStock,
-        products,
-        customers,
-        sales
-      ];
+    storeName,
+    storePhone,
+    storeAddress,
+    todaySales,
+    totalDebt,
+    todayInvoices,
+    lowStock,
+    products,
+    customers,
+    sales,
+  ];
 }

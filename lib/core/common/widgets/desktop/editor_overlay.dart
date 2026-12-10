@@ -21,12 +21,14 @@ Future<T?> showEditorOverlay<T>(
         child: Dialog(
           insetPadding: const EdgeInsets.all(24),
           clipBehavior: Clip.antiAlias,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
           child: ConstrainedBox(
             constraints: BoxConstraints(
-                maxWidth: maxWidth,
-                maxHeight: height * 0.9 > 660 ? 660 : height * 0.9),
+              maxWidth: maxWidth,
+              maxHeight: height * 0.9 > 660 ? 660 : height * 0.9,
+            ),
             child: child,
           ),
         ),

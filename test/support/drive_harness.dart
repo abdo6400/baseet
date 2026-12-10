@@ -14,8 +14,9 @@ import 'package:flutter_test/flutter_test.dart';
 /// بتسيب وقت حقيقي يعدي وترسم كام مرة.
 Future<void> settle(WidgetTester tester, {int rounds = 8}) async {
   for (var i = 0; i < rounds; i++) {
-    await tester
-        .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 30)),
+    );
     await tester.pump(const Duration(milliseconds: 40));
   }
 }
@@ -30,8 +31,9 @@ Future<void> pumpUntil(
   final deadline = DateTime.now().add(timeout);
   while (DateTime.now().isBefore(deadline)) {
     if (condition()) return;
-    await tester
-        .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 30)),
+    );
     await tester.pump(const Duration(milliseconds: 40));
   }
   if (condition()) return;
@@ -43,18 +45,24 @@ Future<void> pumpUntilFound(
   WidgetTester tester,
   Finder finder, {
   Duration timeout = const Duration(seconds: 20),
-}) =>
-    pumpUntil(tester, () => finder.evaluate().isNotEmpty,
-        reason: finder.toString(), timeout: timeout);
+}) => pumpUntil(
+  tester,
+  () => finder.evaluate().isNotEmpty,
+  reason: finder.toString(),
+  timeout: timeout,
+);
 
 /// بتستنى لحد ما حاجة تختفي من الشاشة.
 Future<void> pumpUntilGone(
   WidgetTester tester,
   Finder finder, {
   Duration timeout = const Duration(seconds: 20),
-}) =>
-    pumpUntil(tester, () => finder.evaluate().isEmpty,
-        reason: 'اختفاء $finder', timeout: timeout);
+}) => pumpUntil(
+  tester,
+  () => finder.evaluate().isEmpty,
+  reason: 'اختفاء $finder',
+  timeout: timeout,
+);
 
 /// بتدوس على حاجة، وبعدين بتستنى النتيجة اللي المفروض تظهر بعدها.
 Future<void> tapAndWait(

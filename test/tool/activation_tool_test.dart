@@ -34,11 +34,11 @@ void main() {
     await work.delete(recursive: true);
   });
 
-  Future<ProcessResult> run(List<String> args) => Process.run(
-        dart!,
-        ['run', toolPath, ...args],
-        workingDirectory: work.path,
-      );
+  Future<ProcessResult> run(List<String> args) => Process.run(dart!, [
+    'run',
+    toolPath,
+    ...args,
+  ], workingDirectory: work.path);
 
   test('رسايل الأداة وأكواد الخروج مفهومة', () async {
     if (dart == null) {
@@ -82,11 +82,14 @@ void main() {
 
     final keygen = await run(['keygen']);
     expect(keygen.exitCode, 0);
-    final publicKey =
-        RegExp(r'[0-9A-Z]{52}').firstMatch('${keygen.stdout}')?.group(0);
+    final publicKey = RegExp(r'[0-9A-Z]{52}')
+        .firstMatch('${keygen.stdout}')
+        ?.group(0);
     expect(publicKey, isNotNull, reason: 'الأداة لازم تطبع المفتاح العام');
     expect(
-        File('${work.path}/tool/activation_private.key').existsSync(), isTrue);
+      File('${work.path}/tool/activation_private.key').existsSync(),
+      isTrue,
+    );
 
     // كود الجهاز بيتكتب بحروف صغيرة وشرطات، والمفروض يتنضّف.
     final made = await run(['make', '--device', 'abcd-1234']);

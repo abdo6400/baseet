@@ -27,13 +27,15 @@ class _SplashPageState extends State<SplashPage>
       duration: const Duration(milliseconds: 1000),
     );
 
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeIn),
-    );
+    _fadeAnimation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeIn));
 
-    _scaleAnimation = Tween<double>(begin: 0.85, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
-    );
+    _scaleAnimation = Tween<double>(
+      begin: 0.85,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutBack));
 
     _controller.forward();
     _navigateToHome();
@@ -68,8 +70,9 @@ class _SplashPageState extends State<SplashPage>
               height: 260,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: theme.colorScheme.primary
-                    .withValues(alpha: isDark ? 0.12 : 0.06),
+                color: theme.colorScheme.primary.withValues(
+                  alpha: isDark ? 0.12 : 0.06,
+                ),
               ),
             ),
           ),
@@ -87,8 +90,9 @@ class _SplashPageState extends State<SplashPage>
                         borderRadius: BorderRadius.circular(26),
                         boxShadow: [
                           BoxShadow(
-                            color: theme.colorScheme.primary
-                                .withValues(alpha: 0.2),
+                            color: theme.colorScheme.primary.withValues(
+                              alpha: 0.2,
+                            ),
                             blurRadius: 24,
                             spreadRadius: 2,
                             offset: const Offset(0, 8),
@@ -145,7 +149,8 @@ class _SplashPageState extends State<SplashPage>
                   child: CircularProgressIndicator(
                     strokeWidth: 2.5,
                     valueColor: AlwaysStoppedAnimation<Color>(
-                        theme.colorScheme.primary),
+                      theme.colorScheme.primary,
+                    ),
                   ),
                 ),
               ),

@@ -64,22 +64,27 @@ void main() {
     late double supplierDebt;
     await tester.runAsync(() async {
       final db = await sl<AppDatabase>().database;
-      final catalog =
-          await sl<GetInventoryUseCase>()(const GetInventoryParams());
+      final catalog = await sl<GetInventoryUseCase>()(
+        const GetInventoryParams(),
+      );
       final products = catalog.getOrElse(() => []);
       final enough = products.where((p) => p.stockQuantity >= 5).toList();
       final product = enough.isNotEmpty ? enough.first : products.first;
 
       // 1) المورد: فاتورة آجلة 2×10 ودفعة 5.
       final purchases = PurchasesLocalDataSource(
-          sl<AppDatabase>(), const SystemOperationContext());
+        sl<AppDatabase>(),
+        const SystemOperationContext(),
+      );
       final supplier = await purchases.createSupplier(
-          name: 'شركة الألبان', phone: '0223456789');
+        name: 'شركة الألبان',
+        phone: '0223456789',
+      );
       supplierId = supplier.id;
       await purchases.createPurchase(
         supplierId: supplier.id,
         lines: [
-          PurchaseDraftLine(productId: product.id, quantity: 2, unitCost: 10)
+          PurchaseDraftLine(productId: product.id, quantity: 2, unitCost: 10),
         ],
         paidAmount: 0,
         paymentMethod: 'credit',
@@ -92,17 +97,23 @@ void main() {
       customerId = customers.single['id'] as String;
       customerName = customers.single['name'] as String;
       await openTestShift(await sl<AppDatabase>().database);
-      final sale = await sl<ProcessCheckoutUseCase>()(saleParams(
-        items: [CartItemEntity(product: product, quantity: 2)],
-        paymentMethod: PaymentMethod.debt,
-        customerId: customerId,
-        customerName: customerName,
-      ));
+      final sale = await sl<ProcessCheckoutUseCase>()(
+        saleParams(
+          items: [CartItemEntity(product: product, quantity: 2)],
+          paymentMethod: PaymentMethod.debt,
+          customerId: customerId,
+          customerName: customerName,
+        ),
+      );
       // ignore: avoid_print
       print('SALE: ${sale.fold((f) => f.message, (o) => o.invoiceNumber)}');
       final voucher = await sl<AddPaymentVoucherUseCase>()(
-          AddPaymentVoucherParams(
-              customerId: customerId, amount: 5, notes: 'دفعة تجريبية'));
+        AddPaymentVoucherParams(
+          customerId: customerId,
+          amount: 5,
+          notes: 'دفعة تجريبية',
+        ),
+      );
       // ignore: avoid_print
       print('VOUCHER: ${voucher.fold((f) => f.message, (o) => 'ok')}');
       // ignore: avoid_print
@@ -141,13 +152,15 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pump(const Duration(seconds: 2));
     await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 400)));
+      () => Future<void>.delayed(const Duration(milliseconds: 400)),
+    );
     await tester.pump();
 
     // نستنى شغل قاعدة البيانات اللي شغال في الخلفية يخلص: لو التست قفل
     // والاستعلام لسه مستني القفل، بيفضل مؤقت مفتوح والتست بيفشل.
     await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 600)));
+      () => Future<void>.delayed(const Duration(milliseconds: 600)),
+    );
     await tester.pump();
   });
 }

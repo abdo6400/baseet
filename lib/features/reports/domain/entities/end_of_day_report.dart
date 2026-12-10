@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import 'package:baseet/features/shifts/domain/entities/shift.dart';
+
 import 'report_summary_entity.dart';
 
 /// مين باع إيه في اليوم: صف لكل موظف.
@@ -88,32 +89,33 @@ class EndOfDayReport extends Equatable {
   double get netSales => salesTotal - returnsTotal;
 
   /// النقد اللي المفروض يكون في الدرج من حركة اليوم (من غير رصيد بداية الوردية).
-  double get cashMovement => cashSales + downPayments + debtCollected - cashRefunds;
+  double get cashMovement =>
+      cashSales + downPayments + debtCollected - cashRefunds;
 
   double get averageInvoice =>
       invoiceCount == 0 ? 0 : salesTotal / invoiceCount;
 
   @override
   List<Object?> get props => [
-        day,
-        invoiceCount,
-        returnCount,
-        salesTotal,
-        cashSales,
-        cardSales,
-        creditSales,
-        downPayments,
-        returnsTotal,
-        cashRefunds,
-        taxCollected,
-        netProfit,
-        debtCollected,
-        purchasesTotal,
-        supplierPayments,
-        totalDebt,
-        shifts,
-        staff,
-        topProducts,
-        lowStock,
-      ];
+    day,
+    invoiceCount,
+    returnCount,
+    salesTotal,
+    cashSales,
+    cardSales,
+    creditSales,
+    downPayments,
+    returnsTotal,
+    cashRefunds,
+    taxCollected,
+    netProfit,
+    debtCollected,
+    purchasesTotal,
+    supplierPayments,
+    totalDebt,
+    shifts,
+    staff,
+    topProducts,
+    lowStock,
+  ];
 }

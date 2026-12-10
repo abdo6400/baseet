@@ -7,7 +7,8 @@ import 'package:baseet/features/reports/domain/entities/tax_summary.dart';
 
 abstract class ReportsRepository {
   Future<Either<Failure, ReportSummaryEntity>> getReportSummary(
-      ReportPeriod period);
+    ReportPeriod period,
+  );
 
   Future<Either<Failure, TaxSummary>> getTaxSummary(ReportPeriod period);
 

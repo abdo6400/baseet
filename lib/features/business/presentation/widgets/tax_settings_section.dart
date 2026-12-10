@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
+
 import '../cubits/tax_settings_cubit.dart';
 
 /// الضريبة: مفتاح تشغيل/قفل + النسبة. بتتحسب على الفاتورة والمرتجع.
@@ -38,12 +39,17 @@ class _TaxSettingsSectionState extends State<TaxSettingsSection> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('tax.settings_title'.lang,
-                    style: theme.textTheme.titleLarge),
+                Text(
+                  'tax.settings_title'.lang,
+                  style: theme.textTheme.titleLarge,
+                ),
                 const SizedBox(height: 4),
-                Text('tax.settings_hint'.lang,
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                Text(
+                  'tax.settings_hint'.lang,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
                 const SizedBox(height: 8),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
@@ -53,7 +59,8 @@ class _TaxSettingsSectionState extends State<TaxSettingsSection> {
                       ? null
                       : (value) => context.read<TaxSettingsCubit>().save(
                           enabled: value,
-                          ratePercent: state.settings.ratePercent),
+                          ratePercent: state.settings.ratePercent,
+                        ),
                 ),
                 TextField(
                   controller: _rate,
@@ -73,8 +80,9 @@ class _TaxSettingsSectionState extends State<TaxSettingsSection> {
                               final rate =
                                   double.tryParse(_rate.text.trim()) ?? 0;
                               context.read<TaxSettingsCubit>().save(
-                                  enabled: state.settings.enabled,
-                                  ratePercent: rate);
+                                enabled: state.settings.enabled,
+                                ratePercent: rate,
+                              );
                             },
                       child: Text('simple.save_tax'.lang),
                     ),

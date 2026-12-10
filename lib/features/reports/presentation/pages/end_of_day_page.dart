@@ -10,6 +10,7 @@ import 'package:baseet/core/theme/tokens/app_radius.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
 import 'package:baseet/core/utils/csv_builder.dart';
 import 'package:baseet/core/utils/money.dart';
+
 import '../../domain/entities/end_of_day_report.dart';
 import '../cubits/end_of_day_cubit.dart';
 
@@ -48,7 +49,17 @@ class _EndOfDayPageState extends State<EndOfDayPage> {
       ['سداد موردين', CsvBuilder.number(report.supplierPayments)],
       ['إجمالي ديون العملاء', CsvBuilder.number(report.totalDebt)],
       [],
-      ['الوردية', 'الموظف', 'من', 'إلى', 'فواتير', 'مبيعات', 'متوقع', 'جرد', 'فرق'],
+      [
+        'الوردية',
+        'الموظف',
+        'من',
+        'إلى',
+        'فواتير',
+        'مبيعات',
+        'متوقع',
+        'جرد',
+        'فرق',
+      ],
       for (final row in report.shifts)
         [
           row.shift.id,
@@ -68,7 +79,11 @@ class _EndOfDayPageState extends State<EndOfDayPage> {
       [],
       ['الموظف', 'فواتير', 'مبيعات'],
       for (final staff in report.staff)
-        [staff.staffName, staff.invoiceCount, CsvBuilder.number(staff.salesTotal)],
+        [
+          staff.staffName,
+          staff.invoiceCount,
+          CsvBuilder.number(staff.salesTotal),
+        ],
       [],
       ['الصنف', 'الكمية المبيعة', 'الإيراد'],
       for (final product in report.topProducts)
@@ -81,16 +96,21 @@ class _EndOfDayPageState extends State<EndOfDayPage> {
 
     final path = await const CsvSaver().save(
       fileName: CsvSaver.datedName(
-          'end-of-day-${report.day.toIso8601String().substring(0, 10)}',
-          DateTime.now()),
+        'end-of-day-${report.day.toIso8601String().substring(0, 10)}',
+        DateTime.now(),
+      ),
       content: CsvBuilder.table(['البند', 'القيمة'], rows),
     );
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(path == null
-          ? 'csv.cancelled'.lang
-          : 'csv.saved'.trArgs(args: [path])),
-    ));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          path == null
+              ? 'csv.cancelled'.lang
+              : 'csv.saved'.trArgs(args: [path]),
+        ),
+      ),
+    );
   }
 
   @override
@@ -126,20 +146,28 @@ class _EndOfDayPageState extends State<EndOfDayPage> {
           }
           if (state.error != null) {
             return AppErrorState(
-                message: state.error!.lang,
-                onRetry: () => context.read<EndOfDayCubit>().load());
+              message: state.error!.lang,
+              onRetry: () => context.read<EndOfDayCubit>().load(),
+            );
           }
           final report = state.report;
           if (report == null) return const SizedBox.shrink();
 
           final expectedTotal = report.shifts.fold<double>(
-              0, (sum, row) => sum + row.totals.expectedCash(row.shift.openingCash));
-          final countedRows =
-              report.shifts.where((row) => row.shift.countedCash != null);
+            0,
+            (sum, row) => sum + row.totals.expectedCash(row.shift.openingCash),
+          );
+          final countedRows = report.shifts.where(
+            (row) => row.shift.countedCash != null,
+          );
           final countedTotal = countedRows.fold<double>(
-              0, (sum, row) => sum + (row.shift.countedCash ?? 0));
+            0,
+            (sum, row) => sum + (row.shift.countedCash ?? 0),
+          );
           final differenceTotal = countedRows.fold<double>(
-              0, (sum, row) => sum + (row.shift.difference ?? 0));
+            0,
+            (sum, row) => sum + (row.shift.difference ?? 0),
+          );
 
           return Center(
             child: ConstrainedBox(
@@ -159,30 +187,39 @@ class _EndOfDayPageState extends State<EndOfDayPage> {
                       ChoiceChip(
                         label: Text('eod.yesterday'.lang),
                         selected: _isSameDay(
-                            report.day,
-                            DateTime.now()
-                                .subtract(const Duration(days: 1))),
-                        onSelected: (_) => context
-                            .read<EndOfDayCubit>()
-                            .load(DateTime.now()
-                                .subtract(const Duration(days: 1))),
+                          report.day,
+                          DateTime.now().subtract(const Duration(days: 1)),
+                        ),
+                        onSelected: (_) => context.read<EndOfDayCubit>().load(
+                          DateTime.now().subtract(const Duration(days: 1)),
+                        ),
                       ),
                       const Spacer(),
-                      Text(formatArabicDate(report.day),
-                          style: theme.textTheme.titleSmall
-                              ?.copyWith(fontWeight: FontWeight.w700)),
+                      Text(
+                        formatArabicDate(report.day),
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: AppSpacing.s4),
                   _Section(
                     title: 'eod.sales_section'.lang,
                     children: [
-                      _Stat('eod.net_sales'.lang, report.netSales.money,
-                          strong: true),
-                      _Stat('eod.invoices'.lang,
-                          arabicNumber(report.invoiceCount)),
-                      _Stat('eod.average_invoice'.lang,
-                          report.averageInvoice.money),
+                      _Stat(
+                        'eod.net_sales'.lang,
+                        report.netSales.money,
+                        strong: true,
+                      ),
+                      _Stat(
+                        'eod.invoices'.lang,
+                        arabicNumber(report.invoiceCount),
+                      ),
+                      _Stat(
+                        'eod.average_invoice'.lang,
+                        report.averageInvoice.money,
+                      ),
                       _Stat('eod.net_profit'.lang, report.netProfit.money),
                       _Stat('eod.tax'.lang, report.taxCollected.money),
                     ],
@@ -193,26 +230,40 @@ class _EndOfDayPageState extends State<EndOfDayPage> {
                     children: [
                       _Stat('shift.cash_sales'.lang, report.cashSales.money),
                       _Stat('shift.card_sales'.lang, report.cardSales.money),
-                      _Stat('shift.down_payments'.lang,
-                          report.downPayments.money),
-                      _Stat('shift.credit_sales'.lang,
-                          report.creditSales.money),
-                      _Stat('shift.debt_collected'.lang,
-                          report.debtCollected.money),
-                      _Stat('shift.cash_refunds'.lang,
-                          report.cashRefunds.money),
-                      _Stat('eod.returns_total'.lang,
-                          report.returnsTotal.money),
+                      _Stat(
+                        'shift.down_payments'.lang,
+                        report.downPayments.money,
+                      ),
+                      _Stat(
+                        'shift.credit_sales'.lang,
+                        report.creditSales.money,
+                      ),
+                      _Stat(
+                        'shift.debt_collected'.lang,
+                        report.debtCollected.money,
+                      ),
+                      _Stat(
+                        'shift.cash_refunds'.lang,
+                        report.cashRefunds.money,
+                      ),
+                      _Stat(
+                        'eod.returns_total'.lang,
+                        report.returnsTotal.money,
+                      ),
                     ],
                   ),
                   const SizedBox(height: AppSpacing.s3),
                   _Section(
                     title: 'eod.purchases_section'.lang,
                     children: [
-                      _Stat('eod.purchases_total'.lang,
-                          report.purchasesTotal.money),
-                      _Stat('eod.supplier_payments'.lang,
-                          report.supplierPayments.money),
+                      _Stat(
+                        'eod.purchases_total'.lang,
+                        report.purchasesTotal.money,
+                      ),
+                      _Stat(
+                        'eod.supplier_payments'.lang,
+                        report.supplierPayments.money,
+                      ),
                       _Stat('eod.customer_debts'.lang, report.totalDebt.money),
                     ],
                   ),
@@ -230,16 +281,20 @@ class _EndOfDayPageState extends State<EndOfDayPage> {
                     ],
                   ),
                   const SizedBox(height: AppSpacing.s4),
-                  Text('eod.shifts_section'.lang,
-                      style: theme.textTheme.titleSmall
-                          ?.copyWith(fontWeight: FontWeight.w700)),
+                  Text(
+                    'eod.shifts_section'.lang,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.s2),
                   if (report.shifts.isEmpty)
                     SizedBox(
                       height: 160,
                       child: AppEmptyState(
-                          icon: Icons.point_of_sale_outlined,
-                          title: 'shift.no_history'.lang),
+                        icon: Icons.point_of_sale_outlined,
+                        title: 'shift.no_history'.lang,
+                      ),
                     )
                   else if (wide)
                     AppDataTable(
@@ -248,52 +303,65 @@ class _EndOfDayPageState extends State<EndOfDayPage> {
                         AppTableColumn(label: 'shift.staff'.lang, flex: 2),
                         AppTableColumn(label: 'shift.time'.lang, flex: 3),
                         AppTableColumn(
-                            label: 'shift.invoices'.lang,
-                            flex: 1,
-                            align: TextAlign.center),
+                          label: 'shift.invoices'.lang,
+                          flex: 1,
+                          align: TextAlign.center,
+                        ),
                         AppTableColumn(
-                            label: 'shift.sales_total'.lang,
-                            flex: 2,
-                            align: TextAlign.end),
+                          label: 'shift.sales_total'.lang,
+                          flex: 2,
+                          align: TextAlign.end,
+                        ),
                         AppTableColumn(
-                            label: 'shift.expected_cash'.lang,
-                            flex: 2,
-                            align: TextAlign.end),
+                          label: 'shift.expected_cash'.lang,
+                          flex: 2,
+                          align: TextAlign.end,
+                        ),
                         AppTableColumn(
-                            label: 'shift.counted_cash'.lang,
-                            flex: 2,
-                            align: TextAlign.end),
+                          label: 'shift.counted_cash'.lang,
+                          flex: 2,
+                          align: TextAlign.end,
+                        ),
                         AppTableColumn(
-                            label: 'shift.difference'.lang,
-                            flex: 2,
-                            align: TextAlign.end),
+                          label: 'shift.difference'.lang,
+                          flex: 2,
+                          align: TextAlign.end,
+                        ),
                       ],
                       rows: [
                         for (final row in report.shifts)
                           [
                             Text(row.shift.staffName),
                             Text(
-                                '${formatArabicTime(row.shift.openedAt)}'
-                                '${row.shift.closedAt == null ? '' : ' ← ${formatArabicTime(row.shift.closedAt!)}'}'),
-                            Text(arabicNumber(row.totals.invoiceCount),
-                                textAlign: TextAlign.center),
-                            Text(row.totals.salesTotal.money,
-                                textAlign: TextAlign.end),
+                              '${formatArabicTime(row.shift.openedAt)}'
+                              '${row.shift.closedAt == null ? '' : ' ← ${formatArabicTime(row.shift.closedAt!)}'}',
+                            ),
                             Text(
-                                row.totals
-                                    .expectedCash(row.shift.openingCash)
-                                    .money,
-                                textAlign: TextAlign.end),
+                              arabicNumber(row.totals.invoiceCount),
+                              textAlign: TextAlign.center,
+                            ),
                             Text(
-                                row.shift.countedCash == null
-                                    ? '—'
-                                    : row.shift.countedCash!.money,
-                                textAlign: TextAlign.end),
+                              row.totals.salesTotal.money,
+                              textAlign: TextAlign.end,
+                            ),
                             Text(
-                                row.shift.difference == null
-                                    ? '—'
-                                    : row.shift.difference!.money,
-                                textAlign: TextAlign.end),
+                              row.totals
+                                  .expectedCash(row.shift.openingCash)
+                                  .money,
+                              textAlign: TextAlign.end,
+                            ),
+                            Text(
+                              row.shift.countedCash == null
+                                  ? '—'
+                                  : row.shift.countedCash!.money,
+                              textAlign: TextAlign.end,
+                            ),
+                            Text(
+                              row.shift.difference == null
+                                  ? '—'
+                                  : row.shift.difference!.money,
+                              textAlign: TextAlign.end,
+                            ),
                           ],
                       ],
                     )
@@ -305,23 +373,28 @@ class _EndOfDayPageState extends State<EndOfDayPage> {
                             contentPadding: EdgeInsets.zero,
                             title: Text(row.shift.staffName),
                             subtitle: Text(
-                                '${formatArabicTime(row.shift.openedAt)} · '
-                                '${arabicNumber(row.totals.invoiceCount)} فاتورة'),
+                              '${formatArabicTime(row.shift.openedAt)} · '
+                              '${arabicNumber(row.totals.invoiceCount)} فاتورة',
+                            ),
                             trailing: Text(row.totals.salesTotal.money),
                           ),
                       ],
                     ),
                   const SizedBox(height: AppSpacing.s4),
-                  Text('eod.staff_section'.lang,
-                      style: theme.textTheme.titleSmall
-                          ?.copyWith(fontWeight: FontWeight.w700)),
+                  Text(
+                    'eod.staff_section'.lang,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.s2),
                   if (report.staff.isEmpty)
                     SizedBox(
                       height: 140,
                       child: AppEmptyState(
-                          icon: Icons.people_outline,
-                          title: 'audit.empty'.lang),
+                        icon: Icons.people_outline,
+                        title: 'audit.empty'.lang,
+                      ),
                     )
                   else
                     AppDataTable(
@@ -329,22 +402,28 @@ class _EndOfDayPageState extends State<EndOfDayPage> {
                       columns: [
                         AppTableColumn(label: 'shift.staff'.lang, flex: 3),
                         AppTableColumn(
-                            label: 'shift.invoices'.lang,
-                            flex: 2,
-                            align: TextAlign.center),
+                          label: 'shift.invoices'.lang,
+                          flex: 2,
+                          align: TextAlign.center,
+                        ),
                         AppTableColumn(
-                            label: 'shift.sales_total'.lang,
-                            flex: 2,
-                            align: TextAlign.end),
+                          label: 'shift.sales_total'.lang,
+                          flex: 2,
+                          align: TextAlign.end,
+                        ),
                       ],
                       rows: [
                         for (final staff in report.staff)
                           [
                             Text(staff.staffName),
-                            Text(arabicNumber(staff.invoiceCount),
-                                textAlign: TextAlign.center),
-                            Text(staff.salesTotal.money,
-                                textAlign: TextAlign.end),
+                            Text(
+                              arabicNumber(staff.invoiceCount),
+                              textAlign: TextAlign.center,
+                            ),
+                            Text(
+                              staff.salesTotal.money,
+                              textAlign: TextAlign.end,
+                            ),
                           ],
                       ],
                     ),
@@ -353,8 +432,7 @@ class _EndOfDayPageState extends State<EndOfDayPage> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                            child: _TopProducts(report: report)),
+                        Expanded(child: _TopProducts(report: report)),
                         const SizedBox(width: AppSpacing.s4),
                         Expanded(child: _LowStock(report: report)),
                       ],
@@ -396,9 +474,12 @@ class _Section extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title,
-              style: theme.textTheme.titleSmall
-                  ?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            title,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
           const SizedBox(height: AppSpacing.s3),
           Wrap(
             spacing: AppSpacing.s4,
@@ -412,7 +493,12 @@ class _Section extends StatelessWidget {
 }
 
 class _Stat extends StatelessWidget {
-  const _Stat(this.label, this.value, {this.strong = false, this.alarm = false});
+  const _Stat(
+    this.label,
+    this.value, {
+    this.strong = false,
+    this.alarm = false,
+  });
   final String label;
   final String value;
   final bool strong;
@@ -426,9 +512,12 @@ class _Stat extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
           const SizedBox(height: 2),
           Text(
             value,
@@ -463,9 +552,12 @@ class _TopProducts extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('eod.top_products'.lang,
-              style: theme.textTheme.titleSmall
-                  ?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            'eod.top_products'.lang,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
           const SizedBox(height: AppSpacing.s2),
           if (report.topProducts.isEmpty)
             Text('common_empty'.lang, style: theme.textTheme.bodySmall),
@@ -477,8 +569,10 @@ class _TopProducts extends StatelessWidget {
                   Expanded(child: Text(product.productName)),
                   Text('×${arabicNumber(product.soldQuantity)}'),
                   const SizedBox(width: AppSpacing.s3),
-                  Text(product.totalRevenue.money,
-                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text(
+                    product.totalRevenue.money,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
                 ],
               ),
             ),
@@ -505,9 +599,12 @@ class _LowStock extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('eod.low_stock'.lang,
-              style: theme.textTheme.titleSmall
-                  ?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            'eod.low_stock'.lang,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
           const SizedBox(height: AppSpacing.s2),
           if (report.lowStock.isEmpty)
             Text('eod.no_low_stock'.lang, style: theme.textTheme.bodySmall),

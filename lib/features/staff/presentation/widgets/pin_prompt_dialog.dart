@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
+
 import '../../domain/entities/staff_member.dart';
 import '../cubits/staff_session_cubit.dart';
 
@@ -44,9 +45,10 @@ class _PinPromptDialogState extends State<_PinPromptDialog> {
       _busy = true;
       _wrong = false;
     });
-    final ok = await context
-        .read<StaffSessionCubit>()
-        .verify(widget.staff.id, _pin.text.trim());
+    final ok = await context.read<StaffSessionCubit>().verify(
+      widget.staff.id,
+      _pin.text.trim(),
+    );
     if (!mounted) return;
     if (ok) {
       Navigator.of(context).pop(true);
@@ -70,8 +72,10 @@ class _PinPromptDialogState extends State<_PinPromptDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('staff.pin_for'.trArgs(args: [widget.staff.name]),
-                style: theme.textTheme.bodyMedium),
+            Text(
+              'staff.pin_for'.trArgs(args: [widget.staff.name]),
+              style: theme.textTheme.bodyMedium,
+            ),
             const SizedBox(height: AppSpacing.s3),
             TextField(
               controller: _pin,

@@ -69,8 +69,9 @@ void main() {
 
   tearDownAll(() async => sl.reset());
 
-  testWidgets('return screen puts stock back for a real invoice',
-      (tester) async {
+  testWidgets('return screen puts stock back for a real invoice', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -86,17 +87,26 @@ void main() {
 
     await tester.runAsync(() async {
       db = await sl<AppDatabase>().database;
-      final order =
-          (await db.query('orders', orderBy: 'createdAt DESC', limit: 1))
-              .single;
+      final order = (await db.query(
+        'orders',
+        orderBy: 'createdAt DESC',
+        limit: 1,
+      )).single;
       orderId = order['id'] as String;
       invoiceNumber = order['invoiceNumber'] as String;
-      final items = await db
-          .query('order_items', where: 'orderId = ?', whereArgs: [orderId]);
+      final items = await db.query(
+        'order_items',
+        where: 'orderId = ?',
+        whereArgs: [orderId],
+      );
       productId = items.first['productId'] as String;
       stockBefore =
-          (await db.query('products', where: 'id = ?', whereArgs: [productId]))
-              .single['stockQuantity'] as int;
+          (await db.query(
+                'products',
+                where: 'id = ?',
+                whereArgs: [productId],
+              )).single['stockQuantity']
+              as int;
       document = InvoiceDocument(
         storeName: 'بقالة البركة والخير',
         storePhone: '01012345678',
@@ -112,7 +122,8 @@ void main() {
               name: item['productName'] as String,
               quantity: item['quantity'] as int,
               price: (item['customPrice'] as num).toDouble(),
-              total: (item['customPrice'] as num).toDouble() *
+              total:
+                  (item['customPrice'] as num).toDouble() *
                   (item['quantity'] as int),
             ),
         ],
@@ -152,7 +163,8 @@ void main() {
 
     await tester.tap(find.text('ترجيع المحدد'));
     await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 900)));
+      () => Future<void>.delayed(const Duration(milliseconds: 900)),
+    );
     await settle(tester, rounds: 20);
 
     late List<Map<String, Object?>> returns;
@@ -161,16 +173,24 @@ void main() {
     await tester.runAsync(() async {
       returns = await db.query('sales_returns');
       stockAfter =
-          (await db.query('products', where: 'id = ?', whereArgs: [productId]))
-              .single['stockQuantity'] as int;
-      orderAfter =
-          (await db.query('orders', where: 'id = ?', whereArgs: [orderId]))
-              .single;
+          (await db.query(
+                'products',
+                where: 'id = ?',
+                whereArgs: [productId],
+              )).single['stockQuantity']
+              as int;
+      orderAfter = (await db.query(
+        'orders',
+        where: 'id = ?',
+        whereArgs: [orderId],
+      )).single;
     });
 
     // ignore: avoid_print
-    print('RETURN DRIVE: $invoiceNumber docs=${returns.length} '
-        'stock $stockBefore -> $stockAfter status=${orderAfter['status']}');
+    print(
+      'RETURN DRIVE: $invoiceNumber docs=${returns.length} '
+      'stock $stockBefore -> $stockAfter status=${orderAfter['status']}',
+    );
 
     expect(returns, hasLength(1), reason: 'المرتجع ما اتسجلش');
     expect(stockAfter, stockBefore + 1, reason: 'المخزون مارجعش');

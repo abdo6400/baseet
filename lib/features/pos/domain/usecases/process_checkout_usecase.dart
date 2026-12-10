@@ -21,30 +21,31 @@ class ProcessCheckoutParams extends Equatable {
   final String shiftId;
   final String staffId;
   final String staffName;
-  const ProcessCheckoutParams(
-      {required this.items,
-      required this.paymentMethod,
-      this.paidAmount = 0,
-      this.customerId,
-      this.customerName,
-      this.notes,
-      this.receiptPath,
-      this.shiftId = '',
-      this.staffId = '',
-      this.staffName = ''});
+  const ProcessCheckoutParams({
+    required this.items,
+    required this.paymentMethod,
+    this.paidAmount = 0,
+    this.customerId,
+    this.customerName,
+    this.notes,
+    this.receiptPath,
+    this.shiftId = '',
+    this.staffId = '',
+    this.staffName = '',
+  });
   @override
   List<Object?> get props => [
-        items,
-        paymentMethod,
-        paidAmount,
-        customerId,
-        customerName,
-        notes,
-        receiptPath,
-        shiftId,
-        staffId,
-        staffName
-      ];
+    items,
+    paymentMethod,
+    paidAmount,
+    customerId,
+    customerName,
+    notes,
+    receiptPath,
+    shiftId,
+    staffId,
+    staffName,
+  ];
 }
 
 class ProcessCheckoutUseCase
@@ -58,26 +59,31 @@ class ProcessCheckoutUseCase
 
   @override
   Future<Either<Failure, OrderEntity>> call(
-      ProcessCheckoutParams params) async {
+    ProcessCheckoutParams params,
+  ) async {
     // الوردية المفتوحة شرط في طبقة البيانات نفسها (الفاتورة لازم تلاقي
     // وردية مفتوحة بنفس الرقم)، والواجهة بتمنع الدفع قبل كده أصلًا.
     if (params.items.isEmpty ||
-        params.items.any((item) =>
-            item.quantity <= 0 ||
-            !item.customPrice.isFinite ||
-            item.customPrice < 0 ||
-            item.customPrice > 1000000000 ||
-            item.quantity > 1000000)) {
+        params.items.any(
+          (item) =>
+              item.quantity <= 0 ||
+              !item.customPrice.isFinite ||
+              item.customPrice < 0 ||
+              item.customPrice > 1000000000 ||
+              item.quantity > 1000000,
+        )) {
       return const Left(ValidationFailure(message: 'validation.invalid_cart'));
     }
-    final subtotal = params.items.fold<int>(
-            0,
-            (sum, item) =>
-                sum + Money.cents(item.customPrice) * item.quantity) /
+    final subtotal =
+        params.items.fold<int>(
+          0,
+          (sum, item) => sum + Money.cents(item.customPrice) * item.quantity,
+        ) /
         100;
     // الضريبة بتتحسب هنا، عشان الفاتورة المحفوظة هي المصدر الوحيد للحقيقة.
-    final tax =
-        taxSettings == null ? const TaxSettings() : await taxSettings!.read();
+    final tax = taxSettings == null
+        ? const TaxSettings()
+        : await taxSettings!.read();
     final taxAmount = tax.taxFor(subtotal);
     final total = Money.round(subtotal + taxAmount);
     if (!total.isFinite ||
@@ -86,15 +92,18 @@ class ProcessCheckoutUseCase
         (params.paymentMethod == PaymentMethod.debt &&
             params.paidAmount > total)) {
       return const Left(
-          ValidationFailure(message: 'validation.invalid_amount'));
+        ValidationFailure(message: 'validation.invalid_amount'),
+      );
     }
     final debt = params.paymentMethod == PaymentMethod.debt;
     if (debt && (params.customerId == null || params.customerId!.isEmpty)) {
       return const Left(
-          ValidationFailure(message: 'validation.customer_required'));
+        ValidationFailure(message: 'validation.customer_required'),
+      );
     }
     final invoice = context.newId('INV');
-    return repository.checkout(OrderEntity(
+    return repository.checkout(
+      OrderEntity(
         id: invoice,
         invoiceNumber: invoice,
         items: List.unmodifiable(params.items),
@@ -111,6 +120,8 @@ class ProcessCheckoutUseCase
         receiptPath: params.receiptPath,
         shiftId: params.shiftId,
         staffId: params.staffId,
-        staffName: params.staffName));
+        staffName: params.staffName,
+      ),
+    );
   }
 }

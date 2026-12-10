@@ -18,11 +18,13 @@ import 'package:baseet/features/inventory/presentation/cubits/stock_movements/st
 void initInventoryLocator(GetIt sl) {
   // Datasource
   sl.registerLazySingleton<InventoryLocalDataSource>(
-      () => InventoryLocalDataSourceImpl(database: sl()));
+    () => InventoryLocalDataSourceImpl(database: sl()),
+  );
 
   // Repository
   sl.registerLazySingleton<InventoryRepository>(
-      () => InventoryRepositoryImpl(sl()));
+    () => InventoryRepositoryImpl(sl()),
+  );
 
   // UseCases
   sl.registerLazySingleton(() => GetInventoryUseCase(sl()));
@@ -32,17 +34,21 @@ void initInventoryLocator(GetIt sl) {
   sl.registerLazySingleton(() => GetInventoryStatsUseCase(sl()));
 
   // BLoCs
-  sl.registerFactory(() => InventoryListBloc(
-        getInventoryUseCase: sl(),
-        getCategoriesUseCase: sl(),
-        getInventoryStatsUseCase: sl(),
-      ));
+  sl.registerFactory(
+    () => InventoryListBloc(
+      getInventoryUseCase: sl(),
+      getCategoriesUseCase: sl(),
+      getInventoryStatsUseCase: sl(),
+    ),
+  );
   sl.registerFactory(() => AddProductBloc(addProductUseCase: sl()));
   sl.registerFactory(() => AddCategoryBloc(addCategoryUseCase: sl()));
   sl.registerLazySingleton(() => StockMovementsLocalDataSource(sl()));
   sl.registerLazySingleton<StockMovementsRepository>(
-      () => StockMovementsRepositoryImpl(sl()));
+    () => StockMovementsRepositoryImpl(sl()),
+  );
   sl.registerLazySingleton(() => GetStockMovementsUseCase(sl()));
   sl.registerFactory(
-      () => StockMovementsCubit(sl(), sl<GetInventoryUseCase>()));
+    () => StockMovementsCubit(sl(), sl<GetInventoryUseCase>()),
+  );
 }

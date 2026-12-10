@@ -19,13 +19,16 @@ void initShiftsLocator(GetIt sl) {
   sl.registerLazySingleton(() => CloseShiftUseCase(sl()));
 
   // الوردية المفتوحة مشترك فيها بين الكاشير وشاشة الورديات.
-  sl.registerLazySingleton(() => ShiftsCubit(
-        getCurrent: sl(),
-        getShifts: sl(),
-        getTotals: sl(),
-        openShift: sl(),
-        closeShift: sl(),
-      ));
+  sl.registerLazySingleton(
+    () => ShiftsCubit(
+      getCurrent: sl(),
+      getShifts: sl(),
+      getTotals: sl(),
+      openShift: sl(),
+      closeShift: sl(),
+    ),
+  );
   sl.registerFactory(
-      () => ShiftDetailCubit(getTotals: sl(), getInvoices: sl()));
+    () => ShiftDetailCubit(getTotals: sl(), getInvoices: sl()),
+  );
 }

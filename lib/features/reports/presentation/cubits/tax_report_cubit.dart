@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../domain/entities/report_period.dart';
 import '../../domain/entities/tax_summary.dart';
 import '../../domain/usecases/get_tax_summary_usecase.dart';
@@ -24,13 +25,19 @@ class TaxReportCubit extends Cubit<TaxReportState> {
 
   Future<void> load({ReportPeriod? period}) async {
     final selected = period ?? state.period;
-    emit(TaxReportState(
-        period: selected, summary: state.summary, loading: true));
+    emit(
+      TaxReportState(period: selected, summary: state.summary, loading: true),
+    );
     final result = await getTaxSummary(GetTaxSummaryParams(selected));
     if (isClosed) return;
     result.fold(
-      (failure) => emit(TaxReportState(
-          period: selected, summary: state.summary, error: failure.message)),
+      (failure) => emit(
+        TaxReportState(
+          period: selected,
+          summary: state.summary,
+          error: failure.message,
+        ),
+      ),
       (summary) => emit(TaxReportState(period: selected, summary: summary)),
     );
   }

@@ -42,16 +42,18 @@ class EndOfDayCubit extends Cubit<EndOfDayState> {
   final GetEndOfDayUseCase getReport;
 
   EndOfDayCubit({required this.getReport, DateTime? day})
-      : super(EndOfDayState(day: day ?? DateTime.now()));
+    : super(EndOfDayState(day: day ?? DateTime.now()));
 
   Future<void> load([DateTime? day]) async {
     final target = day ?? state.day;
-    emit(state.copyWith(
-        status: EndOfDayStatus.loading, day: target, error: null));
+    emit(
+      state.copyWith(status: EndOfDayStatus.loading, day: target, error: null),
+    );
     final result = await getReport(EndOfDayParams(target));
     result.fold(
-      (failure) => emit(state.copyWith(
-          status: EndOfDayStatus.error, error: failure.message)),
+      (failure) => emit(
+        state.copyWith(status: EndOfDayStatus.error, error: failure.message),
+      ),
       (report) =>
           emit(state.copyWith(status: EndOfDayStatus.ready, report: report)),
     );

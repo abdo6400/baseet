@@ -73,11 +73,14 @@ class AppRouter {
           return MainLayoutPage(navigationShell: navigationShell);
         },
         branches: [
-          StatefulShellBranch(routes: [
-            GoRoute(
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: AppRoutes.home,
-                builder: (context, state) => const HomePage())
-          ]),
+                builder: (context, state) => const HomePage(),
+              ),
+            ],
+          ),
           // Branch 0: POS
           StatefulShellBranch(
             routes: [
@@ -86,18 +89,24 @@ class AppRouter {
                 builder: (context, state) => const PosPage(),
                 routes: [
                   GoRoute(
-                      path: 'sales',
-                      builder: (context, state) => const SalesPage()),
+                    path: 'sales',
+                    builder: (context, state) => const SalesPage(),
+                  ),
                   GoRoute(
                     path: 'checkout',
                     parentNavigatorKey: ConstantsManager.rootNavigatorKey,
                     builder: (context, state) => BlocProvider(
-                        create: (_) => sl<CheckoutBloc>(),
-                        child: BlocProvider(
-                            create: (_) => ProcessLookupsCubit(sl(), sl())
+                      create: (_) => sl<CheckoutBloc>(),
+                      child: BlocProvider(
+                        create: (_) =>
+                            ProcessLookupsCubit(sl(), sl())
                               ..load(customers: true),
-                            child: ProcessLookupsGate(
-                                customers: true, child: const CheckoutPage()))),
+                        child: ProcessLookupsGate(
+                          customers: true,
+                          child: const CheckoutPage(),
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -117,16 +126,18 @@ class AppRouter {
                     builder: (context, state) {
                       final id = state.pathParameters['id'] ?? '';
                       return BlocProvider(
-                          create: (_) => sl<CustomerStatementBloc>(),
-                          child: CustomerStatementPage(customerId: id));
+                        create: (_) => sl<CustomerStatementBloc>(),
+                        child: CustomerStatementPage(customerId: id),
+                      );
                     },
                   ),
                   GoRoute(
                     path: 'add-customer',
                     parentNavigatorKey: ConstantsManager.rootNavigatorKey,
                     builder: (context, state) => BlocProvider(
-                        create: (_) => sl<AddCustomerBloc>(),
-                        child: const AddCustomerPage()),
+                      create: (_) => sl<AddCustomerBloc>(),
+                      child: const AddCustomerPage(),
+                    ),
                   ),
                   GoRoute(
                     path: 'payment-voucher',
@@ -135,14 +146,17 @@ class AppRouter {
                       final customerId =
                           state.uri.queryParameters['customerId'];
                       return BlocProvider(
-                          create: (_) => sl<PaymentVoucherBloc>(),
-                          child: BlocProvider(
-                              create: (_) => ProcessLookupsCubit(sl(), sl())
+                        create: (_) => sl<PaymentVoucherBloc>(),
+                        child: BlocProvider(
+                          create: (_) =>
+                              ProcessLookupsCubit(sl(), sl())
                                 ..load(customers: true),
-                              child: ProcessLookupsGate(
-                                  customers: true,
-                                  child: PaymentVoucherPage(
-                                      customerId: customerId))));
+                          child: ProcessLookupsGate(
+                            customers: true,
+                            child: PaymentVoucherPage(customerId: customerId),
+                          ),
+                        ),
+                      );
                     },
                   ),
                 ],
@@ -158,34 +172,39 @@ class AppRouter {
                 builder: (context, state) => const ProductsPage(),
                 routes: [
                   GoRoute(
-                      path: 'stock-movements',
-                      builder: (context, state) => BlocProvider(
-                          // ممكن تيجي من زرار «حركة الصنف» في جدول المنتجات.
-                          create: (_) => sl<StockMovementsCubit>()
-                            ..load(
-                                productId:
-                                    state.uri.queryParameters['product']),
-                          child: const StockMovementsPage())),
+                    path: 'stock-movements',
+                    builder: (context, state) => BlocProvider(
+                      // ممكن تيجي من زرار «حركة الصنف» في جدول المنتجات.
+                      create: (_) => sl<StockMovementsCubit>()
+                        ..load(productId: state.uri.queryParameters['product']),
+                      child: const StockMovementsPage(),
+                    ),
+                  ),
                   GoRoute(
                     path: 'add-product',
                     parentNavigatorKey: ConstantsManager.rootNavigatorKey,
                     builder: (context, state) => BlocProvider(
-                        create: (_) => sl<ProductEditorCubit>(),
-                        child: const ProductEditorPage()),
+                      create: (_) => sl<ProductEditorCubit>(),
+                      child: const ProductEditorPage(),
+                    ),
                   ),
                   GoRoute(
-                      path: 'edit/:id',
-                      parentNavigatorKey: ConstantsManager.rootNavigatorKey,
-                      builder: (context, state) => BlocProvider(
-                          create: (_) => sl<ProductEditorCubit>(),
-                          child: ProductEditorPage(
-                              productId: state.pathParameters['id']))),
+                    path: 'edit/:id',
+                    parentNavigatorKey: ConstantsManager.rootNavigatorKey,
+                    builder: (context, state) => BlocProvider(
+                      create: (_) => sl<ProductEditorCubit>(),
+                      child: ProductEditorPage(
+                        productId: state.pathParameters['id'],
+                      ),
+                    ),
+                  ),
                   GoRoute(
                     path: 'add-category',
                     parentNavigatorKey: ConstantsManager.rootNavigatorKey,
                     builder: (context, state) => BlocProvider(
-                        create: (_) => sl<AddCategoryBloc>(),
-                        child: const AddCategoryPage()),
+                      create: (_) => sl<AddCategoryBloc>(),
+                      child: const AddCategoryPage(),
+                    ),
                   ),
                 ],
               ),
@@ -200,15 +219,19 @@ class AppRouter {
                 builder: (context, state) => const ReportsPage(),
                 routes: [
                   GoRoute(
-                      path: 'tax-report',
-                      builder: (context, state) => BlocProvider(
-                          create: (_) => sl<TaxReportCubit>()..load(),
-                          child: const TaxReportPage())),
+                    path: 'tax-report',
+                    builder: (context, state) => BlocProvider(
+                      create: (_) => sl<TaxReportCubit>()..load(),
+                      child: const TaxReportPage(),
+                    ),
+                  ),
                   GoRoute(
-                      path: 'end-of-day',
-                      builder: (context, state) => BlocProvider(
-                          create: (_) => sl<EndOfDayCubit>()..load(),
-                          child: const EndOfDayPage())),
+                    path: 'end-of-day',
+                    builder: (context, state) => BlocProvider(
+                      create: (_) => sl<EndOfDayCubit>()..load(),
+                      child: const EndOfDayPage(),
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -220,24 +243,29 @@ class AppRouter {
               GoRoute(
                 path: AppRoutes.purchases,
                 builder: (context, state) => BlocProvider(
-                    create: (_) => sl<PurchasesCubit>()..load(),
-                    child: const PurchasesPage()),
+                  create: (_) => sl<PurchasesCubit>()..load(),
+                  child: const PurchasesPage(),
+                ),
                 routes: [
                   GoRoute(
-                      path: 'supplier/:id',
-                      builder: (context, state) {
-                        final supplierId = state.pathParameters['id']!;
-                        return BlocProvider(
-                            create: (_) =>
-                                sl<SupplierStatementCubit>(param1: supplierId)
-                                  ..load(),
-                            child: const SupplierStatementPage());
-                      }),
+                    path: 'supplier/:id',
+                    builder: (context, state) {
+                      final supplierId = state.pathParameters['id']!;
+                      return BlocProvider(
+                        create: (_) =>
+                            sl<SupplierStatementCubit>(param1: supplierId)
+                              ..load(),
+                        child: const SupplierStatementPage(),
+                      );
+                    },
+                  ),
                   GoRoute(
-                      path: 'new',
-                      builder: (context, state) => BlocProvider(
-                          create: (_) => sl<PurchaseEditorCubit>()..load(),
-                          child: const PurchaseEditorPage())),
+                    path: 'new',
+                    builder: (context, state) => BlocProvider(
+                      create: (_) => sl<PurchaseEditorCubit>()..load(),
+                      child: const PurchaseEditorPage(),
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -249,32 +277,42 @@ class AppRouter {
               GoRoute(
                 path: AppRoutes.more,
                 builder: (context, state) => BlocProvider(
-                    create: (_) => sl<DataManagementBloc>(),
+                  create: (_) => sl<DataManagementBloc>(),
+                  child: BlocProvider(
+                    create: (_) => sl<StoreSettingsCubit>(),
                     child: BlocProvider(
-                        create: (_) => sl<StoreSettingsCubit>(),
-                        child: BlocProvider(
-                            create: (_) => sl<TaxSettingsCubit>()..load(),
-                            child: const SettingsPage()))),
+                      create: (_) => sl<TaxSettingsCubit>()..load(),
+                      child: const SettingsPage(),
+                    ),
+                  ),
+                ),
                 routes: [
                   // جوه الشل زي باقي الشاشات، عشان الشريط والشريط العلوي.
                   GoRoute(
-                      path: 'transfer',
-                      builder: (context, state) => BlocProvider(
-                          create: (_) => sl<TransferCubit>(),
-                          child: const TransferPage())),
+                    path: 'transfer',
+                    builder: (context, state) => BlocProvider(
+                      create: (_) => sl<TransferCubit>(),
+                      child: const TransferPage(),
+                    ),
+                  ),
                   GoRoute(
-                      path: 'staff',
-                      builder: (context, state) => BlocProvider(
-                          create: (_) => sl<StaffCubit>(),
-                          child: const StaffPage())),
+                    path: 'staff',
+                    builder: (context, state) => BlocProvider(
+                      create: (_) => sl<StaffCubit>(),
+                      child: const StaffPage(),
+                    ),
+                  ),
                   GoRoute(
-                      path: 'audit',
-                      builder: (context, state) => BlocProvider(
-                          create: (_) => sl<AuditCubit>(),
-                          // فلتر السجل بيختار الموظف من قائمة الموظفين.
-                          child: BlocProvider(
-                              create: (_) => sl<StaffCubit>()..load(),
-                              child: const AuditLogPage()))),
+                    path: 'audit',
+                    builder: (context, state) => BlocProvider(
+                      create: (_) => sl<AuditCubit>(),
+                      // فلتر السجل بيختار الموظف من قائمة الموظفين.
+                      child: BlocProvider(
+                        create: (_) => sl<StaffCubit>()..load(),
+                        child: const AuditLogPage(),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ],

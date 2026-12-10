@@ -8,7 +8,7 @@ class CustomerStatementBloc
   final GetCustomerStatementUseCase getCustomerStatementUseCase;
 
   CustomerStatementBloc({required this.getCustomerStatementUseCase})
-      : super(const CustomerStatementState()) {
+    : super(const CustomerStatementState()) {
     on<LoadCustomerStatementEvent>(_onLoadStatement);
   }
 
@@ -19,18 +19,23 @@ class CustomerStatementBloc
     emit(state.copyWith(status: CustomerStatementStatus.loading));
 
     final result = await getCustomerStatementUseCase(
-        GetCustomerStatementParams(event.customerId));
+      GetCustomerStatementParams(event.customerId),
+    );
 
     result.fold(
-      (failure) => emit(state.copyWith(
-        status: CustomerStatementStatus.error,
-        errorMessage: failure.message,
-      )),
-      (data) => emit(state.copyWith(
-        status: CustomerStatementStatus.loaded,
-        customer: data.customer,
-        transactions: data.transactions,
-      )),
+      (failure) => emit(
+        state.copyWith(
+          status: CustomerStatementStatus.error,
+          errorMessage: failure.message,
+        ),
+      ),
+      (data) => emit(
+        state.copyWith(
+          status: CustomerStatementStatus.loaded,
+          customer: data.customer,
+          transactions: data.transactions,
+        ),
+      ),
     );
   }
 }

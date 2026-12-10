@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:get_it/get_it.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:baseet/features/business/data/datasources/business_local_datasource.dart';
@@ -19,7 +20,8 @@ import 'package:baseet/features/device_transfer/presentation/cubits/transfer_cub
 Future<void> initBusinessLocator(GetIt sl) async {
   sl.registerLazySingleton(() => BusinessLocalDataSource(sl(), sl(), sl()));
   sl.registerLazySingleton<BusinessRepository>(
-      () => BusinessRepositoryImpl(sl()));
+    () => BusinessRepositoryImpl(sl()),
+  );
   sl.registerLazySingleton(() => LoadBusinessUseCase(sl()));
   sl.registerLazySingleton(() => SaveProductUseCase(sl()));
   sl.registerLazySingleton(() => SaveStoreInfoUseCase(sl()));
@@ -28,7 +30,11 @@ Future<void> initBusinessLocator(GetIt sl) async {
   sl.registerFactory(() => StoreSettingsCubit(sl()));
   sl.registerFactory(() => TaxSettingsCubit(sl<TaxSettingsStore>()));
   final Directory directory = await getApplicationSupportDirectory();
-  sl.registerFactory<TransferRepository>(() => TransferRepositoryImpl(
-      BackupDataSource(sl(), directory), LocalTransfer()));
+  sl.registerFactory<TransferRepository>(
+    () => TransferRepositoryImpl(
+      BackupDataSource(sl(), directory),
+      LocalTransfer(),
+    ),
+  );
   sl.registerFactory(() => TransferCubit(sl()));
 }

@@ -9,6 +9,7 @@ import 'package:baseet/core/theme/tokens/app_radius.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
 import 'package:baseet/core/utils/money.dart';
 import 'package:baseet/core/utils/strings_manager.dart';
+
 import '../../domain/entities/shift.dart';
 import '../cubits/shift_detail_cubit.dart';
 
@@ -73,22 +74,27 @@ class _ShiftDetailPageState extends State<ShiftDetailPage> {
                     decoration: BoxDecoration(
                       color: theme.colorScheme.surface,
                       borderRadius: BorderRadius.circular(AppRadius.lg),
-                      border:
-                          Border.all(color: theme.colorScheme.outlineVariant),
+                      border: Border.all(
+                        color: theme.colorScheme.outlineVariant,
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(shift.staffName,
-                            style: theme.textTheme.titleMedium
-                                ?.copyWith(fontWeight: FontWeight.w800)),
+                        Text(
+                          shift.staffName,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                         const SizedBox(height: 4),
                         Text(
                           '${formatArabicDate(shift.openedAt)} · '
                           '${formatArabicTime(shift.openedAt)}'
                           '${shift.closedAt == null ? '' : ' ← ${formatArabicTime(shift.closedAt!)}'}',
                           style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant),
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ],
                     ),
@@ -98,27 +104,42 @@ class _ShiftDetailPageState extends State<ShiftDetailPage> {
                     spacing: AppSpacing.s3,
                     runSpacing: AppSpacing.s3,
                     children: [
-                      _Tile('shift.invoices'.lang,
-                          arabicNumber(totals.invoiceCount)),
+                      _Tile(
+                        'shift.invoices'.lang,
+                        arabicNumber(totals.invoiceCount),
+                      ),
                       _Tile('shift.sales_total'.lang, totals.salesTotal.money),
                       _Tile('shift.cash_sales'.lang, totals.cashSales.money),
                       _Tile('shift.card_sales'.lang, totals.cardSales.money),
-                      _Tile('shift.credit_sales'.lang, totals.creditSales.money),
-                      _Tile('shift.debt_collected'.lang,
-                          totals.debtCollected.money),
-                      _Tile('shift.cash_refunds'.lang, totals.cashRefunds.money),
+                      _Tile(
+                        'shift.credit_sales'.lang,
+                        totals.creditSales.money,
+                      ),
+                      _Tile(
+                        'shift.debt_collected'.lang,
+                        totals.debtCollected.money,
+                      ),
+                      _Tile(
+                        'shift.cash_refunds'.lang,
+                        totals.cashRefunds.money,
+                      ),
                       _Tile('shift.expected_cash'.lang, expected.money),
                       if (shift.countedCash != null)
-                        _Tile('shift.counted_cash'.lang,
-                            shift.countedCash!.money),
+                        _Tile(
+                          'shift.counted_cash'.lang,
+                          shift.countedCash!.money,
+                        ),
                       if (shift.difference != null)
                         _Tile('shift.difference'.lang, shift.difference!.money),
                     ],
                   ),
                   const SizedBox(height: AppSpacing.s4),
-                  Text('shift.invoices_list'.lang,
-                      style: theme.textTheme.titleSmall
-                          ?.copyWith(fontWeight: FontWeight.w700)),
+                  Text(
+                    'shift.invoices_list'.lang,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.s2),
                   if (state.invoices.isEmpty)
                     SizedBox(
@@ -132,34 +153,39 @@ class _ShiftDetailPageState extends State<ShiftDetailPage> {
                     AppDataTable(
                       fillHeight: false,
                       columns: [
-                        AppTableColumn(
-                            label: 'sales.invoice'.lang, flex: 2),
+                        AppTableColumn(label: 'sales.invoice'.lang, flex: 2),
                         AppTableColumn(label: 'shift.items'.lang, flex: 5),
                         AppTableColumn(
-                            label: 'sales.method'.lang,
-                            flex: 2,
-                            align: TextAlign.center),
+                          label: 'sales.method'.lang,
+                          flex: 2,
+                          align: TextAlign.center,
+                        ),
                         AppTableColumn(
-                            label: 'pos_total'.lang,
-                            flex: 2,
-                            align: TextAlign.end),
+                          label: 'pos_total'.lang,
+                          flex: 2,
+                          align: TextAlign.end,
+                        ),
                         AppTableColumn(
-                            label: 'shift.time'.lang,
-                            flex: 2,
-                            align: TextAlign.end),
+                          label: 'shift.time'.lang,
+                          flex: 2,
+                          align: TextAlign.end,
+                        ),
                       ],
                       rows: [
                         for (final invoice in state.invoices)
                           [
                             Text(invoice.number),
-                            Text(invoice.itemsSummary,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis),
+                            Text(
+                              invoice.itemsSummary,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                             Text(_methodLabel(invoice.paymentMethod)),
-                            Text(invoice.total.money,
-                                textAlign: TextAlign.end),
-                            Text(formatArabicTime(invoice.at),
-                                textAlign: TextAlign.end),
+                            Text(invoice.total.money, textAlign: TextAlign.end),
+                            Text(
+                              formatArabicTime(invoice.at),
+                              textAlign: TextAlign.end,
+                            ),
                           ],
                       ],
                     )
@@ -170,8 +196,11 @@ class _ShiftDetailPageState extends State<ShiftDetailPage> {
                           ListTile(
                             contentPadding: EdgeInsets.zero,
                             title: Text(invoice.number),
-                            subtitle: Text(invoice.itemsSummary,
-                                maxLines: 2, overflow: TextOverflow.ellipsis),
+                            subtitle: Text(
+                              invoice.itemsSummary,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                             trailing: Text(invoice.total.money),
                           ),
                       ],
@@ -187,10 +216,10 @@ class _ShiftDetailPageState extends State<ShiftDetailPage> {
   }
 
   String _methodLabel(String method) => switch (method) {
-        'card' => 'checkout_card'.lang,
-        'debt' => 'checkout_debt'.lang,
-        _ => 'checkout_cash'.lang,
-      };
+    'card' => 'checkout_card'.lang,
+    'debt' => 'checkout_debt'.lang,
+    _ => 'checkout_cash'.lang,
+  };
 }
 
 class _Tile extends StatelessWidget {
@@ -212,12 +241,17 @@ class _Tile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
           const SizedBox(height: 4),
-          Text(value,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+          Text(
+            value,
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+          ),
         ],
       ),
     );

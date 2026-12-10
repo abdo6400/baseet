@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
 import 'package:baseet/core/error/failures.dart';
 import 'package:baseet/core/usecase/usecase.dart';
+
 import '../entities/purchase.dart';
 import '../entities/supplier.dart';
 import '../entities/supplier_statement.dart';
@@ -39,7 +40,10 @@ class SaveSupplierUseCase extends ParamsUseCase<Supplier, SaveSupplierParams> {
   Future<Either<Failure, Supplier>> call(SaveSupplierParams params) {
     if (params.id == null) {
       return repository.createSupplier(
-          name: params.name, phone: params.phone, notes: params.notes);
+        name: params.name,
+        phone: params.phone,
+        notes: params.notes,
+      );
     }
     return repository.updateSupplier(
       id: params.id!,
@@ -73,8 +77,13 @@ class CreatePurchaseParams extends Equatable {
   final String? notes;
 
   @override
-  List<Object?> get props =>
-      [supplierId, lines, paidAmount, paymentMethod, notes];
+  List<Object?> get props => [
+    supplierId,
+    lines,
+    paidAmount,
+    paymentMethod,
+    notes,
+  ];
 }
 
 class CreatePurchaseUseCase

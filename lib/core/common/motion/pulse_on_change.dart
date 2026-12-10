@@ -28,13 +28,17 @@ class _PulseOnChangeState extends State<PulseOnChange>
 
   late final Animation<double> _scale = TweenSequence<double>([
     TweenSequenceItem(
-      tween: Tween<double>(begin: 1, end: widget.scale)
-          .chain(CurveTween(curve: AppMotion.pop)),
+      tween: Tween<double>(
+        begin: 1,
+        end: widget.scale,
+      ).chain(CurveTween(curve: AppMotion.pop)),
       weight: 45,
     ),
     TweenSequenceItem(
-      tween: Tween<double>(begin: widget.scale, end: 1)
-          .chain(CurveTween(curve: AppMotion.ease)),
+      tween: Tween<double>(
+        begin: widget.scale,
+        end: 1,
+      ).chain(CurveTween(curve: AppMotion.ease)),
       weight: 55,
     ),
   ]).animate(_controller);

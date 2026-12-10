@@ -1,4 +1,5 @@
 import 'add_customer_page.dart';
+
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -59,9 +60,9 @@ class _DebtLedgerPageState extends State<DebtLedgerPage> {
         actions: [
           IconButton(
             tooltip: 'simple.refresh'.lang,
-            onPressed: () => context
-                .read<CustomersListBloc>()
-                .add(const LoadCustomersListEvent()),
+            onPressed: () => context.read<CustomersListBloc>().add(
+              const LoadCustomersListEvent(),
+            ),
             icon: AppIcon(AppIcons.refresh),
           ),
         ],
@@ -164,31 +165,37 @@ class _DebtLedgerPageState extends State<DebtLedgerPage> {
                               ),
                             )
                           : wide
-                              ? _CustomersTable(customers: state.customers)
-                              : ListView.separated(
-                                  itemCount: state.customers.length,
-                                  separatorBuilder: (_, __) =>
-                                      const SizedBox(height: AppSpacing.s2),
-                                  itemBuilder: (context, index) {
-                                    final customer = state.customers[index];
-                                    return CustomerLedgerCard(
-                                      customer: customer,
-                                      onTap: () => context.push(
-                                          AppRoutes.customerStatementPath(
-                                              customer.id)),
-                                      onVoucherTap: () async {
-                                        if (!await ensurePermission(context,
-                                            StaffPermission.debts)) {
-                                          return;
-                                        }
-                                        if (!context.mounted) return;
-                                        await context.push(
-                                            AppRoutes.paymentVoucherPath(
-                                                customerId: customer.id));
-                                      },
+                          ? _CustomersTable(customers: state.customers)
+                          : ListView.separated(
+                              itemCount: state.customers.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(height: AppSpacing.s2),
+                              itemBuilder: (context, index) {
+                                final customer = state.customers[index];
+                                return CustomerLedgerCard(
+                                  customer: customer,
+                                  onTap: () => context.push(
+                                    AppRoutes.customerStatementPath(
+                                      customer.id,
+                                    ),
+                                  ),
+                                  onVoucherTap: () async {
+                                    if (!await ensurePermission(
+                                      context,
+                                      StaffPermission.debts,
+                                    )) {
+                                      return;
+                                    }
+                                    if (!context.mounted) return;
+                                    await context.push(
+                                      AppRoutes.paymentVoucherPath(
+                                        customerId: customer.id,
+                                      ),
                                     );
                                   },
-                                ),
+                                );
+                              },
+                            ),
                     ),
                   ],
                 ),
@@ -263,8 +270,8 @@ class _CustomersTable extends StatelessWidget {
               customer.isOverdue
                   ? 'متأخر'
                   : customer.totalDebt > 0
-                      ? 'عليه دين'
-                      : 'مسدد',
+                  ? 'عليه دين'
+                  : 'مسدد',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodySmall?.copyWith(
@@ -281,8 +288,9 @@ class _CustomersTable extends StatelessWidget {
                   tooltip: 'كشف حساب',
                   iconSize: 18,
                   visualDensity: VisualDensity.compact,
-                  onPressed: () => context
-                      .push(AppRoutes.customerStatementPath(customer.id)),
+                  onPressed: () => context.push(
+                    AppRoutes.customerStatementPath(customer.id),
+                  ),
                   icon: const Icon(Icons.receipt_long_outlined),
                 ),
                 IconButton(
@@ -291,12 +299,15 @@ class _CustomersTable extends StatelessWidget {
                   visualDensity: VisualDensity.compact,
                   onPressed: () async {
                     if (!await ensurePermission(
-                        context, StaffPermission.debts)) {
+                      context,
+                      StaffPermission.debts,
+                    )) {
                       return;
                     }
                     if (!context.mounted) return;
-                    context.push(AppRoutes.paymentVoucherPath(
-                        customerId: customer.id));
+                    context.push(
+                      AppRoutes.paymentVoucherPath(customerId: customer.id),
+                    );
                   },
                   icon: const Icon(Icons.payments_outlined),
                 ),

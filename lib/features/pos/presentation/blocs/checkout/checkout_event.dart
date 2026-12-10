@@ -76,13 +76,13 @@ class SubmitCheckoutEvent extends CheckoutEvent {
 
   @override
   List<Object?> get props => [
-        items,
-        totalAmount,
-        notes,
-        receiptPath,
-        action,
-        shiftId,
-        staffId,
-        staffName,
-      ];
+    items,
+    totalAmount,
+    notes,
+    receiptPath,
+    action,
+    shiftId,
+    staffId,
+    staffName,
+  ];
 }

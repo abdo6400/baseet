@@ -14,7 +14,10 @@ Future<(ActivationVerifier, Ed25519, KeyPair)> setup() async {
 }
 
 Future<String> codeFor(
-    Ed25519 algorithm, KeyPair keyPair, String device) async {
+  Ed25519 algorithm,
+  KeyPair keyPair,
+  String device,
+) async {
   final signature = await algorithm.sign(
     utf8.encode('baseet1|$device'),
     keyPair: keyPair,
@@ -68,7 +71,9 @@ void main() {
     final (verifier, algorithm, keyPair) = await setup();
     final raw = await codeFor(algorithm, keyPair, device);
     final result = await verifier.verify(
-        rawCode: raw.substring(0, 20), deviceCode: device);
+      rawCode: raw.substring(0, 20),
+      deviceCode: device,
+    );
     expect(result.failure, ActivationFailure.incomplete);
   });
 

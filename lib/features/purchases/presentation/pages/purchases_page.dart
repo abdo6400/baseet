@@ -1,4 +1,5 @@
 import 'purchase_editor_page.dart';
+
 import 'package:baseet/core/common/breakpoints.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -9,10 +10,12 @@ import 'package:baseet/core/common/widgets/app_data_table.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/core/theme/tokens/app_radius.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
+
 import '../../domain/entities/purchase.dart';
 import '../../domain/entities/supplier.dart';
 import '../../domain/usecases/purchases_usecases.dart';
 import '../cubits/purchases_cubit.dart';
+
 import 'package:baseet/core/utils/money.dart';
 import 'package:baseet/features/staff/presentation/staff_gate.dart';
 import 'package:baseet/features/staff/domain/entities/staff_permission.dart';
@@ -32,8 +35,7 @@ class PurchasesPage extends StatelessWidget {
             onPressed: () async {
               if (!await allowNewRecord(context)) return;
               if (!context.mounted) return;
-              if (!await ensurePermission(
-                  context, StaffPermission.purchases)) {
+              if (!await ensurePermission(context, StaffPermission.purchases)) {
                 return;
               }
               if (!context.mounted) return;
@@ -47,8 +49,7 @@ class PurchasesPage extends StatelessWidget {
           ),
           TextButton.icon(
             onPressed: () async {
-              if (!await ensurePermission(
-                  context, StaffPermission.purchases)) {
+              if (!await ensurePermission(context, StaffPermission.purchases)) {
                 return;
               }
               if (!context.mounted) return;
@@ -80,14 +81,18 @@ class PurchasesPage extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 1100),
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.s4, AppSpacing.s3, AppSpacing.s4, AppSpacing.s6),
+                  AppSpacing.s4,
+                  AppSpacing.s3,
+                  AppSpacing.s4,
+                  AppSpacing.s6,
+                ),
                 children: [
                   _SummaryRow(
-                      debt: state.totalDebt, purchases: state.purchases),
-                  const SizedBox(height: AppSpacing.s4),
-                  _SectionHeader(
-                    title: 'purchases.suppliers'.lang,
+                    debt: state.totalDebt,
+                    purchases: state.purchases,
                   ),
+                  const SizedBox(height: AppSpacing.s4),
+                  _SectionHeader(title: 'purchases.suppliers'.lang),
                   const SizedBox(height: AppSpacing.s2),
                   if (state.suppliers.isEmpty)
                     _EmptyNote(text: 'purchases.empty_suppliers'.lang)
@@ -97,25 +102,33 @@ class PurchasesPage extends StatelessWidget {
                       child: AppDataTable(
                         columns: [
                           AppTableColumn(
-                              label: 'purchases.supplier'.lang, flex: 3),
+                            label: 'purchases.supplier'.lang,
+                            flex: 3,
+                          ),
                           AppTableColumn(
-                              label: 'purchases.phone'.lang, flex: 2),
+                            label: 'purchases.phone'.lang,
+                            flex: 2,
+                          ),
                           AppTableColumn(
-                              label: 'purchases.owed'.lang,
-                              flex: 2,
-                              align: TextAlign.end),
+                            label: 'purchases.owed'.lang,
+                            flex: 2,
+                            align: TextAlign.end,
+                          ),
                           AppTableColumn(
-                              label: 'purchases.statement'.lang,
-                              flex: 2,
-                              align: TextAlign.end),
+                            label: 'purchases.statement'.lang,
+                            flex: 2,
+                            align: TextAlign.end,
+                          ),
                         ],
                         rows: [
                           for (final supplier in state.suppliers)
                             [
                               Text(supplier.name),
                               Text(supplier.phone ?? '—'),
-                              Text(supplier.totalDebt.money,
-                                  textAlign: TextAlign.end),
+                              Text(
+                                supplier.totalDebt.money,
+                                textAlign: TextAlign.end,
+                              ),
                               Align(
                                 alignment: AlignmentDirectional.centerEnd,
                                 child: Row(
@@ -130,7 +143,7 @@ class PurchasesPage extends StatelessWidget {
                                       onPressed: supplier.totalDebt <= 0
                                           ? null
                                           : () =>
-                                              _paySupplier(context, supplier),
+                                                _paySupplier(context, supplier),
                                       child: Text('purchases.pay'.lang),
                                     ),
                                   ],
@@ -165,21 +178,28 @@ class PurchasesPage extends StatelessWidget {
                       child: AppDataTable(
                         columns: [
                           AppTableColumn(
-                              label: 'purchases.number'.lang, flex: 2),
+                            label: 'purchases.number'.lang,
+                            flex: 2,
+                          ),
                           AppTableColumn(
-                              label: 'purchases.supplier'.lang, flex: 3),
+                            label: 'purchases.supplier'.lang,
+                            flex: 3,
+                          ),
                           AppTableColumn(
-                              label: 'purchases.total'.lang,
-                              flex: 2,
-                              align: TextAlign.end),
+                            label: 'purchases.total'.lang,
+                            flex: 2,
+                            align: TextAlign.end,
+                          ),
                           AppTableColumn(
-                              label: 'purchases.paid'.lang,
-                              flex: 2,
-                              align: TextAlign.end),
+                            label: 'purchases.paid'.lang,
+                            flex: 2,
+                            align: TextAlign.end,
+                          ),
                           AppTableColumn(
-                              label: 'purchases.remaining'.lang,
-                              flex: 2,
-                              align: TextAlign.end),
+                            label: 'purchases.remaining'.lang,
+                            flex: 2,
+                            align: TextAlign.end,
+                          ),
                           AppTableColumn(label: 'purchases.date'.lang, flex: 2),
                         ],
                         rows: [
@@ -187,12 +207,18 @@ class PurchasesPage extends StatelessWidget {
                             [
                               Text(purchase.purchaseNumber),
                               Text(purchase.supplierName),
-                              Text(purchase.totalAmount.money,
-                                  textAlign: TextAlign.end),
-                              Text(purchase.paidAmount.money,
-                                  textAlign: TextAlign.end),
-                              Text(purchase.remainingAmount.money,
-                                  textAlign: TextAlign.end),
+                              Text(
+                                purchase.totalAmount.money,
+                                textAlign: TextAlign.end,
+                              ),
+                              Text(
+                                purchase.paidAmount.money,
+                                textAlign: TextAlign.end,
+                              ),
+                              Text(
+                                purchase.remainingAmount.money,
+                                textAlign: TextAlign.end,
+                              ),
                               Text(_date(purchase)),
                             ],
                         ],
@@ -243,7 +269,8 @@ class PurchasesPage extends StatelessWidget {
     final error = await cubit.pay(supplier.id, amount);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text((error ?? 'purchases.payment_saved').lang)));
+      SnackBar(content: Text((error ?? 'purchases.payment_saved').lang)),
+    );
   }
 }
 
@@ -254,10 +281,8 @@ class _TableBox extends StatelessWidget {
   const _TableBox({required this.rows, required this.child});
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-        height: (72.0 + rows * 52).clamp(180.0, 420.0),
-        child: child,
-      );
+  Widget build(BuildContext context) =>
+      SizedBox(height: (72.0 + rows * 52).clamp(180.0, 420.0), child: child);
 }
 
 Future<SaveSupplierParams?> _showSupplierDialog(BuildContext context) {
@@ -273,8 +298,9 @@ Future<SaveSupplierParams?> _showSupplierDialog(BuildContext context) {
           TextField(
             controller: name,
             autofocus: true,
-            decoration:
-                InputDecoration(labelText: 'purchases.supplier_name'.lang),
+            decoration: InputDecoration(
+              labelText: 'purchases.supplier_name'.lang,
+            ),
           ),
           const SizedBox(height: AppSpacing.s2),
           TextField(
@@ -290,10 +316,12 @@ Future<SaveSupplierParams?> _showSupplierDialog(BuildContext context) {
           child: Text('common_cancel'.lang),
         ),
         FilledButton(
-          onPressed: () => Navigator.of(context).pop(SaveSupplierParams(
-            name: name.text,
-            phone: phone.text.trim().isEmpty ? null : phone.text.trim(),
-          )),
+          onPressed: () => Navigator.of(context).pop(
+            SaveSupplierParams(
+              name: name.text,
+              phone: phone.text.trim().isEmpty ? null : phone.text.trim(),
+            ),
+          ),
           child: Text('simple.save'.lang),
         ),
       ],
@@ -327,8 +355,9 @@ Future<double?> _showPayDialog(BuildContext context, Supplier supplier) {
           child: Text('common_cancel'.lang),
         ),
         FilledButton(
-          onPressed: () => Navigator.of(context)
-              .pop(double.tryParse(amount.text.trim()) ?? 0),
+          onPressed: () =>
+              Navigator.of(context)
+                  .pop(double.tryParse(amount.text.trim()) ?? 0),
           child: Text('simple.save'.lang),
         ),
       ],
@@ -389,13 +418,20 @@ class _SummaryTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
           const SizedBox(height: AppSpacing.s1),
-          Text(value,
-              style: theme.textTheme.titleLarge
-                  ?.copyWith(color: tone, fontWeight: FontWeight.w700)),
+          Text(
+            value,
+            style: theme.textTheme.titleLarge?.copyWith(
+              color: tone,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ],
       ),
     );
@@ -411,9 +447,12 @@ class _SectionHeader extends StatelessWidget {
     final theme = Theme.of(context);
     return Row(
       children: [
-        Text(title,
-            style: theme.textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700)),
+        Text(
+          title,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
       ],
     );
   }
@@ -433,9 +472,12 @@ class _EmptyNote extends StatelessWidget {
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
-      child: Text(text,
-          style: theme.textTheme.bodyMedium
-              ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+      child: Text(
+        text,
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
     );
   }
 }
@@ -462,23 +504,33 @@ class _SupplierCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(supplier.name,
-                    style: theme.textTheme.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w700)),
+                Text(
+                  supplier.name,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 if (supplier.phone != null)
-                  Text(supplier.phone!,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant)),
+                  Text(
+                    supplier.phone!,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
               ],
             ),
           ),
-          Text(supplier.totalDebt.money,
-              style: theme.textTheme.titleSmall
-                  ?.copyWith(color: theme.colorScheme.error)),
+          Text(
+            supplier.totalDebt.money,
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: theme.colorScheme.error,
+            ),
+          ),
           if (onStatement != null)
             TextButton(
-                onPressed: onStatement,
-                child: Text('purchases.statement'.lang)),
+              onPressed: onStatement,
+              child: Text('purchases.statement'.lang),
+            ),
           if (onPay != null)
             TextButton(onPressed: onPay, child: Text('purchases.pay'.lang)),
         ],
@@ -506,16 +558,22 @@ class _PurchaseCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(purchase.purchaseNumber,
-                  style: theme.textTheme.titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w700)),
+              Text(
+                purchase.purchaseNumber,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
               const Spacer(),
               Text(purchase.totalAmount.money),
             ],
           ),
-          Text(purchase.supplierName,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          Text(
+            purchase.supplierName,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
         ],
       ),
     );

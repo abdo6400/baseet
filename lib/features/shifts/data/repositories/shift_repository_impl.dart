@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 
 import 'package:baseet/core/error/failures.dart';
 import 'package:baseet/core/error/repository_call.dart';
+
 import '../datasources/shift_local_datasource.dart';
 import '../../domain/entities/shift.dart';
 import '../../domain/repositories/shift_repository.dart';
@@ -18,12 +19,13 @@ class ShiftRepositoryImpl implements ShiftRepository {
     required String staffId,
     required String staffName,
     required double openingCash,
-  }) =>
-      repositoryCall(() => local.open(
-            staffId: staffId,
-            staffName: staffName,
-            openingCash: openingCash,
-          ));
+  }) => repositoryCall(
+    () => local.open(
+      staffId: staffId,
+      staffName: staffName,
+      openingCash: openingCash,
+    ),
+  );
 
   @override
   Future<Either<Failure, Shift>> close({
@@ -32,14 +34,15 @@ class ShiftRepositoryImpl implements ShiftRepository {
     required String closedById,
     required String closedByName,
     String? notes,
-  }) =>
-      repositoryCall(() => local.close(
-            shiftId: shiftId,
-            countedCash: countedCash,
-            closedById: closedById,
-            closedByName: closedByName,
-            notes: notes,
-          ));
+  }) => repositoryCall(
+    () => local.close(
+      shiftId: shiftId,
+      countedCash: countedCash,
+      closedById: closedById,
+      closedByName: closedByName,
+      notes: notes,
+    ),
+  );
 
   @override
   Future<Either<Failure, List<Shift>>> list({int limit = 60}) =>

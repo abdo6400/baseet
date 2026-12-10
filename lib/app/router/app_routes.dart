@@ -23,8 +23,8 @@ abstract class AppRoutes {
   static const String paymentVoucher = '/debt-ledger/payment-voucher';
   static String paymentVoucherPath({String? customerId}) =>
       customerId != null && customerId.isNotEmpty
-          ? '/debt-ledger/payment-voucher?customerId=$customerId'
-          : '/debt-ledger/payment-voucher';
+      ? '/debt-ledger/payment-voucher?customerId=$customerId'
+      : '/debt-ledger/payment-voucher';
 
   // Inventory
   static const String inventory = '/inventory';

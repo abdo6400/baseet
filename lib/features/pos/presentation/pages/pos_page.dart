@@ -56,8 +56,9 @@ class _PosPageState extends State<PosPage> {
         context.read<CartBloc>().add(AddProductToCartEvent(product));
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(StringsManager.barcodeProductAdded
-                .trArgs(args: [product.name])),
+            content: Text(
+              StringsManager.barcodeProductAdded.trArgs(args: [product.name]),
+            ),
             backgroundColor: Theme.of(context).colorScheme.primary,
             duration: const Duration(seconds: 2),
           ),
@@ -67,8 +68,11 @@ class _PosPageState extends State<PosPage> {
         context.read<PosCatalogBloc>().add(SearchCatalogEvent(scannedBarcode));
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(StringsManager.barcodeProductNotFound
-                .trArgs(args: [scannedBarcode])),
+            content: Text(
+              StringsManager.barcodeProductNotFound.trArgs(
+                args: [scannedBarcode],
+              ),
+            ),
             backgroundColor: Theme.of(context).colorScheme.error,
             duration: const Duration(seconds: 3),
           ),
@@ -123,9 +127,9 @@ class _PosPageState extends State<PosPage> {
 
                     return RefreshIndicator(
                       onRefresh: () async {
-                        context
-                            .read<PosCatalogBloc>()
-                            .add(const LoadPosCatalogEvent());
+                        context.read<PosCatalogBloc>().add(
+                          const LoadPosCatalogEvent(),
+                        );
                       },
                       child: CustomScrollView(
                         physics: const AlwaysScrollableScrollPhysics(),
@@ -137,7 +141,8 @@ class _PosPageState extends State<PosPage> {
                                 children: [
                                   // Daily Sales Card
                                   PosHeaderSalesCard(
-                                      todaySales: state.todaySales),
+                                    todaySales: state.todaySales,
+                                  ),
                                   const SizedBox(height: 14),
 
                                   // Search Field
@@ -146,9 +151,9 @@ class _PosPageState extends State<PosPage> {
                                     hint: StringsManager.posSearchProduct.lang,
                                     onBarcodeTap: _startBarcodeScanning,
                                     onChanged: (q) {
-                                      context
-                                          .read<PosCatalogBloc>()
-                                          .add(SearchCatalogEvent(q));
+                                      context.read<PosCatalogBloc>().add(
+                                        SearchCatalogEvent(q),
+                                      );
                                     },
                                   ),
                                   const SizedBox(height: 14),
@@ -160,9 +165,9 @@ class _PosPageState extends State<PosPage> {
                                       selectedCategoryId:
                                           state.selectedCategoryId,
                                       onSelect: (catId) {
-                                        context
-                                            .read<PosCatalogBloc>()
-                                            .add(SelectCategoryEvent(catId));
+                                        context.read<PosCatalogBloc>().add(
+                                          SelectCategoryEvent(catId),
+                                        );
                                       },
                                     ),
                                 ],
@@ -185,48 +190,58 @@ class _PosPageState extends State<PosPage> {
                             )
                           else
                             SliverPadding(
-                              padding:
-                                  const EdgeInsets.fromLTRB(16, 0, 16, 100),
+                              padding: const EdgeInsets.fromLTRB(
+                                16,
+                                0,
+                                16,
+                                100,
+                              ),
                               sliver: SliverGrid(
                                 gridDelegate:
                                     SliverGridDelegateWithMaxCrossAxisExtent(
-                                  // على الديسكتوب بنكثّف الكروت عشان تشوف أصناف أكتر في نفس المساحة.
-                                  maxCrossAxisExtent: wide ? 200 : 260,
-                                  mainAxisExtent: 190,
-                                  crossAxisSpacing: 12,
-                                  mainAxisSpacing: 12,
-                                ),
-                                delegate: SliverChildBuilderDelegate(
-                                  (context, index) {
-                                    final product = state.products[index];
-                                    return PosProductGridCard(
-                                      product: product,
-                                      onAddToCart: () {
-                                        final quantity = context
-                                            .read<CartBloc>()
-                                            .state
-                                            .items
-                                            .where((item) =>
-                                                item.product.id == product.id)
-                                            .fold<int>(
-                                                0,
-                                                (sum, item) =>
-                                                    sum + item.quantity);
-                                        if (quantity >= product.stockQuantity) {
-                                          ScaffoldMessenger.of(context)
-                                              .showSnackBar(SnackBar(
-                                                  content: Text(
-                                                      'simple.stock_limit'
-                                                          .lang)));
-                                          return;
-                                        }
-                                        context.read<CartBloc>().add(
-                                            AddProductToCartEvent(product));
-                                      },
-                                    );
-                                  },
-                                  childCount: state.products.length,
-                                ),
+                                      // على الديسكتوب بنكثّف الكروت عشان تشوف أصناف أكتر في نفس المساحة.
+                                      maxCrossAxisExtent: wide ? 200 : 260,
+                                      mainAxisExtent: 190,
+                                      crossAxisSpacing: 12,
+                                      mainAxisSpacing: 12,
+                                    ),
+                                delegate: SliverChildBuilderDelegate((
+                                  context,
+                                  index,
+                                ) {
+                                  final product = state.products[index];
+                                  return PosProductGridCard(
+                                    product: product,
+                                    onAddToCart: () {
+                                      final quantity = context
+                                          .read<CartBloc>()
+                                          .state
+                                          .items
+                                          .where(
+                                            (item) =>
+                                                item.product.id == product.id,
+                                          )
+                                          .fold<int>(
+                                            0,
+                                            (sum, item) => sum + item.quantity,
+                                          );
+                                      if (quantity >= product.stockQuantity) {
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                  'simple.stock_limit'.lang,
+                                                ),
+                                              ),
+                                            );
+                                        return;
+                                      }
+                                      context.read<CartBloc>().add(
+                                        AddProductToCartEvent(product),
+                                      );
+                                    },
+                                  );
+                                }, childCount: state.products.length),
                               ),
                             ),
                         ],

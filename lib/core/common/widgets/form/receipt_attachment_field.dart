@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:baseet/core/common/widgets/icon/app_icon.dart';
 import 'package:baseet/core/common/widgets/scanner/receipt_preview_dialog.dart';
@@ -59,8 +60,11 @@ class ReceiptAttachmentField extends StatelessWidget {
                       color: theme.colorScheme.primary.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
-                    child: AppIcon(AppIcons.receipt,
-                        size: 20, color: theme.colorScheme.primary),
+                    child: AppIcon(
+                      AppIcons.receipt,
+                      size: 20,
+                      color: theme.colorScheme.primary,
+                    ),
                   ),
                   const SizedBox(width: 10),
                   Text(
@@ -82,10 +86,9 @@ class ReceiptAttachmentField extends StatelessWidget {
               color: theme.colorScheme.surfaceContainerLowest,
               borderRadius: BorderRadius.circular(AppRadius.lg),
               border: Border.all(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .primary
-                      .withValues(alpha: 0.4)),
+                color: Theme.of(context).colorScheme.primary
+                    .withValues(alpha: 0.4),
+              ),
             ),
             child: Row(
               children: [
@@ -100,11 +103,14 @@ class ReceiptAttachmentField extends StatelessWidget {
                             File(receiptPath!),
                             fit: BoxFit.cover,
                             errorBuilder: (_, __, ___) => AppIcon(
-                                AppIcons.receipt,
-                                color: Theme.of(context).colorScheme.primary),
+                              AppIcons.receipt,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
                           )
-                        : AppIcon(AppIcons.receipt,
-                            color: Theme.of(context).colorScheme.primary),
+                        : AppIcon(
+                            AppIcons.receipt,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -134,16 +140,22 @@ class ReceiptAttachmentField extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  icon: AppIcon(AppIcons.info,
-                      size: 18, color: theme.colorScheme.primary),
+                  icon: AppIcon(
+                    AppIcons.info,
+                    size: 18,
+                    color: theme.colorScheme.primary,
+                  ),
                   tooltip: StringsManager.receiptView.lang,
                   onPressed: () {
                     ReceiptPreviewDialog.show(context, imagePath: receiptPath!);
                   },
                 ),
                 IconButton(
-                  icon: AppIcon(AppIcons.delete,
-                      size: 18, color: theme.colorScheme.error),
+                  icon: AppIcon(
+                    AppIcons.delete,
+                    size: 18,
+                    color: theme.colorScheme.error,
+                  ),
                   tooltip: StringsManager.receiptRemove.lang,
                   onPressed: () => onChanged(null),
                 ),

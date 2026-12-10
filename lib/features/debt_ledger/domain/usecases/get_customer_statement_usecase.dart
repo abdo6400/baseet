@@ -36,21 +36,22 @@ class GetCustomerStatementUseCase
 
   @override
   Future<Either<Failure, CustomerStatementResult>> call(
-      GetCustomerStatementParams params) async {
+    GetCustomerStatementParams params,
+  ) async {
     final customerResult = await repository.getCustomerById(params.customerId);
-    return customerResult.fold(
-      (failure) => Left(failure),
-      (customer) async {
-        final txResult =
-            await repository.getCustomerTransactions(params.customerId);
-        return txResult.fold(
-          (txFailure) => Left(txFailure),
-          (transactions) => Right(CustomerStatementResult(
+    return customerResult.fold((failure) => Left(failure), (customer) async {
+      final txResult = await repository.getCustomerTransactions(
+        params.customerId,
+      );
+      return txResult.fold(
+        (txFailure) => Left(txFailure),
+        (transactions) => Right(
+          CustomerStatementResult(
             customer: customer,
             transactions: transactions,
-          )),
-        );
-      },
-    );
+          ),
+        ),
+      );
+    });
   }
 }

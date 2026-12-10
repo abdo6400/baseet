@@ -53,20 +53,29 @@ class AuditCubit extends Cubit<AuditState> {
   AuditCubit(this.getEntries) : super(const AuditState());
 
   Future<void> load({DateTime? from, DateTime? to, String? staffId}) async {
-    emit(AuditState(
-      status: AuditStatus.loading,
-      entries: state.entries,
-      from: from,
-      to: to,
-      staffId: staffId,
-    ));
+    emit(
+      AuditState(
+        status: AuditStatus.loading,
+        entries: state.entries,
+        from: from,
+        to: to,
+        staffId: staffId,
+      ),
+    );
     final result = await getEntries(
-        AuditQuery(from: from, to: to, staffId: staffId));
+      AuditQuery(from: from, to: to, staffId: staffId),
+    );
     result.fold(
-      (failure) => emit(state.copyWith(
-          status: AuditStatus.error, error: failure.message)),
-      (entries) => emit(state.copyWith(
-          status: AuditStatus.ready, entries: entries, clearError: true)),
+      (failure) => emit(
+        state.copyWith(status: AuditStatus.error, error: failure.message),
+      ),
+      (entries) => emit(
+        state.copyWith(
+          status: AuditStatus.ready,
+          entries: entries,
+          clearError: true,
+        ),
+      ),
     );
   }
 }

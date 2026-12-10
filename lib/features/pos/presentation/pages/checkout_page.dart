@@ -167,11 +167,13 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   ? checkoutState.receivedCash
                   : total;
               final change = Money.round(received - total);
-              final cashShort = checkoutState.paymentMethod == PaymentMethod.cash
+              final cashShort =
+                  checkoutState.paymentMethod == PaymentMethod.cash
                   ? change < 0
                   : false;
               final debt = checkoutState.paymentMethod == PaymentMethod.debt;
-              final canSubmit = canPay &&
+              final canSubmit =
+                  canPay &&
                   !cashShort &&
                   (!debt ||
                       (checkoutState.customerId != null &&
@@ -191,12 +193,11 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 paidAmountController: _paidAmountController,
                 notesController: _notesController,
                 receiptPath: _receiptPath,
-                onReceiptChanged: (path) =>
-                    setState(() => _receiptPath = path),
+                onReceiptChanged: (path) => setState(() => _receiptPath = path),
                 onQuickCash: _setReceived,
-                onReceivedChanged: (value) => context
-                    .read<CheckoutBloc>()
-                    .add(SetReceivedCashEvent(value)),
+                onReceivedChanged: (value) => context.read<CheckoutBloc>().add(
+                  SetReceivedCashEvent(value),
+                ),
                 canSubmit: canSubmit,
                 shift: shift,
                 staffName: staff?.name,
@@ -208,16 +209,18 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   }
                 },
                 onSubmit: (action) {
-                  context.read<CheckoutBloc>().add(SubmitCheckoutEvent(
-                        items: cartState.items,
-                        totalAmount: total,
-                        notes: _notesController.text,
-                        receiptPath: _receiptPath,
-                        action: action,
-                        shiftId: shift?.id ?? '',
-                        staffId: staff?.id ?? '',
-                        staffName: staff?.name ?? '',
-                      ));
+                  context.read<CheckoutBloc>().add(
+                    SubmitCheckoutEvent(
+                      items: cartState.items,
+                      totalAmount: total,
+                      notes: _notesController.text,
+                      receiptPath: _receiptPath,
+                      action: action,
+                      shiftId: shift?.id ?? '',
+                      staffId: staff?.id ?? '',
+                      staffName: staff?.name ?? '',
+                    ),
+                  );
                 },
               );
 
@@ -288,8 +291,10 @@ class _OrderSummary extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(StringsManager.checkoutOrderSummary.lang,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+        Text(
+          StringsManager.checkoutOrderSummary.lang,
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        ),
         const SizedBox(height: AppSpacing.s2),
         Container(
           decoration: BoxDecoration(
@@ -309,39 +314,51 @@ class _OrderSummary extends StatelessWidget {
               final item = cart.items[index];
               return Padding(
                 padding: const EdgeInsets.symmetric(
-                    horizontal: 14, vertical: 10),
+                  horizontal: 14,
+                  vertical: 10,
+                ),
                 child: Row(
                   children: [
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(item.product.name,
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.w700, fontSize: 13)),
+                          Text(
+                            item.product.name,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
+                          ),
                           const SizedBox(height: 2),
                           Text(
                             // السعر اللي هيتحاسب عليه فعلاً، مش سعر الكتالوج
                             // لو اتغير في السلة.
                             item.customPrice.price,
                             style: TextStyle(
-                                fontSize: 12,
-                                color: theme.colorScheme.onSurfaceVariant),
+                              fontSize: 12,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
                           ),
                         ],
                       ),
                     ),
-                    Text('×${arabicNumber(item.quantity)}',
-                        style: TextStyle(
-                            fontSize: 13,
-                            color: theme.colorScheme.onSurfaceVariant)),
+                    Text(
+                      '×${arabicNumber(item.quantity)}',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                     const SizedBox(width: AppSpacing.s3),
-                    Text(item.subtotal.money,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 14,
-                          color: theme.colorScheme.primary,
-                        )),
+                    Text(
+                      item.subtotal.money,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
                   ],
                 ),
               );
@@ -355,7 +372,8 @@ class _OrderSummary extends StatelessWidget {
             color: theme.colorScheme.primary.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(AppRadius.md),
             border: Border.all(
-                color: theme.colorScheme.primary.withValues(alpha: 0.2)),
+              color: theme.colorScheme.primary.withValues(alpha: 0.2),
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -365,29 +383,38 @@ class _OrderSummary extends StatelessWidget {
                   'checkout_before_tax'.lang,
                   cart.totalPrice,
                   TextStyle(
-                      fontSize: 13, color: theme.colorScheme.onSurfaceVariant),
+                    fontSize: 13,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
                 _amountRow(
-                  'checkout_tax_line'
-                      .trArgs(args: ['${tax.ratePercent}']),
+                  'checkout_tax_line'.trArgs(args: ['${tax.ratePercent}']),
                   tax.taxFor(cart.totalPrice),
                   TextStyle(
-                      fontSize: 13, color: theme.colorScheme.onSurfaceVariant),
+                    fontSize: 13,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
                 const SizedBox(height: 4),
               ],
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(StringsManager.posTotal.lang,
-                      style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.w700)),
-                  Text(total.money,
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        color: theme.colorScheme.primary,
-                      )),
+                  Text(
+                    StringsManager.posTotal.lang,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    total.money,
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -484,33 +511,49 @@ class _PaymentPanel extends StatelessWidget {
           ],
           if (!allowed) ...[
             const SizedBox(height: AppSpacing.s2),
-            Text('staff.no_permission_body'
-                .trArgs(args: ['staff.perm_sell'.lang, staffName ?? '—']),
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: scheme.error)),
+            Text(
+              'staff.no_permission_body'.trArgs(
+                args: ['staff.perm_sell'.lang, staffName ?? '—'],
+              ),
+              style: theme.textTheme.bodySmall?.copyWith(color: scheme.error),
+            ),
           ],
           const SizedBox(height: AppSpacing.s3),
-          Text(StringsManager.checkoutPaymentMethod.lang,
-              style:
-                  const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+          Text(
+            StringsManager.checkoutPaymentMethod.lang,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: AppSpacing.s2),
           Row(
             children: [
-              _methodChip(context, PaymentMethod.cash,
-                  StringsManager.checkoutCash.lang, AppIcons.payments),
+              _methodChip(
+                context,
+                PaymentMethod.cash,
+                StringsManager.checkoutCash.lang,
+                AppIcons.payments,
+              ),
               const SizedBox(width: AppSpacing.s2),
-              _methodChip(context, PaymentMethod.card,
-                  StringsManager.checkoutCard.lang, AppIcons.wallet),
+              _methodChip(
+                context,
+                PaymentMethod.card,
+                StringsManager.checkoutCard.lang,
+                AppIcons.wallet,
+              ),
               const SizedBox(width: AppSpacing.s2),
-              _methodChip(context, PaymentMethod.debt,
-                  StringsManager.checkoutDebt.lang, AppIcons.debts),
+              _methodChip(
+                context,
+                PaymentMethod.debt,
+                StringsManager.checkoutDebt.lang,
+                AppIcons.debts,
+              ),
             ],
           ),
           const SizedBox(height: AppSpacing.s4),
           if (debt) ...[
-            Text(StringsManager.checkoutCustomer.lang,
-                style: const TextStyle(
-                    fontSize: 13, fontWeight: FontWeight.w600)),
+            Text(
+              StringsManager.checkoutCustomer.lang,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
             const SizedBox(height: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -523,19 +566,25 @@ class _PaymentPanel extends StatelessWidget {
                 child: DropdownButton<String>(
                   isExpanded: true,
                   hint: Text(StringsManager.checkoutSelectCustomer.lang),
-                  value: context
-                          .watch<ProcessLookupsCubit>()
-                          .state
-                          .customers
-                          .any((c) => c.id == checkout.customerId)
+                  value:
+                      context.watch<ProcessLookupsCubit>().state.customers.any(
+                        (c) => c.id == checkout.customerId,
+                      )
                       ? checkout.customerId
                       : null,
-                  items: context.watch<ProcessLookupsCubit>().state.customers.map(
-                      (c) => DropdownMenuItem<String>(
-                            value: c.id,
-                            child: Text(
-                                '${c.name} (${c.totalDebt.money} ${StringsManager.debtsDebtSuffix.lang})'),
-                          )).toList(),
+                  items: context
+                      .watch<ProcessLookupsCubit>()
+                      .state
+                      .customers
+                      .map(
+                        (c) => DropdownMenuItem<String>(
+                          value: c.id,
+                          child: Text(
+                            '${c.name} (${c.totalDebt.money} ${StringsManager.debtsDebtSuffix.lang})',
+                          ),
+                        ),
+                      )
+                      .toList(),
                   onChanged: (val) {
                     if (val == null) return;
                     final customer = context
@@ -543,10 +592,12 @@ class _PaymentPanel extends StatelessWidget {
                         .state
                         .customers
                         .firstWhere((c) => c.id == val);
-                    context.read<CheckoutBloc>().add(SelectCustomerForDebtEvent(
-                          customerId: customer.id,
-                          customerName: customer.name,
-                        ));
+                    context.read<CheckoutBloc>().add(
+                      SelectCustomerForDebtEvent(
+                        customerId: customer.id,
+                        customerName: customer.name,
+                      ),
+                    );
                   },
                 ),
               ),
@@ -556,46 +607,55 @@ class _PaymentPanel extends StatelessWidget {
               controller: paidAmountController,
               label: StringsManager.checkoutReceivedAmount.lang,
               hint: '0',
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              onChanged: (val) => context
-                  .read<CheckoutBloc>()
-                  .add(SetPaidAmountEvent(double.tryParse(val) ?? 0)),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              onChanged: (val) => context.read<CheckoutBloc>().add(
+                SetPaidAmountEvent(double.tryParse(val) ?? 0),
+              ),
             ),
           ] else ...[
             AppTextField(
               controller: receivedController,
               label: 'checkout_received_cash'.lang,
               hint: total.toStringAsFixed(0),
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              onChanged: (val) =>
-                  onReceivedChanged(double.tryParse(val) ?? 0),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              onChanged: (val) => onReceivedChanged(double.tryParse(val) ?? 0),
             ),
             const SizedBox(height: AppSpacing.s2),
             Wrap(
               spacing: AppSpacing.s2,
               runSpacing: AppSpacing.s2,
               children: [
-                for (final amount in quickCash)
-                  _cashChip(context, amount),
+                for (final amount in quickCash) _cashChip(context, amount),
                 _exactChip(context),
               ],
             ),
             const SizedBox(height: AppSpacing.s3),
             Container(
               padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.s3, vertical: AppSpacing.s3),
+                horizontal: AppSpacing.s3,
+                vertical: AppSpacing.s3,
+              ),
               decoration: BoxDecoration(
-                color: (change < 0 ? scheme.error : scheme.primary)
-                    .withValues(alpha: 0.08),
+                color: (change < 0 ? scheme.error : scheme.primary).withValues(
+                  alpha: 0.08,
+                ),
                 borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: Row(
                 children: [
                   Expanded(
                     child: Text(
-                      change < 0 ? 'checkout_remaining'.lang : 'checkout_change'.lang,
+                      change < 0
+                          ? 'checkout_remaining'.lang
+                          : 'checkout_change'.lang,
                       style: const TextStyle(
-                          fontSize: 14, fontWeight: FontWeight.w700),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                   Text(
@@ -640,8 +700,9 @@ class _PaymentPanel extends StatelessWidget {
                 child: AppButton(
                   text: 'checkout_pay_print'.lang,
                   icon: Icons.print_outlined,
-                  onPressed:
-                      canSubmit ? () => onSubmit(CheckoutAction.print) : null,
+                  onPressed: canSubmit
+                      ? () => onSubmit(CheckoutAction.print)
+                      : null,
                 ),
               ),
             ],
@@ -656,9 +717,14 @@ class _PaymentPanel extends StatelessWidget {
   }
 
   Widget _methodChip(
-      BuildContext context, PaymentMethod method, String label, dynamic icon) {
+    BuildContext context,
+    PaymentMethod method,
+    String label,
+    dynamic icon,
+  ) {
     final theme = Theme.of(context);
-    final selected = context.watch<CheckoutBloc>().state.paymentMethod == method;
+    final selected =
+        context.watch<CheckoutBloc>().state.paymentMethod == method;
     return Expanded(
       child: GestureDetector(
         onTap: () =>
@@ -680,20 +746,24 @@ class _PaymentPanel extends StatelessWidget {
           ),
           child: Column(
             children: [
-              AppIcon(icon,
-                  size: 20,
+              AppIcon(
+                icon,
+                size: 20,
+                color: selected
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
                   color: selected
                       ? theme.colorScheme.primary
-                      : theme.colorScheme.onSurfaceVariant),
-              const SizedBox(height: 4),
-              Text(label,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
-                    color: selected
-                        ? theme.colorScheme.primary
-                        : theme.colorScheme.onSurface,
-                  )),
+                      : theme.colorScheme.onSurface,
+                ),
+              ),
             ],
           ),
         ),
@@ -708,13 +778,16 @@ class _PaymentPanel extends StatelessWidget {
         minimumSize: const Size(72, 44),
         side: BorderSide(color: theme.colorScheme.outlineVariant),
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.md)),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
       ),
       onPressed: () => onQuickCash(amount),
       child: Text(
-        arabicNumber(amount == amount.roundToDouble()
-            ? amount.toStringAsFixed(0)
-            : amount.toStringAsFixed(2)),
+        arabicNumber(
+          amount == amount.roundToDouble()
+              ? amount.toStringAsFixed(0)
+              : amount.toStringAsFixed(2),
+        ),
         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
       ),
     );
@@ -725,11 +798,14 @@ class _PaymentPanel extends StatelessWidget {
       style: FilledButton.styleFrom(
         minimumSize: const Size(90, 44),
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.md)),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
       ),
       onPressed: () => onQuickCash(total),
-      child: Text('checkout_exact'.lang,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+      child: Text(
+        'checkout_exact'.lang,
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+      ),
     );
   }
 }

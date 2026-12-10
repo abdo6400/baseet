@@ -23,8 +23,10 @@ class TaxSettingsCubit extends Cubit<TaxSettingsState> {
     if (!isClosed) emit(TaxSettingsState(settings: settings));
   }
 
-  Future<void> save(
-      {required bool enabled, required double ratePercent}) async {
+  Future<void> save({
+    required bool enabled,
+    required double ratePercent,
+  }) async {
     if (state.busy) return;
     emit(TaxSettingsState(settings: state.settings, busy: true));
     try {
@@ -33,8 +35,12 @@ class TaxSettingsCubit extends Cubit<TaxSettingsState> {
       if (!isClosed) emit(TaxSettingsState(settings: settings, saved: true));
     } catch (_) {
       if (!isClosed) {
-        emit(TaxSettingsState(
-            settings: state.settings, error: 'validation.storage_error'));
+        emit(
+          TaxSettingsState(
+            settings: state.settings,
+            error: 'validation.storage_error',
+          ),
+        );
       }
     }
   }

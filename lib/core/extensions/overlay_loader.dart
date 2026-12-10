@@ -25,8 +25,9 @@ class OverlayLoader {
               ],
             ),
             child: CircularProgressIndicator(
-              valueColor:
-                  AlwaysStoppedAnimation<Color>(AppLightSemanticTokens.primary),
+              valueColor: AlwaysStoppedAnimation<Color>(
+                AppLightSemanticTokens.primary,
+              ),
             ),
           ),
         ),

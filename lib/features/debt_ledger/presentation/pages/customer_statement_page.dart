@@ -32,9 +32,9 @@ class _CustomerStatementPageState extends State<CustomerStatementPage> {
   @override
   void initState() {
     super.initState();
-    context
-        .read<CustomerStatementBloc>()
-        .add(LoadCustomerStatementEvent(widget.customerId));
+    context.read<CustomerStatementBloc>().add(
+      LoadCustomerStatementEvent(widget.customerId),
+    );
   }
 
   void _callPhone(String phone) async {
@@ -45,11 +45,13 @@ class _CustomerStatementPageState extends State<CustomerStatementPage> {
   }
 
   void _openWhatsApp(String phone, String name, double debt) async {
-    final formattedDebt =
-        debt.toStringAsFixed(debt.truncateToDouble() == debt ? 0 : 2);
+    final formattedDebt = debt.toStringAsFixed(
+      debt.truncateToDouble() == debt ? 0 : 2,
+    );
     final message = Uri.encodeComponent(
-      StringsManager.customerWhatsappReminder
-          .trArgs(args: [name, formattedDebt]),
+      StringsManager.customerWhatsappReminder.trArgs(
+        args: [name, formattedDebt],
+      ),
     );
     final url = Uri.parse('https://wa.me/20$phone?text=$message');
     if (await canLaunchUrl(url)) {
@@ -75,8 +77,9 @@ class _CustomerStatementPageState extends State<CustomerStatementPage> {
                 showModalBottomSheet(
                   context: context,
                   shape: const RoundedRectangleBorder(
-                    borderRadius:
-                        BorderRadius.vertical(top: Radius.circular(20)),
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(20),
+                    ),
                   ),
                   builder: (modalContext) => Padding(
                     padding: const EdgeInsets.all(20),
@@ -87,7 +90,9 @@ class _CustomerStatementPageState extends State<CustomerStatementPage> {
                         Text(
                           StringsManager.customerStatementShare.lang,
                           style: const TextStyle(
-                              fontSize: 18, fontWeight: FontWeight.w800),
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                         const SizedBox(height: 12),
                         Container(
@@ -103,13 +108,18 @@ class _CustomerStatementPageState extends State<CustomerStatementPage> {
                         ),
                         const SizedBox(height: 16),
                         ListTile(
-                          leading: AppIcon(AppIcons.whatsapp,
-                              color: AppPrimitiveTokens.emerald700),
+                          leading: AppIcon(
+                            AppIcons.whatsapp,
+                            color: AppPrimitiveTokens.emerald700,
+                          ),
                           title: Text(StringsManager.customerWhatsapp.lang),
                           onTap: () {
                             Navigator.pop(modalContext);
                             _openWhatsApp(
-                                cust.phone, cust.name, cust.totalDebt);
+                              cust.phone,
+                              cust.name,
+                              cust.totalDebt,
+                            );
                           },
                         ),
                       ],
@@ -187,9 +197,11 @@ class _CustomerStatementPageState extends State<CustomerStatementPage> {
                       ),
                       const SizedBox(height: 16),
                       Divider(
-                          color: theme.colorScheme.outlineVariant
-                              .withValues(alpha: 0.5),
-                          height: 1),
+                        color: theme.colorScheme.outlineVariant.withValues(
+                          alpha: 0.5,
+                        ),
+                        height: 1,
+                      ),
                       const SizedBox(height: 16),
 
                       // Balance & Limit Row
@@ -271,7 +283,8 @@ class _CustomerStatementPageState extends State<CustomerStatementPage> {
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           side: BorderSide(
-                              color: theme.colorScheme.outlineVariant),
+                            color: theme.colorScheme.outlineVariant,
+                          ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(AppRadius.md),
                           ),
@@ -289,17 +302,24 @@ class _CustomerStatementPageState extends State<CustomerStatementPage> {
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           side: BorderSide(
-                              color: theme.colorScheme.outlineVariant),
+                            color: theme.colorScheme.outlineVariant,
+                          ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(AppRadius.md),
                           ),
                         ),
                         onPressed: customer.phone.isEmpty
                             ? null
-                            : () => _openWhatsApp(customer.phone, customer.name,
-                                customer.totalDebt),
-                        icon: AppIcon(AppIcons.whatsapp,
-                            size: 18, color: Colors.green),
+                            : () => _openWhatsApp(
+                                customer.phone,
+                                customer.name,
+                                customer.totalDebt,
+                              ),
+                        icon: AppIcon(
+                          AppIcons.whatsapp,
+                          size: 18,
+                          color: Colors.green,
+                        ),
                         label: Text(StringsManager.customerWhatsapp.lang),
                       ),
                     ),
@@ -317,20 +337,28 @@ class _CustomerStatementPageState extends State<CustomerStatementPage> {
                         ),
                         onPressed: () async {
                           if (!await ensurePermission(
-                              context, StaffPermission.debts)) {
+                            context,
+                            StaffPermission.debts,
+                          )) {
                             return;
                           }
                           if (!context.mounted) return;
-                          await context.push(AppRoutes.paymentVoucherPath(
-                              customerId: customer.id));
+                          await context.push(
+                            AppRoutes.paymentVoucherPath(
+                              customerId: customer.id,
+                            ),
+                          );
                           if (context.mounted) {
-                            context
-                                .read<CustomerStatementBloc>()
-                                .add(LoadCustomerStatementEvent(customer.id));
+                            context.read<CustomerStatementBloc>().add(
+                              LoadCustomerStatementEvent(customer.id),
+                            );
                           }
                         },
-                        icon: AppIcon(AppIcons.receipt,
-                            size: 18, color: Colors.white),
+                        icon: AppIcon(
+                          AppIcons.receipt,
+                          size: 18,
+                          color: Colors.white,
+                        ),
                         label: Text(StringsManager.debtsActionVoucher.lang),
                       ),
                     ),
@@ -342,7 +370,9 @@ class _CustomerStatementPageState extends State<CustomerStatementPage> {
                 Text(
                   StringsManager.customerTransactionsHistory.lang,
                   style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.w800),
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
                 const SizedBox(height: 12),
 
@@ -375,7 +405,8 @@ class _CustomerStatementPageState extends State<CustomerStatementPage> {
                           color: theme.colorScheme.surfaceContainerLowest,
                           borderRadius: BorderRadius.circular(AppRadius.lg),
                           border: Border.all(
-                              color: theme.colorScheme.outlineVariant),
+                            color: theme.colorScheme.outlineVariant,
+                          ),
                         ),
                         child: Row(
                           children: [
@@ -401,7 +432,8 @@ class _CustomerStatementPageState extends State<CustomerStatementPage> {
                                   Text(
                                     isPayment
                                         ? StringsManager
-                                            .customerTypePayment.lang
+                                              .customerTypePayment
+                                              .lang
                                         : StringsManager.customerTypeSale.lang,
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w700,
@@ -427,7 +459,8 @@ class _CustomerStatementPageState extends State<CustomerStatementPage> {
                                         style: TextStyle(
                                           fontSize: 10,
                                           color: theme
-                                              .colorScheme.onSurfaceVariant
+                                              .colorScheme
+                                              .onSurfaceVariant
                                               .withValues(alpha: 0.8),
                                         ),
                                       ),
@@ -437,39 +470,48 @@ class _CustomerStatementPageState extends State<CustomerStatementPage> {
                                         InkWell(
                                           onTap: () =>
                                               ReceiptPreviewDialog.show(
-                                            context,
-                                            imagePath: tx.receiptPath!,
-                                            title:
-                                                StringsManager.receiptView.lang,
-                                          ),
+                                                context,
+                                                imagePath: tx.receiptPath!,
+                                                title: StringsManager
+                                                    .receiptView
+                                                    .lang,
+                                              ),
                                           borderRadius: BorderRadius.circular(
-                                              AppRadius.sm),
+                                            AppRadius.sm,
+                                          ),
                                           child: Container(
                                             padding: const EdgeInsets.symmetric(
-                                                horizontal: 6, vertical: 2),
+                                              horizontal: 6,
+                                              vertical: 2,
+                                            ),
                                             decoration: BoxDecoration(
                                               color: theme.colorScheme.primary
                                                   .withValues(alpha: 0.1),
                                               borderRadius:
                                                   BorderRadius.circular(
-                                                      AppRadius.sm),
+                                                    AppRadius.sm,
+                                                  ),
                                             ),
                                             child: Row(
                                               mainAxisSize: MainAxisSize.min,
                                               children: [
-                                                AppIcon(AppIcons.receipt,
-                                                    size: 10,
-                                                    color: theme
-                                                        .colorScheme.primary),
+                                                AppIcon(
+                                                  AppIcons.receipt,
+                                                  size: 10,
+                                                  color:
+                                                      theme.colorScheme.primary,
+                                                ),
                                                 const SizedBox(width: 3),
                                                 Text(
                                                   StringsManager
-                                                      .receiptView.lang,
+                                                      .receiptView
+                                                      .lang,
                                                   style: TextStyle(
                                                     fontSize: 9,
                                                     fontWeight: FontWeight.w700,
                                                     color: theme
-                                                        .colorScheme.primary,
+                                                        .colorScheme
+                                                        .primary,
                                                   ),
                                                 ),
                                               ],

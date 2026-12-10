@@ -31,10 +31,14 @@ class InventoryListBloc extends Bloc<InventoryListEvent, InventoryListState> {
     final statsResult = await getInventoryStatsUseCase();
     if (statsResult.isLeft()) {
       statsResult.fold(
-          (failure) => emit(state.copyWith(
-              status: InventoryListStatus.error,
-              errorMessage: failure.message)),
-          (_) {});
+        (failure) => emit(
+          state.copyWith(
+            status: InventoryListStatus.error,
+            errorMessage: failure.message,
+          ),
+        ),
+        (_) {},
+      );
       return;
     }
     final stats = statsResult.getOrElse(() => throw StateError('Unreachable'));
@@ -42,15 +46,19 @@ class InventoryListBloc extends Bloc<InventoryListEvent, InventoryListState> {
     final categoriesResult = await getCategoriesUseCase();
     if (categoriesResult.isLeft()) {
       categoriesResult.fold(
-          (failure) => emit(state.copyWith(
-              status: InventoryListStatus.error,
-              errorMessage: failure.message)),
-          (_) {});
+        (failure) => emit(
+          state.copyWith(
+            status: InventoryListStatus.error,
+            errorMessage: failure.message,
+          ),
+        ),
+        (_) {},
+      );
       return;
     }
     final allCats = categoriesResult.fold(
       (l) => <CategoryEntity>[
-        const CategoryEntity(id: 'cat_0', name: 'الكل', iconName: 'grid')
+        const CategoryEntity(id: 'cat_0', name: 'الكل', iconName: 'grid'),
       ],
       (cats) => [
         const CategoryEntity(id: 'cat_0', name: 'الكل', iconName: 'grid'),
@@ -58,25 +66,31 @@ class InventoryListBloc extends Bloc<InventoryListEvent, InventoryListState> {
       ],
     );
 
-    final result = await getInventoryUseCase(GetInventoryParams(
-      categoryId: event.categoryId ?? state.selectedCategoryId,
-      searchQuery: event.searchQuery ?? state.searchQuery,
-      onlyLowStock: event.onlyLowStock,
-    ));
+    final result = await getInventoryUseCase(
+      GetInventoryParams(
+        categoryId: event.categoryId ?? state.selectedCategoryId,
+        searchQuery: event.searchQuery ?? state.searchQuery,
+        onlyLowStock: event.onlyLowStock,
+      ),
+    );
 
     result.fold(
-      (failure) => emit(state.copyWith(
-        status: InventoryListStatus.error,
-        errorMessage: failure.message,
-      )),
-      (products) => emit(state.copyWith(
-        status: InventoryListStatus.loaded,
-        products: products,
-        categories: allCats,
-        totalProductsCount: stats.totalProducts,
-        lowStockCount: stats.lowStockCount,
-        stockValue: stats.stockValue,
-      )),
+      (failure) => emit(
+        state.copyWith(
+          status: InventoryListStatus.error,
+          errorMessage: failure.message,
+        ),
+      ),
+      (products) => emit(
+        state.copyWith(
+          status: InventoryListStatus.loaded,
+          products: products,
+          categories: allCats,
+          totalProductsCount: stats.totalProducts,
+          lowStockCount: stats.lowStockCount,
+          stockValue: stats.stockValue,
+        ),
+      ),
     );
   }
 
@@ -85,11 +99,13 @@ class InventoryListBloc extends Bloc<InventoryListEvent, InventoryListState> {
     Emitter<InventoryListState> emit,
   ) async {
     emit(state.copyWith(selectedCategoryId: event.categoryId));
-    add(LoadInventoryEvent(
-      categoryId: event.categoryId,
-      searchQuery: state.searchQuery,
-      onlyLowStock: state.onlyLowStock,
-    ));
+    add(
+      LoadInventoryEvent(
+        categoryId: event.categoryId,
+        searchQuery: state.searchQuery,
+        onlyLowStock: state.onlyLowStock,
+      ),
+    );
   }
 
   Future<void> _onSearch(
@@ -97,11 +113,13 @@ class InventoryListBloc extends Bloc<InventoryListEvent, InventoryListState> {
     Emitter<InventoryListState> emit,
   ) async {
     emit(state.copyWith(searchQuery: event.query));
-    add(LoadInventoryEvent(
-      categoryId: state.selectedCategoryId,
-      searchQuery: event.query,
-      onlyLowStock: state.onlyLowStock,
-    ));
+    add(
+      LoadInventoryEvent(
+        categoryId: state.selectedCategoryId,
+        searchQuery: event.query,
+        onlyLowStock: state.onlyLowStock,
+      ),
+    );
   }
 
   Future<void> _onToggleLowStock(
@@ -110,10 +128,12 @@ class InventoryListBloc extends Bloc<InventoryListEvent, InventoryListState> {
   ) async {
     final next = !state.onlyLowStock;
     emit(state.copyWith(onlyLowStock: next));
-    add(LoadInventoryEvent(
-      categoryId: state.selectedCategoryId,
-      searchQuery: state.searchQuery,
-      onlyLowStock: next,
-    ));
+    add(
+      LoadInventoryEvent(
+        categoryId: state.selectedCategoryId,
+        searchQuery: state.searchQuery,
+        onlyLowStock: next,
+      ),
+    );
   }
 }

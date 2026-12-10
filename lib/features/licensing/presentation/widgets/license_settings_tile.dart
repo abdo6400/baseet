@@ -18,9 +18,11 @@ class LicenseSettingsTile extends StatelessWidget {
       builder: (context, status) {
         return ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: Icon(status?.isActivated == true
-              ? Icons.verified_outlined
-              : Icons.key_outlined),
+          leading: Icon(
+            status?.isActivated == true
+                ? Icons.verified_outlined
+                : Icons.key_outlined,
+          ),
           title: Text('license.settings_row'.lang),
           subtitle: Text(_subtitle(status)),
           onTap: () => context.push(AppRoutes.activation),
@@ -35,8 +37,10 @@ class LicenseSettingsTile extends StatelessWidget {
     if (status.state == LicenseState.trialEnded) {
       return 'license.settings_ended'.lang;
     }
-    final invoices =
-        licensePlural('license.left_invoices', status.invoicesLeft);
+    final invoices = licensePlural(
+      'license.left_invoices',
+      status.invoicesLeft,
+    );
     final days = licensePlural('license.left_days', status.daysLeft);
     return '$invoices • $days';
   }

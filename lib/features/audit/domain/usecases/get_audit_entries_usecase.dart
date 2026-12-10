@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 
 import 'package:baseet/core/error/failures.dart';
 import 'package:baseet/core/usecase/usecase.dart';
+
 import '../entities/audit_entry.dart';
 import '../repositories/audit_repository.dart';
 
@@ -18,7 +19,8 @@ class AuditQuery extends Equatable {
   List<Object?> get props => [from, to, staffId, limit];
 }
 
-class GetAuditEntriesUseCase extends ParamsUseCase<List<AuditEntry>, AuditQuery> {
+class GetAuditEntriesUseCase
+    extends ParamsUseCase<List<AuditEntry>, AuditQuery> {
   final AuditRepository repository;
   GetAuditEntriesUseCase(this.repository);
 

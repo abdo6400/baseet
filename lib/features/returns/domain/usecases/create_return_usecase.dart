@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
 import 'package:baseet/core/error/failures.dart';
 import 'package:baseet/core/usecase/usecase.dart';
+
 import '../entities/sales_return.dart';
 import '../repositories/returns_repository.dart';
 
@@ -36,12 +37,14 @@ class CreateReturnUseCase
     if (!params.isVoid) {
       if (params.quantitiesByProduct.isEmpty) {
         return const Left(
-            ValidationFailure(message: 'validation.return_empty'));
+          ValidationFailure(message: 'validation.return_empty'),
+        );
       }
       for (final quantity in params.quantitiesByProduct.values) {
         if (quantity < 0) {
           return const Left(
-              ValidationFailure(message: 'validation.return_empty'));
+            ValidationFailure(message: 'validation.return_empty'),
+          );
         }
       }
     }

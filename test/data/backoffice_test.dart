@@ -58,14 +58,27 @@ void main() {
     staff = StaffLocalDataSource(database, context, actors);
     audit = AuditLocalDataSource(database);
     checkout = ProcessCheckoutUseCase(
-        PosRepositoryImpl(PosLocalDataSourceImpl(
-            database: database, context: context, audit: recorder)),
-        context);
+      PosRepositoryImpl(
+        PosLocalDataSourceImpl(
+          database: database,
+          context: context,
+          audit: recorder,
+        ),
+      ),
+      context,
+    );
     returns = ReturnsLocalDataSource(database, context);
     reports = ReportsLocalDataSourceImpl(
-        database: database, context: context, shifts: shifts);
+      database: database,
+      context: context,
+      shifts: shifts,
+    );
 
-    await db.insert('categories', {'id': 'c1', 'name': 'Food', 'iconName': 'grid'});
+    await db.insert('categories', {
+      'id': 'c1',
+      'name': 'Food',
+      'iconName': 'grid',
+    });
     await db.insert('products', {
       'id': 'p1',
       'name': 'Milk',
@@ -91,7 +104,10 @@ void main() {
   Future<String> openShift({double openingCash = 100}) async {
     actors.setActor(const Actor(id: 'staff_owner', name: 'المدير'));
     final shift = await shifts.open(
-        staffId: 'staff_owner', staffName: 'المدير', openingCash: openingCash);
+      staffId: 'staff_owner',
+      staffName: 'المدير',
+      openingCash: openingCash,
+    );
     return shift.id;
   }
 
@@ -104,23 +120,27 @@ void main() {
     );
 
     // 3 حبات كاش = 30، ودفعة على الحساب 5 من أصل 20 آجل.
-    await checkout(ProcessCheckoutParams(
-      items: [CartItemEntity(product: product, quantity: 3)],
-      paymentMethod: PaymentMethod.cash,
-      shiftId: shiftId,
-      staffId: 'staff_owner',
-      staffName: 'المدير',
-    ));
-    await checkout(ProcessCheckoutParams(
-      items: [CartItemEntity(product: product, quantity: 2)],
-      paymentMethod: PaymentMethod.debt,
-      paidAmount: 5,
-      customerId: 'customer',
-      customerName: 'Customer',
-      shiftId: shiftId,
-      staffId: 'staff_owner',
-      staffName: 'المدير',
-    ));
+    await checkout(
+      ProcessCheckoutParams(
+        items: [CartItemEntity(product: product, quantity: 3)],
+        paymentMethod: PaymentMethod.cash,
+        shiftId: shiftId,
+        staffId: 'staff_owner',
+        staffName: 'المدير',
+      ),
+    );
+    await checkout(
+      ProcessCheckoutParams(
+        items: [CartItemEntity(product: product, quantity: 2)],
+        paymentMethod: PaymentMethod.debt,
+        paidAmount: 5,
+        customerId: 'customer',
+        customerName: 'Customer',
+        shiftId: shiftId,
+        staffId: 'staff_owner',
+        staffName: 'المدير',
+      ),
+    );
 
     final totals = await shifts.totals(shiftId);
     expect(totals.invoiceCount, 2);
@@ -131,10 +151,11 @@ void main() {
     expect(totals.expectedCash(100), 135);
 
     final closed = await shifts.close(
-        shiftId: shiftId,
-        countedCash: 130,
-        closedById: 'staff_owner',
-        closedByName: 'المدير');
+      shiftId: shiftId,
+      countedCash: 130,
+      closedById: 'staff_owner',
+      closedByName: 'المدير',
+    );
     expect(closed.expectedCash, 135);
     expect(closed.countedCash, 130);
     expect(closed.difference, -5);
@@ -145,18 +166,21 @@ void main() {
   test('بيع في وردية مقفولة بيترفض من طبقة البيانات', () async {
     final shiftId = await openShift();
     await shifts.close(
-        shiftId: shiftId,
-        countedCash: 100,
-        closedById: 'staff_owner',
-        closedByName: 'المدير');
-
-    final sale = await checkout(ProcessCheckoutParams(
-      items: [CartItemEntity(product: product, quantity: 1)],
-      paymentMethod: PaymentMethod.cash,
       shiftId: shiftId,
-      staffId: 'staff_owner',
-      staffName: 'المدير',
-    ));
+      countedCash: 100,
+      closedById: 'staff_owner',
+      closedByName: 'المدير',
+    );
+
+    final sale = await checkout(
+      ProcessCheckoutParams(
+        items: [CartItemEntity(product: product, quantity: 1)],
+        paymentMethod: PaymentMethod.cash,
+        shiftId: shiftId,
+        staffId: 'staff_owner',
+        staffName: 'المدير',
+      ),
+    );
     expect(sale.isLeft(), isTrue);
     expect(await db.query('orders'), isEmpty);
   });
@@ -166,35 +190,44 @@ void main() {
     expect(owner?.role, StaffRole.owner);
     expect(owner?.can(StaffPermission.settings), isTrue);
 
-    final cashier = await staff.save(const StaffDraft(
-      name: 'سارة',
-      role: StaffRole.cashier,
-      permissions: {
-        StaffPermission.sell,
-        StaffPermission.debts,
-        StaffPermission.shifts
-      },
-      pin: '1234',
-    ));
+    final cashier = await staff.save(
+      const StaffDraft(
+        name: 'سارة',
+        role: StaffRole.cashier,
+        permissions: {
+          StaffPermission.sell,
+          StaffPermission.debts,
+          StaffPermission.shifts,
+        },
+        pin: '1234',
+      ),
+    );
     expect(cashier.hasPin, isTrue);
     expect(cashier.can(StaffPermission.sell), isTrue);
     expect(cashier.can(StaffPermission.reports), isFalse);
     // الرقم السري بيتخزن hash مش نص.
-    final row = (await db.query('staff', where: 'id = ?', whereArgs: [cashier.id]))
-        .single;
+    final row = (await db.query(
+      'staff',
+      where: 'id = ?',
+      whereArgs: [cashier.id],
+    )).single;
     expect(row['pinHash'], isNot('1234'));
 
     expect(await staff.verifyPin(staffId: cashier.id, pin: '1234'), isTrue);
     expect(await staff.verifyPin(staffId: cashier.id, pin: '9999'), isFalse);
 
     // صاحب المحل الوحيد مش بيتشال.
-    await expectLater(staff.delete('staff_owner'),
-        throwsA(isA<ValidationException>()));
+    await expectLater(
+      staff.delete('staff_owner'),
+      throwsA(isA<ValidationException>()),
+    );
     // الموظف الشغال على الجهاز مش بيتشال من تحت إيده.
     await staff.setSession(cashier.id);
     expect((await staff.session())?.id, cashier.id);
     await expectLater(
-        staff.delete(cashier.id), throwsA(isA<ValidationException>()));
+      staff.delete(cashier.id),
+      throwsA(isA<ValidationException>()),
+    );
     // وبعد ما يتبدّل، بيتشال عادي.
     await staff.setSession('staff_owner');
     await staff.delete(cashier.id);
@@ -203,13 +236,15 @@ void main() {
 
   test('كل عملية بيع بتتسجل في سجل التدقيق باسم اللي باع', () async {
     final shiftId = await openShift();
-    await checkout(ProcessCheckoutParams(
-      items: [CartItemEntity(product: product, quantity: 2, customPrice: 8)],
-      paymentMethod: PaymentMethod.cash,
-      shiftId: shiftId,
-      staffId: 'staff_owner',
-      staffName: 'المدير',
-    ));
+    await checkout(
+      ProcessCheckoutParams(
+        items: [CartItemEntity(product: product, quantity: 2, customPrice: 8)],
+        paymentMethod: PaymentMethod.cash,
+        shiftId: shiftId,
+        staffId: 'staff_owner',
+        staffName: 'المدير',
+      ),
+    );
 
     final entries = await audit.entries();
     final actions = entries.map((entry) => entry.action).toList();
@@ -228,26 +263,32 @@ void main() {
 
   test('تقرير آخر اليوم بيجمع البيع والمرتجع والوردية ومين باع', () async {
     final shiftId = await openShift(openingCash: 0);
-    final cashSale = await checkout(ProcessCheckoutParams(
-      items: [CartItemEntity(product: product, quantity: 3)],
-      paymentMethod: PaymentMethod.cash,
-      shiftId: shiftId,
-      staffId: 'staff_owner',
-      staffName: 'المدير',
-    ));
+    final cashSale = await checkout(
+      ProcessCheckoutParams(
+        items: [CartItemEntity(product: product, quantity: 3)],
+        paymentMethod: PaymentMethod.cash,
+        shiftId: shiftId,
+        staffId: 'staff_owner',
+        staffName: 'المدير',
+      ),
+    );
     final order = cashSale.getOrElse(() => throw StateError('sale failed'));
-    await checkout(ProcessCheckoutParams(
-      items: [CartItemEntity(product: product, quantity: 1)],
-      paymentMethod: PaymentMethod.debt,
-      paidAmount: 4,
-      customerId: 'customer',
-      customerName: 'Customer',
-      shiftId: shiftId,
-      staffId: 'staff_owner',
-      staffName: 'المدير',
-    ));
+    await checkout(
+      ProcessCheckoutParams(
+        items: [CartItemEntity(product: product, quantity: 1)],
+        paymentMethod: PaymentMethod.debt,
+        paidAmount: 4,
+        customerId: 'customer',
+        customerName: 'Customer',
+        shiftId: shiftId,
+        staffId: 'staff_owner',
+        staffName: 'المدير',
+      ),
+    );
     await returns.createReturn(
-        orderId: order.id, quantitiesByProduct: const {'p1': 1});
+      orderId: order.id,
+      quantitiesByProduct: const {'p1': 1},
+    );
 
     final report = await reports.endOfDay(DateTime(2026, 10, 17, 20));
     expect(report.invoiceCount, 2);

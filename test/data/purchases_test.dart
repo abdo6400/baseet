@@ -32,12 +32,17 @@ void main() {
     db = await databaseFactoryFfi.openDatabase('${dir.path}/test.db');
     await AppDatabase.createSchema(db);
     final database = AppDatabase.forTesting(db);
-    purchases =
-        PurchasesLocalDataSource(database, FixedContext(DateTime(2026, 12, 7)));
+    purchases = PurchasesLocalDataSource(
+      database,
+      FixedContext(DateTime(2026, 12, 7)),
+    );
     repository = PurchasesRepositoryImpl(purchases);
 
-    await db.insert(
-        'categories', {'id': 'c1', 'name': 'بقالة', 'iconName': 'grid'});
+    await db.insert('categories', {
+      'id': 'c1',
+      'name': 'بقالة',
+      'iconName': 'grid',
+    });
     await db.insert('products', {
       'id': 'p1',
       'name': 'لبن',
@@ -67,46 +72,51 @@ void main() {
   Future<Map<String, Object?>> product(String id) async =>
       (await db.query('products', where: 'id = ?', whereArgs: [id])).single;
 
-  test('فاتورة آجلة: المخزون بيزيد، التكلفة بتتحدث، والباقي بيتسجل على المورد',
-      () async {
-    final supplier = await purchases.createSupplier(
-        name: 'شركة الألبان', phone: '022345', notes: 'بيوصل يوم الحد');
+  test(
+    'فاتورة آجلة: المخزون بيزيد، التكلفة بتتحدث، والباقي بيتسجل على المورد',
+    () async {
+      final supplier = await purchases.createSupplier(
+        name: 'شركة الألبان',
+        phone: '022345',
+        notes: 'بيوصل يوم الحد',
+      );
 
-    final purchase = await purchases.createPurchase(
-      supplierId: supplier.id,
-      lines: const [
-        PurchaseDraftLine(productId: 'p1', quantity: 10, unitCost: 40),
-        PurchaseDraftLine(productId: 'p2', quantity: 5, unitCost: 22),
-      ],
-      paidAmount: 250,
-      paymentMethod: 'debt',
-      notes: 'بضاعة الشهر',
-    );
+      final purchase = await purchases.createPurchase(
+        supplierId: supplier.id,
+        lines: const [
+          PurchaseDraftLine(productId: 'p1', quantity: 10, unitCost: 40),
+          PurchaseDraftLine(productId: 'p2', quantity: 5, unitCost: 22),
+        ],
+        paidAmount: 250,
+        paymentMethod: 'debt',
+        notes: 'بضاعة الشهر',
+      );
 
-    expect(purchase.purchaseNumber, 'PUR-0001');
-    expect(purchase.totalAmount, 510);
-    expect(purchase.paidAmount, 250);
-    expect(purchase.remainingAmount, 260);
-    expect(purchase.lines.length, 2);
+      expect(purchase.purchaseNumber, 'PUR-0001');
+      expect(purchase.totalAmount, 510);
+      expect(purchase.paidAmount, 250);
+      expect(purchase.remainingAmount, 260);
+      expect(purchase.lines.length, 2);
 
-    // المخزون زاد بالكمية، وسعر آخر شراء بقى التكلفة.
-    expect((await product('p1'))['stockQuantity'], 15);
-    expect((await product('p1'))['buyPrice'], 40.0);
-    expect((await product('p2'))['stockQuantity'], 9);
-    expect((await product('p2'))['buyPrice'], 22.0);
+      // المخزون زاد بالكمية، وسعر آخر شراء بقى التكلفة.
+      expect((await product('p1'))['stockQuantity'], 15);
+      expect((await product('p1'))['buyPrice'], 40.0);
+      expect((await product('p2'))['stockQuantity'], 9);
+      expect((await product('p2'))['buyPrice'], 22.0);
 
-    // اللي علينا للمورد = الباقي بس.
-    final after = (await purchases.suppliers()).single;
-    expect(after.totalDebt, 260);
-    expect(await purchases.totalSupplierDebt(), 260);
-  });
+      // اللي علينا للمورد = الباقي بس.
+      final after = (await purchases.suppliers()).single;
+      expect(after.totalDebt, 260);
+      expect(await purchases.totalSupplierDebt(), 260);
+    },
+  );
 
   test('فاتورة كاش مش بتزود اللي علينا، ودفعة المورد بتقلله', () async {
     final supplier = await purchases.createSupplier(name: 'مورد الرز');
     await purchases.createPurchase(
       supplierId: supplier.id,
       lines: const [
-        PurchaseDraftLine(productId: 'p2', quantity: 2, unitCost: 20)
+        PurchaseDraftLine(productId: 'p2', quantity: 2, unitCost: 20),
       ],
       paidAmount: 40,
       paymentMethod: 'cash',
@@ -116,15 +126,17 @@ void main() {
     await purchases.createPurchase(
       supplierId: supplier.id,
       lines: const [
-        PurchaseDraftLine(productId: 'p2', quantity: 5, unitCost: 20)
+        PurchaseDraftLine(productId: 'p2', quantity: 5, unitCost: 20),
       ],
       paidAmount: 0,
       paymentMethod: 'debt',
     );
     expect((await purchases.suppliers()).single.totalDebt, 100);
 
-    final paid =
-        await purchases.paySupplier(supplierId: supplier.id, amount: 60);
+    final paid = await purchases.paySupplier(
+      supplierId: supplier.id,
+      amount: 60,
+    );
     expect(paid.totalDebt, 40);
     expect((await purchases.suppliers()).single.totalDebt, 40);
   });
@@ -140,8 +152,7 @@ void main() {
         lines: const [],
         paidAmount: 0,
         paymentMethod: 'debt',
-      ))
-          .isLeft(),
+      )).isLeft(),
       isTrue,
     );
     // كاش ومش دافع الكل.
@@ -149,12 +160,11 @@ void main() {
       (await repository.createPurchase(
         supplierId: supplier.id,
         lines: const [
-          PurchaseDraftLine(productId: 'p1', quantity: 1, unitCost: 10)
+          PurchaseDraftLine(productId: 'p1', quantity: 1, unitCost: 10),
         ],
         paidAmount: 5,
         paymentMethod: 'cash',
-      ))
-          .isLeft(),
+      )).isLeft(),
       isTrue,
     );
     // كمية صفر.
@@ -162,12 +172,11 @@ void main() {
       (await repository.createPurchase(
         supplierId: supplier.id,
         lines: const [
-          PurchaseDraftLine(productId: 'p1', quantity: 0, unitCost: 10)
+          PurchaseDraftLine(productId: 'p1', quantity: 0, unitCost: 10),
         ],
         paidAmount: 0,
         paymentMethod: 'debt',
-      ))
-          .isLeft(),
+      )).isLeft(),
       isTrue,
     );
     // صنف مش موجود.
@@ -175,12 +184,11 @@ void main() {
       (await repository.createPurchase(
         supplierId: supplier.id,
         lines: const [
-          PurchaseDraftLine(productId: 'ghost', quantity: 1, unitCost: 10)
+          PurchaseDraftLine(productId: 'ghost', quantity: 1, unitCost: 10),
         ],
         paidAmount: 0,
         paymentMethod: 'debt',
-      ))
-          .isLeft(),
+      )).isLeft(),
       isTrue,
     );
     // مورد مش موجود.
@@ -188,18 +196,19 @@ void main() {
       (await repository.createPurchase(
         supplierId: 'ghost',
         lines: const [
-          PurchaseDraftLine(productId: 'p1', quantity: 1, unitCost: 10)
+          PurchaseDraftLine(productId: 'p1', quantity: 1, unitCost: 10),
         ],
         paidAmount: 0,
         paymentMethod: 'debt',
-      ))
-          .isLeft(),
+      )).isLeft(),
       isTrue,
     );
     // دفعة أكبر من اللي عليه.
     expect(
-      (await repository.paySupplier(supplierId: supplier.id, amount: 100))
-          .isLeft(),
+      (await repository.paySupplier(
+        supplierId: supplier.id,
+        amount: 100,
+      )).isLeft(),
       isTrue,
     );
     // اسم مورد فاضي.

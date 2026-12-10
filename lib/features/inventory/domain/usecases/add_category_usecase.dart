@@ -26,13 +26,17 @@ class AddCategoryUseCase
   Future<Either<Failure, CategoryEntity>> call(AddCategoryParams params) {
     final category = params.category;
     if (category.name.trim().isEmpty) {
-      return Future.value(const Left(
-          ValidationFailure(message: 'validation.invalid_category')));
+      return Future.value(
+        const Left(ValidationFailure(message: 'validation.invalid_category')),
+      );
     }
-    return repository.addCategory(CategoryEntity(
+    return repository.addCategory(
+      CategoryEntity(
         id: context.newId('cat'),
         name: category.name.trim(),
         iconName: category.iconName,
-        colorHex: category.colorHex));
+        colorHex: category.colorHex,
+      ),
+    );
   }
 }

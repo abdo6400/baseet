@@ -10,18 +10,14 @@ const String testStaffId = 'staff_owner';
 const String testStaffName = 'المدير';
 
 Future<void> openTestShift(DatabaseExecutor db) async {
-  await db.insert(
-    'shifts',
-    {
-      'id': testShiftId,
-      'staffId': testStaffId,
-      'staffName': testStaffName,
-      'openedAt': '2026-10-17T08:00:00.000',
-      'openingCash': 0,
-      'status': 'open',
-    },
-    conflictAlgorithm: ConflictAlgorithm.replace,
-  );
+  await db.insert('shifts', {
+    'id': testShiftId,
+    'staffId': testStaffId,
+    'staffName': testStaffName,
+    'openedAt': '2026-10-17T08:00:00.000',
+    'openingCash': 0,
+    'status': 'open',
+  }, conflictAlgorithm: ConflictAlgorithm.replace);
 }
 
 /// نفس باراميترات البيع، بس بالوردية والموظف مضبوطين.
@@ -33,16 +29,15 @@ ProcessCheckoutParams saleParams({
   String? customerName,
   String? notes,
   String? receiptPath,
-}) =>
-    ProcessCheckoutParams(
-      items: items,
-      paymentMethod: paymentMethod,
-      paidAmount: paidAmount,
-      customerId: customerId,
-      customerName: customerName,
-      notes: notes,
-      receiptPath: receiptPath,
-      shiftId: testShiftId,
-      staffId: testStaffId,
-      staffName: testStaffName,
-    );
+}) => ProcessCheckoutParams(
+  items: items,
+  paymentMethod: paymentMethod,
+  paidAmount: paidAmount,
+  customerId: customerId,
+  customerName: customerName,
+  notes: notes,
+  receiptPath: receiptPath,
+  shiftId: testShiftId,
+  staffId: testStaffId,
+  staffName: testStaffName,
+);

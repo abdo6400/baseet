@@ -53,8 +53,9 @@ void main() {
 
   tearDownAll(() async => sl.reset());
 
-  testWidgets('report tiles show sales after returns and the real profit',
-      (tester) async {
+  testWidgets('report tiles show sales after returns and the real profit', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -66,39 +67,49 @@ void main() {
     late double sales;
     await tester.runAsync(() async {
       db = await sl<AppDatabase>().database;
-      final catalog =
-          await sl<GetInventoryUseCase>()(const GetInventoryParams());
+      final catalog = await sl<GetInventoryUseCase>()(
+        const GetInventoryParams(),
+      );
       final products = catalog.getOrElse(() => []);
       final enough = products.where((p) => p.stockQuantity >= 4).toList();
       final product = enough.isNotEmpty ? enough.first : products.first;
 
       await openTestShift(await sl<AppDatabase>().database);
 
-      final sale = await sl<ProcessCheckoutUseCase>()(saleParams(
-        items: [CartItemEntity(product: product, quantity: 3)],
-        paymentMethod: PaymentMethod.cash,
-      ));
+      final sale = await sl<ProcessCheckoutUseCase>()(
+        saleParams(
+          items: [CartItemEntity(product: product, quantity: 3)],
+          paymentMethod: PaymentMethod.cash,
+        ),
+      );
       final invoice = sale.fold((f) => f.message, (o) => o.invoiceNumber);
-      final order = (await db.query('orders',
-              where: 'invoiceNumber = ?', whereArgs: [invoice]))
-          .single;
+      final order = (await db.query(
+        'orders',
+        where: 'invoiceNumber = ?',
+        whereArgs: [invoice],
+      )).single;
 
       final returns = ReturnsLocalDataSource(
-          sl<AppDatabase>(), const SystemOperationContext());
+        sl<AppDatabase>(),
+        const SystemOperationContext(),
+      );
       await returns.createReturn(
         orderId: order['id'] as String,
         quantitiesByProduct: {product.id: 1},
       );
 
-      final summary = await sl<ReportsLocalDataSource>()
-          .getReportSummary(ReportPeriod.today);
+      final summary = await sl<ReportsLocalDataSource>().getReportSummary(
+        ReportPeriod.today,
+      );
       sales = summary.totalSales;
       returnsTotal = summary.returnsTotal;
       profit = summary.netProfit;
       // ignore: avoid_print
-      print('REPORT DRIVE: invoice=$invoice sales=${sales.toStringAsFixed(2)} '
-          'returns=${returnsTotal.toStringAsFixed(2)} '
-          'profit=${profit.toStringAsFixed(2)}');
+      print(
+        'REPORT DRIVE: invoice=$invoice sales=${sales.toStringAsFixed(2)} '
+        'returns=${returnsTotal.toStringAsFixed(2)} '
+        'profit=${profit.toStringAsFixed(2)}',
+      );
     });
 
     final boundary = GlobalKey();
@@ -128,7 +139,8 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pump(const Duration(seconds: 2));
     await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 400)));
+      () => Future<void>.delayed(const Duration(milliseconds: 400)),
+    );
     await tester.pump();
   });
 }

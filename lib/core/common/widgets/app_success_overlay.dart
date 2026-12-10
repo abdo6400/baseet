@@ -96,8 +96,9 @@ class _SuccessOverlayState extends State<_SuccessOverlay>
                       width: 72,
                       height: 72,
                       decoration: BoxDecoration(
-                        color:
-                            theme.colorScheme.primary.withValues(alpha: 0.12),
+                        color: theme.colorScheme.primary.withValues(
+                          alpha: 0.12,
+                        ),
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,

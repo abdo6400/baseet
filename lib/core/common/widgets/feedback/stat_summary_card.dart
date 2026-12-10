@@ -23,7 +23,8 @@ class StatSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final cardBg = backgroundColor ??
+    final cardBg =
+        backgroundColor ??
         theme.cardTheme.color ??
         AppLightSemanticTokens.surface;
 

@@ -27,8 +27,10 @@ void main() {
     algorithm = Ed25519();
     keyPair = await algorithm.newKeyPair();
     final publicKey = await keyPair.extractPublicKey();
-    service = LicenseService(local,
-        ActivationVerifier(base32Encode((publicKey as SimplePublicKey).bytes)));
+    service = LicenseService(
+      local,
+      ActivationVerifier(base32Encode((publicKey as SimplePublicKey).bytes)),
+    );
   });
 
   // قاعدة الـin-memory واحدة على مستوى الملف، فبنقفلها بعد كل تست.
@@ -73,16 +75,20 @@ void main() {
   });
 
   test('٣٠ يوم بتقفل التجربة', () async {
-    await local.write(LicenseLocalDataSource.trialStartKey,
-        DateTime.now().subtract(const Duration(days: 30)).toIso8601String());
+    await local.write(
+      LicenseLocalDataSource.trialStartKey,
+      DateTime.now().subtract(const Duration(days: 30)).toIso8601String(),
+    );
     final status = await service.status();
     expect(status.state, LicenseState.trialEnded);
   });
 
   test('السطر بيعرض اللي هيخلص الأول', () async {
     await addInvoices(45); // فاضل ٥ فواتير
-    await local.write(LicenseLocalDataSource.trialStartKey,
-        DateTime.now().subtract(const Duration(days: 27)).toIso8601String());
+    await local.write(
+      LicenseLocalDataSource.trialStartKey,
+      DateTime.now().subtract(const Duration(days: 27)).toIso8601String(),
+    );
     final status = await service.status();
     expect(status.invoicesLeft, 5);
     expect(status.daysLeft, 3);
@@ -119,9 +125,11 @@ void main() {
 
   test('نسخة مش متظبطة بمفتاح بتقولها صريحة', () async {
     final unset = LicenseService(
-        local,
-        const ActivationVerifier(
-            '0000000000000000000000000000000000000000000000000000'));
+      local,
+      const ActivationVerifier(
+        '0000000000000000000000000000000000000000000000000000',
+      ),
+    );
     final device = await unset.deviceCode();
     final signature = await algorithm.sign(
       utf8.encode('baseet1|$device'),
@@ -134,7 +142,9 @@ void main() {
   test('مفاتيح التفعيل مابتتكتبش في النسخة الاحتياطية', () async {
     await local.deviceId();
     expect(await local.read(LicenseLocalDataSource.deviceIdKey), isNotNull);
-    expect(LicenseLocalDataSource.keys,
-        contains(LicenseLocalDataSource.deviceIdKey));
+    expect(
+      LicenseLocalDataSource.keys,
+      contains(LicenseLocalDataSource.deviceIdKey),
+    );
   });
 }

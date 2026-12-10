@@ -110,13 +110,13 @@ class _ActivationPageState extends State<ActivationPage> {
   }
 
   String? get _errorText => switch (_failure) {
-        ActivationFailure.empty => 'license.err_empty'.lang,
-        ActivationFailure.incomplete => 'license.err_incomplete'.lang,
-        ActivationFailure.notOurs => 'license.err_not_ours'.lang,
-        ActivationFailure.otherDevice => 'license.err_other_device'.lang,
-        ActivationFailure.notConfigured => 'license.err_not_configured'.lang,
-        null => null,
-      };
+    ActivationFailure.empty => 'license.err_empty'.lang,
+    ActivationFailure.incomplete => 'license.err_incomplete'.lang,
+    ActivationFailure.notOurs => 'license.err_not_ours'.lang,
+    ActivationFailure.otherDevice => 'license.err_other_device'.lang,
+    ActivationFailure.notConfigured => 'license.err_not_configured'.lang,
+    null => null,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -134,8 +134,9 @@ class _ActivationPageState extends State<ActivationPage> {
                 constraints: BoxConstraints(minHeight: constraints.maxHeight),
                 child: Center(
                   child: Padding(
-                    padding:
-                        EdgeInsets.all(compact ? AppSpacing.s3 : AppSpacing.s6),
+                    padding: EdgeInsets.all(
+                      compact ? AppSpacing.s3 : AppSpacing.s6,
+                    ),
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 520),
                       child: _block(theme, scheme, compact),
@@ -193,13 +194,17 @@ class _ActivationPageState extends State<ActivationPage> {
               const SizedBox(height: AppSpacing.s2),
               Row(
                 children: [
-                  Icon(Icons.check_circle_outline,
-                      size: 16, color: scheme.onSurfaceVariant),
+                  Icon(
+                    Icons.check_circle_outline,
+                    size: 16,
+                    color: scheme.onSurfaceVariant,
+                  ),
                   const SizedBox(width: AppSpacing.s1),
                   Text(
                     'license.copied'.lang,
-                    style: theme.textTheme.labelMedium
-                        ?.copyWith(color: scheme.onSurfaceVariant),
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),
@@ -236,8 +241,9 @@ class _ActivationPageState extends State<ActivationPage> {
                 ),
                 child: Text(
                   _errorText!,
-                  style:
-                      theme.textTheme.bodySmall?.copyWith(color: scheme.error),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.error,
+                  ),
                 ),
               ),
             const SizedBox(height: AppSpacing.s5),
@@ -267,8 +273,9 @@ class _ActivationPageState extends State<ActivationPage> {
               onPressed: () => Navigator.of(context).maybePop(),
               child: Text(
                 'license.not_now'.lang,
-                style: theme.textTheme.bodyMedium
-                    ?.copyWith(color: scheme.onSurfaceVariant),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
             ),
           ),
@@ -379,9 +386,12 @@ class _ActivationPageState extends State<ActivationPage> {
         Icon(Icons.verified_outlined, color: scheme.primary),
         const SizedBox(width: AppSpacing.s2),
         Expanded(
-          child: Text('license.already'.lang,
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(color: scheme.onSurfaceVariant)),
+          child: Text(
+            'license.already'.lang,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
         ),
       ],
     );

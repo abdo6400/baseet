@@ -13,8 +13,9 @@ import 'package:baseet/features/pos/presentation/blocs/checkout/checkout_bloc.da
 
 void initPosLocator(GetIt sl) {
   // Datasource
-  sl.registerLazySingleton<PosLocalDataSource>(() =>
-      PosLocalDataSourceImpl(database: sl(), context: sl(), audit: sl()));
+  sl.registerLazySingleton<PosLocalDataSource>(
+    () => PosLocalDataSourceImpl(database: sl(), context: sl(), audit: sl()),
+  );
 
   // Repository
   sl.registerLazySingleton<PosRepository>(() => PosRepositoryImpl(sl()));
@@ -23,15 +24,18 @@ void initPosLocator(GetIt sl) {
   sl.registerLazySingleton(() => GetPosCatalogUseCase(sl()));
   sl.registerLazySingleton(() => TaxSettingsStore(sl()));
   sl.registerLazySingleton(
-      () => ProcessCheckoutUseCase(sl(), sl(), taxSettings: sl()));
+    () => ProcessCheckoutUseCase(sl(), sl(), taxSettings: sl()),
+  );
   sl.registerLazySingleton(() => GetTodaySalesUseCase(sl()));
 
   // BLoCs
-  sl.registerFactory(() => PosCatalogBloc(
-        getCatalogUseCase: sl(),
-        getCategoriesUseCase: sl<GetCategoriesUseCase>(),
-        getTodaySalesUseCase: sl(),
-      ));
+  sl.registerFactory(
+    () => PosCatalogBloc(
+      getCatalogUseCase: sl(),
+      getCategoriesUseCase: sl<GetCategoriesUseCase>(),
+      getTodaySalesUseCase: sl(),
+    ),
+  );
   sl.registerLazySingleton(() => CartBloc());
   sl.registerFactory(() => CheckoutBloc(processCheckoutUseCase: sl()));
 }

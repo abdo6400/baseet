@@ -30,8 +30,9 @@ class AddCustomerUseCase
         customer.totalDebt < 0 ||
         !customer.creditLimit.isFinite ||
         customer.creditLimit < 0) {
-      return Future.value(const Left(
-          ValidationFailure(message: 'validation.invalid_customer')));
+      return Future.value(
+        const Left(ValidationFailure(message: 'validation.invalid_customer')),
+      );
     }
     return repository.addCustomer(customer.copyWith(id: context.newId('cust')));
   }

@@ -18,16 +18,22 @@ class LicenseLocalDataSource implements LicenseStore {
   @override
   Future<String?> read(String key) async {
     final db = await database.database;
-    final rows = await db.query('store_settings',
-        where: 'key = ?', whereArgs: [key], limit: 1);
+    final rows = await db.query(
+      'store_settings',
+      where: 'key = ?',
+      whereArgs: [key],
+      limit: 1,
+    );
     return rows.isEmpty ? null : rows.first['value'] as String?;
   }
 
   @override
   Future<void> write(String key, String value) async {
     final db = await database.database;
-    await db.insert('store_settings', {'key': key, 'value': value},
-        conflictAlgorithm: ConflictAlgorithm.replace);
+    await db.insert('store_settings', {
+      'key': key,
+      'value': value,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   /// هوية الجهاز بتتولد مرة واحدة وتفضل ثابتة على الجهاز.
@@ -36,9 +42,10 @@ class LicenseLocalDataSource implements LicenseStore {
     final existing = await read(deviceIdKey);
     if (existing != null && existing.length >= 16) return existing;
     final random = Random.secure();
-    final value = List<int>.generate(16, (_) => random.nextInt(256))
-        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
-        .join();
+    final value = List<int>.generate(
+      16,
+      (_) => random.nextInt(256),
+    ).map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
     await write(deviceIdKey, value);
     return value;
   }

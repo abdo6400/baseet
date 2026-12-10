@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:baseet/core/common/widgets/icon/app_icon.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/core/utils/app_icons.dart';
+
 import '../cubits/notifications_cubit.dart';
 import '../pages/notifications_page.dart';
 
@@ -48,8 +49,10 @@ class NotificationsBell extends StatelessWidget {
                 top: 6,
                 left: 6,
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 1,
+                  ),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.error,
                     borderRadius: BorderRadius.circular(10),

@@ -1,6 +1,7 @@
 import 'package:dartz/dartz.dart';
 
 import 'package:baseet/core/error/failures.dart';
+
 import '../entities/audit_entry.dart';
 
 abstract class AuditRepository {

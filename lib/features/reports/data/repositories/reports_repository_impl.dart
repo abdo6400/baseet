@@ -15,7 +15,8 @@ class ReportsRepositoryImpl implements ReportsRepository {
 
   @override
   Future<Either<Failure, ReportSummaryEntity>> getReportSummary(
-      ReportPeriod period) {
+    ReportPeriod period,
+  ) {
     return repositoryCall(() => localDataSource.getReportSummary(period));
   }
 

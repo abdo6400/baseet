@@ -65,8 +65,9 @@ void main() {
 
   tearDownAll(() async => sl.reset());
 
-  testWidgets('notifications show on the home bell and in the list',
-      (tester) async {
+  testWidgets('notifications show on the home bell and in the list', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -84,7 +85,8 @@ void main() {
     );
     await settle(tester);
     await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 1200)));
+      () => Future<void>.delayed(const Duration(milliseconds: 1200)),
+    );
     await settle(tester);
 
     // نفس الـ cubit اللي الشاشة شايفاه (مش نسخة تانية من اللوكيتور)
@@ -94,8 +96,10 @@ void main() {
     await tester.runAsync(cubit.load);
     await settle(tester);
     // ignore: avoid_print
-    print('NOTIFICATIONS: ${cubit.state.items.length} items, '
-        '${cubit.state.unreadCount} unread');
+    print(
+      'NOTIFICATIONS: ${cubit.state.items.length} items, '
+      '${cubit.state.unreadCount} unread',
+    );
     expect(cubit.state.items, isNotEmpty, reason: 'مفيش إشعارات اتولّدت');
 
     await capture(tester, boundary, 'home-with-bell-1280');
@@ -113,7 +117,8 @@ void main() {
     // نستنى شغل قاعدة البيانات اللي شغال في الخلفية يخلص: لو التست قفل
     // والاستعلام لسه مستني القفل، بيفضل مؤقت مفتوح والتست بيفشل.
     await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 600)));
+      () => Future<void>.delayed(const Duration(milliseconds: 600)),
+    );
     await tester.pump();
   });
 }

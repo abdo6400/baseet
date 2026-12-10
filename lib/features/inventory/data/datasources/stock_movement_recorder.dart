@@ -17,11 +17,13 @@ class StockMovementRecorder {
     required String referenceNumber,
     String? note,
   }) async {
-    final rows = await txn.query('products',
-        columns: ['stockQuantity'],
-        where: 'id = ?',
-        whereArgs: [productId],
-        limit: 1);
+    final rows = await txn.query(
+      'products',
+      columns: ['stockQuantity'],
+      where: 'id = ?',
+      whereArgs: [productId],
+      limit: 1,
+    );
     final balance = rows.isEmpty ? 0 : rows.single['stockQuantity'] as int;
     await txn.insert('stock_movements', {
       'id': clock.newId('mov'),

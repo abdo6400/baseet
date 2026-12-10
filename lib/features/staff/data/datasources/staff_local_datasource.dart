@@ -4,6 +4,7 @@ import 'package:baseet/core/database/app_database.dart';
 import 'package:baseet/core/error/exceptions.dart';
 import 'package:baseet/core/services/actor_context.dart';
 import 'package:baseet/core/services/operation_context.dart';
+
 import '../../domain/entities/staff_draft.dart';
 import '../../domain/entities/staff_member.dart';
 import '../../domain/entities/staff_role.dart';
@@ -25,8 +26,10 @@ class StaffLocalDataSource {
 
   Future<List<StaffMember>> list() async {
     final db = await database.database;
-    final rows = await db.query('staff',
-        orderBy: "CASE WHEN role = 'owner' THEN 0 ELSE 1 END, name");
+    final rows = await db.query(
+      'staff',
+      orderBy: "CASE WHEN role = 'owner' THEN 0 ELSE 1 END, name",
+    );
     return rows.map(StaffModel.fromMap).toList();
   }
 
@@ -36,27 +39,35 @@ class StaffLocalDataSource {
     final id = draft.id ?? clock.newId('staff');
 
     return db.transaction((txn) async {
-      final duplicates = await txn.query('staff',
-          columns: ['id'],
-          where: 'name = ? AND id <> ?',
-          whereArgs: [name, id]);
+      final duplicates = await txn.query(
+        'staff',
+        columns: ['id'],
+        where: 'name = ? AND id <> ?',
+        whereArgs: [name, id],
+      );
       if (duplicates.isNotEmpty) {
         throw const ValidationException(message: 'staff.error_duplicate_name');
       }
 
-      final existing = await txn.query('staff',
-          where: 'id = ?', whereArgs: [id], limit: 1);
+      final existing = await txn.query(
+        'staff',
+        where: 'id = ?',
+        whereArgs: [id],
+        limit: 1,
+      );
       final isNew = existing.isEmpty;
       if (!isNew) {
-        final currentRole = StaffRole.fromName(existing.single['role'] as String?);
+        final currentRole = StaffRole.fromName(
+          existing.single['role'] as String?,
+        );
         // آخر صاحب محل في البرنامج ماينفعش يتغير دوره، وإلا مفيش حد
         // يقدر يدير الموظفين والصلاحيات تاني.
         if (currentRole == StaffRole.owner && draft.role != StaffRole.owner) {
           final owners = await txn.rawQuery(
-              "SELECT COUNT(*) AS count FROM staff WHERE role = 'owner' AND isActive = 1");
+            "SELECT COUNT(*) AS count FROM staff WHERE role = 'owner' AND isActive = 1",
+          );
           if (((owners.single['count'] as num?)?.toInt() ?? 0) <= 1) {
-            throw const ValidationException(
-                message: 'staff.error_last_owner');
+            throw const ValidationException(message: 'staff.error_last_owner');
           }
         }
       }
@@ -82,7 +93,9 @@ class StaffLocalDataSource {
         hasPin: keepPin
             ? (existing.single['pinHash'] as String?)?.isNotEmpty ?? false
             : pinHash != null,
-        phone: (draft.phone?.trim().isEmpty ?? true) ? null : draft.phone!.trim(),
+        phone: (draft.phone?.trim().isEmpty ?? true)
+            ? null
+            : draft.phone!.trim(),
         createdAt: isNew
             ? clock.now()
             : DateTime.parse(existing.single['createdAt'] as String),
@@ -98,15 +111,22 @@ class StaffLocalDataSource {
       );
 
       if (isNew) {
-        await txn.insert('staff', values,
-            conflictAlgorithm: ConflictAlgorithm.abort);
+        await txn.insert(
+          'staff',
+          values,
+          conflictAlgorithm: ConflictAlgorithm.abort,
+        );
       } else {
         await txn.update('staff', values, where: 'id = ?', whereArgs: [id]);
       }
 
       // لو الموظف اللي على الجهاز اتقفل أو اتغير اسمه، الجلسة تتحدّث معاه.
-      final sessionRows = await txn.query('store_settings',
-          where: 'key = ?', whereArgs: [sessionKey], limit: 1);
+      final sessionRows = await txn.query(
+        'store_settings',
+        where: 'key = ?',
+        whereArgs: [sessionKey],
+        limit: 1,
+      );
       if (sessionRows.isNotEmpty &&
           sessionRows.single['value'] == id &&
           member.isActive) {
@@ -119,21 +139,30 @@ class StaffLocalDataSource {
   Future<void> delete(String id) async {
     final db = await database.database;
     await db.transaction((txn) async {
-      final rows =
-          await txn.query('staff', where: 'id = ?', whereArgs: [id], limit: 1);
+      final rows = await txn.query(
+        'staff',
+        where: 'id = ?',
+        whereArgs: [id],
+        limit: 1,
+      );
       if (rows.isEmpty) {
         throw const ValidationException(message: 'staff.error_missing');
       }
       if (StaffRole.fromName(rows.single['role'] as String?) ==
           StaffRole.owner) {
         final owners = await txn.rawQuery(
-            "SELECT COUNT(*) AS count FROM staff WHERE role = 'owner' AND isActive = 1");
+          "SELECT COUNT(*) AS count FROM staff WHERE role = 'owner' AND isActive = 1",
+        );
         if (((owners.single['count'] as num?)?.toInt() ?? 0) <= 1) {
           throw const ValidationException(message: 'staff.error_last_owner');
         }
       }
-      final sessionRows = await txn.query('store_settings',
-          where: 'key = ?', whereArgs: [sessionKey], limit: 1);
+      final sessionRows = await txn.query(
+        'store_settings',
+        where: 'key = ?',
+        whereArgs: [sessionKey],
+        limit: 1,
+      );
       if (sessionRows.isNotEmpty && sessionRows.single['value'] == id) {
         throw const ValidationException(message: 'staff.error_current_user');
       }
@@ -141,13 +170,14 @@ class StaffLocalDataSource {
     });
   }
 
-  Future<bool> verifyPin({
-    required String staffId,
-    required String pin,
-  }) async {
+  Future<bool> verifyPin({required String staffId, required String pin}) async {
     final db = await database.database;
-    final rows = await db.query('staff',
-        where: 'id = ?', whereArgs: [staffId], limit: 1);
+    final rows = await db.query(
+      'staff',
+      where: 'id = ?',
+      whereArgs: [staffId],
+      limit: 1,
+    );
     if (rows.isEmpty) {
       throw const ValidationException(message: 'staff.error_missing');
     }
@@ -160,22 +190,32 @@ class StaffLocalDataSource {
 
   Future<StaffMember?> session() async {
     final db = await database.database;
-    final rows = await db.query('store_settings',
-        where: 'key = ?', whereArgs: [sessionKey], limit: 1);
+    final rows = await db.query(
+      'store_settings',
+      where: 'key = ?',
+      whereArgs: [sessionKey],
+      limit: 1,
+    );
     final storedId = rows.isEmpty ? null : rows.single['value'] as String?;
 
     StaffMember? member;
     if (storedId != null) {
-      final staffRows = await db.query('staff',
-          where: 'id = ? AND isActive = 1', whereArgs: [storedId], limit: 1);
+      final staffRows = await db.query(
+        'staff',
+        where: 'id = ? AND isActive = 1',
+        whereArgs: [storedId],
+        limit: 1,
+      );
       if (staffRows.isNotEmpty) member = StaffModel.fromMap(staffRows.single);
     }
     // مفيش جلسة أو الموظف اتشال: بنرجع لأول صاحب محل نشط.
     if (member == null) {
-      final owners = await db.query('staff',
-          where: "role = 'owner' AND isActive = 1",
-          orderBy: 'createdAt',
-          limit: 1);
+      final owners = await db.query(
+        'staff',
+        where: "role = 'owner' AND isActive = 1",
+        orderBy: 'createdAt',
+        limit: 1,
+      );
       if (owners.isNotEmpty) member = StaffModel.fromMap(owners.single);
     }
     if (member != null) {
@@ -187,8 +227,12 @@ class StaffLocalDataSource {
 
   Future<void> setSession(String staffId) async {
     final db = await database.database;
-    final rows = await db.query('staff',
-        where: 'id = ? AND isActive = 1', whereArgs: [staffId], limit: 1);
+    final rows = await db.query(
+      'staff',
+      where: 'id = ? AND isActive = 1',
+      whereArgs: [staffId],
+      limit: 1,
+    );
     if (rows.isEmpty) {
       throw const ValidationException(message: 'staff.error_missing');
     }
@@ -199,7 +243,8 @@ class StaffLocalDataSource {
 
   Future<void> _writeSession(DatabaseExecutor db, String staffId) async {
     await db.rawInsert(
-        'INSERT OR REPLACE INTO store_settings(key,value) VALUES(?,?)',
-        [sessionKey, staffId]);
+      'INSERT OR REPLACE INTO store_settings(key,value) VALUES(?,?)',
+      [sessionKey, staffId],
+    );
   }
 }

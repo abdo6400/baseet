@@ -13,13 +13,17 @@ abstract class DebtPolicy {
         Money.cents(amount) <= 0 ||
         Money.cents(amount) > Money.cents(debt)) {
       return const Left(
-          ValidationFailure(message: 'validation.invalid_payment'));
+        ValidationFailure(message: 'validation.invalid_payment'),
+      );
     }
     return Right((Money.cents(debt) - Money.cents(amount)) / 100);
   }
 
   static Either<Failure, double> addCredit(
-      double debt, double amount, double creditLimit) {
+    double debt,
+    double amount,
+    double creditLimit,
+  ) {
     if (!debt.isFinite ||
         debt < 0 ||
         debt > 1000000000000 ||

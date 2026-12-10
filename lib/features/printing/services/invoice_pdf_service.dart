@@ -24,13 +24,13 @@ class InvoicePdfService {
     final bold = await _font(boldFontPath);
     final brand = PdfColor.fromInt(AppLightSemanticTokens.primary.toARGB32());
     // الـ PDF مفيهاش شفافية، فبنعمل لون فاتح ثابت بمزج البراند مع الأبيض.
-    final brandSoft = PdfColor.fromInt(_tint(
-      AppLightSemanticTokens.primary.toARGB32(),
-      0.88,
-    ));
+    final brandSoft = PdfColor.fromInt(
+      _tint(AppLightSemanticTokens.primary.toARGB32(), 0.88),
+    );
     final ink = PdfColor.fromInt(AppLightSemanticTokens.onSurface.toARGB32());
-    final muted =
-        PdfColor.fromInt(AppLightSemanticTokens.onSurfaceVariant.toARGB32());
+    final muted = PdfColor.fromInt(
+      AppLightSemanticTokens.onSurfaceVariant.toARGB32(),
+    );
 
     final pdf = pw.Document(
       theme: pw.ThemeData.withFont(base: regular, bold: bold),
@@ -54,13 +54,16 @@ class InvoicePdfService {
         footer: (context) => pw.Column(
           children: [
             pw.Divider(color: PdfColors.grey400, height: 12),
-            pw.Text('شكرًا لتعاملكم معنا',
-                style: pw.TextStyle(fontSize: 10, color: muted)),
+            pw.Text(
+              'شكرًا لتعاملكم معنا',
+              style: pw.TextStyle(fontSize: 10, color: muted),
+            ),
             if (doc.storePhone.isNotEmpty || doc.storeAddress.isNotEmpty)
               pw.Text(
-                [doc.storePhone, doc.storeAddress]
-                    .where((e) => e.isNotEmpty)
-                    .join(' — '),
+                [
+                  doc.storePhone,
+                  doc.storeAddress,
+                ].where((e) => e.isNotEmpty).join(' — '),
                 style: pw.TextStyle(fontSize: 9, color: muted),
               ),
           ],
@@ -68,8 +71,10 @@ class InvoicePdfService {
         build: (context) => [
           pw.Container(
             width: double.infinity,
-            padding:
-                const pw.EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+            padding: const pw.EdgeInsets.symmetric(
+              vertical: 14,
+              horizontal: 12,
+            ),
             decoration: pw.BoxDecoration(
               color: brandSoft,
               borderRadius: pw.BorderRadius.circular(6),
@@ -86,8 +91,10 @@ class InvoicePdfService {
                 ),
                 if (doc.storeName.isNotEmpty) ...[
                   pw.SizedBox(height: 4),
-                  pw.Text('فاتورة بيع',
-                      style: pw.TextStyle(fontSize: 11, color: muted)),
+                  pw.Text(
+                    'فاتورة بيع',
+                    style: pw.TextStyle(fontSize: 11, color: muted),
+                  ),
                 ],
                 pw.SizedBox(height: 10),
                 pw.Row(
@@ -102,13 +109,18 @@ class InvoicePdfService {
                 pw.SizedBox(height: 6),
                 pw.Row(
                   children: [
-                    pw.Text('العميل: ',
-                        style: pw.TextStyle(fontSize: 11, color: muted)),
-                    pw.Text(doc.customerName,
-                        style: pw.TextStyle(
-                            fontSize: 11,
-                            fontWeight: pw.FontWeight.bold,
-                            color: ink)),
+                    pw.Text(
+                      'العميل: ',
+                      style: pw.TextStyle(fontSize: 11, color: muted),
+                    ),
+                    pw.Text(
+                      doc.customerName,
+                      style: pw.TextStyle(
+                        fontSize: 11,
+                        fontWeight: pw.FontWeight.bold,
+                        color: ink,
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -118,8 +130,10 @@ class InvoicePdfService {
           pw.Table(
             // فواصل رأسية بين الأعمدة عشان حدود كل عمود تبان بوضوح.
             border: pw.TableBorder(
-              verticalInside:
-                  pw.BorderSide(color: PdfColors.grey400, width: .5),
+              verticalInside: pw.BorderSide(
+                color: PdfColors.grey400,
+                width: .5,
+              ),
             ),
             // مكتبة الـ PDF بترص الأعمدة من الشمال لليمين دايمًا،
             // فبنبعتهم بالعكس عشان النتيجة النهائية تبقى RTL:
@@ -144,15 +158,23 @@ class InvoicePdfService {
                 pw.TableRow(
                   decoration: const pw.BoxDecoration(
                     border: pw.Border(
-                      bottom:
-                          pw.BorderSide(color: PdfColors.grey300, width: .5),
+                      bottom: pw.BorderSide(
+                        color: PdfColors.grey300,
+                        width: .5,
+                      ),
                     ),
                   ),
                   children: [
-                    _cell(line.total.toStringAsFixed(2),
-                        color: ink, center: true),
-                    _cell(line.price.toStringAsFixed(2),
-                        color: ink, center: true),
+                    _cell(
+                      line.total.toStringAsFixed(2),
+                      color: ink,
+                      center: true,
+                    ),
+                    _cell(
+                      line.price.toStringAsFixed(2),
+                      color: ink,
+                      center: true,
+                    ),
                     _cell('${line.quantity}', color: ink, center: true),
                     _cell(line.name, color: ink),
                   ],
@@ -172,20 +194,28 @@ class InvoicePdfService {
                   pw.Row(
                     mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                     children: [
-                      pw.Text('الإجمالي قبل الضريبة',
-                          style: pw.TextStyle(fontSize: 11, color: muted)),
-                      pw.Text('${doc.subtotalBeforeTax.toStringAsFixed(2)} ج.م',
-                          style: pw.TextStyle(fontSize: 11, color: ink)),
+                      pw.Text(
+                        'الإجمالي قبل الضريبة',
+                        style: pw.TextStyle(fontSize: 11, color: muted),
+                      ),
+                      pw.Text(
+                        '${doc.subtotalBeforeTax.toStringAsFixed(2)} ج.م',
+                        style: pw.TextStyle(fontSize: 11, color: ink),
+                      ),
                     ],
                   ),
                   pw.SizedBox(height: 4),
                   pw.Row(
                     mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                     children: [
-                      pw.Text(doc.taxLabel,
-                          style: pw.TextStyle(fontSize: 11, color: muted)),
-                      pw.Text('${doc.taxAmount.toStringAsFixed(2)} ج.م',
-                          style: pw.TextStyle(fontSize: 11, color: ink)),
+                      pw.Text(
+                        doc.taxLabel,
+                        style: pw.TextStyle(fontSize: 11, color: muted),
+                      ),
+                      pw.Text(
+                        '${doc.taxAmount.toStringAsFixed(2)} ج.م',
+                        style: pw.TextStyle(fontSize: 11, color: ink),
+                      ),
                     ],
                   ),
                   pw.SizedBox(height: 6),
@@ -193,26 +223,36 @@ class InvoicePdfService {
                 pw.Row(
                   mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                   children: [
-                    pw.Text('الإجمالي',
-                        style: pw.TextStyle(
-                            fontSize: 14,
-                            fontWeight: pw.FontWeight.bold,
-                            color: ink)),
-                    pw.Text('${doc.total.toStringAsFixed(2)} ج.م',
-                        style: pw.TextStyle(
-                            fontSize: 16,
-                            fontWeight: pw.FontWeight.bold,
-                            color: brand)),
+                    pw.Text(
+                      'الإجمالي',
+                      style: pw.TextStyle(
+                        fontSize: 14,
+                        fontWeight: pw.FontWeight.bold,
+                        color: ink,
+                      ),
+                    ),
+                    pw.Text(
+                      '${doc.total.toStringAsFixed(2)} ج.م',
+                      style: pw.TextStyle(
+                        fontSize: 16,
+                        fontWeight: pw.FontWeight.bold,
+                        color: brand,
+                      ),
+                    ),
                   ],
                 ),
                 pw.SizedBox(height: 6),
                 pw.Row(
                   mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                   children: [
-                    pw.Text('المدفوع',
-                        style: pw.TextStyle(fontSize: 11, color: muted)),
-                    pw.Text('${doc.paid.toStringAsFixed(2)} ج.م',
-                        style: pw.TextStyle(fontSize: 11, color: ink)),
+                    pw.Text(
+                      'المدفوع',
+                      style: pw.TextStyle(fontSize: 11, color: muted),
+                    ),
+                    pw.Text(
+                      '${doc.paid.toStringAsFixed(2)} ج.م',
+                      style: pw.TextStyle(fontSize: 11, color: ink),
+                    ),
                   ],
                 ),
                 if (doc.isCredit) ...[
@@ -220,16 +260,22 @@ class InvoicePdfService {
                   pw.Row(
                     mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                     children: [
-                      pw.Text('المتبقي (آجل)',
-                          style: pw.TextStyle(
-                              fontSize: 11,
-                              fontWeight: pw.FontWeight.bold,
-                              color: ink)),
-                      pw.Text('${doc.remaining.toStringAsFixed(2)} ج.م',
-                          style: pw.TextStyle(
-                              fontSize: 12,
-                              fontWeight: pw.FontWeight.bold,
-                              color: ink)),
+                      pw.Text(
+                        'المتبقي (آجل)',
+                        style: pw.TextStyle(
+                          fontSize: 11,
+                          fontWeight: pw.FontWeight.bold,
+                          color: ink,
+                        ),
+                      ),
+                      pw.Text(
+                        '${doc.remaining.toStringAsFixed(2)} ج.م',
+                        style: pw.TextStyle(
+                          fontSize: 12,
+                          fontWeight: pw.FontWeight.bold,
+                          color: ink,
+                        ),
+                      ),
                     ],
                   ),
                 ],
@@ -260,9 +306,14 @@ class InvoicePdfService {
         children: [
           pw.Text(label, style: pw.TextStyle(fontSize: 8, color: muted)),
           pw.SizedBox(height: 2),
-          pw.Text(value,
-              style: pw.TextStyle(
-                  fontSize: 10, fontWeight: pw.FontWeight.bold, color: ink)),
+          pw.Text(
+            value,
+            style: pw.TextStyle(
+              fontSize: 10,
+              fontWeight: pw.FontWeight.bold,
+              color: ink,
+            ),
+          ),
         ],
       );
 
@@ -271,17 +322,16 @@ class InvoicePdfService {
     bool bold = false,
     required PdfColor color,
     bool center = false,
-  }) =>
-      pw.Padding(
-        padding: const pw.EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-        child: pw.Text(
-          text,
-          textAlign: center ? pw.TextAlign.center : pw.TextAlign.right,
-          style: pw.TextStyle(
-            fontSize: 10,
-            fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
-            color: color,
-          ),
-        ),
-      );
+  }) => pw.Padding(
+    padding: const pw.EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+    child: pw.Text(
+      text,
+      textAlign: center ? pw.TextAlign.center : pw.TextAlign.right,
+      style: pw.TextStyle(
+        fontSize: 10,
+        fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+        color: color,
+      ),
+    ),
+  );
 }

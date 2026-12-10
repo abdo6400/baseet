@@ -26,32 +26,42 @@ class CustomersListBloc extends Bloc<CustomersListEvent, CustomersListState> {
     final statsResult = await getDebtStatsUseCase();
     if (statsResult.isLeft()) {
       statsResult.fold(
-          (failure) => emit(state.copyWith(
-              status: CustomersListStatus.error,
-              errorMessage: failure.message)),
-          (_) {});
+        (failure) => emit(
+          state.copyWith(
+            status: CustomersListStatus.error,
+            errorMessage: failure.message,
+          ),
+        ),
+        (_) {},
+      );
       return;
     }
     final stats = statsResult.getOrElse(() => throw StateError('Unreachable'));
 
-    final customersResult = await getCustomersUseCase(GetCustomersParams(
-      searchQuery: event.searchQuery ?? state.searchQuery,
-      statusFilter: event.statusFilter ?? state.statusFilter,
-      sortByHighest: event.sortByHighest,
-    ));
+    final customersResult = await getCustomersUseCase(
+      GetCustomersParams(
+        searchQuery: event.searchQuery ?? state.searchQuery,
+        statusFilter: event.statusFilter ?? state.statusFilter,
+        sortByHighest: event.sortByHighest,
+      ),
+    );
 
     customersResult.fold(
-      (failure) => emit(state.copyWith(
-        status: CustomersListStatus.error,
-        errorMessage: failure.message,
-      )),
-      (customers) => emit(state.copyWith(
-        status: CustomersListStatus.loaded,
-        customers: customers,
-        totalDebt: stats.total,
-        overdueDebt: stats.overdue,
-        todayCollections: stats.todayCollections,
-      )),
+      (failure) => emit(
+        state.copyWith(
+          status: CustomersListStatus.error,
+          errorMessage: failure.message,
+        ),
+      ),
+      (customers) => emit(
+        state.copyWith(
+          status: CustomersListStatus.loaded,
+          customers: customers,
+          totalDebt: stats.total,
+          overdueDebt: stats.overdue,
+          todayCollections: stats.todayCollections,
+        ),
+      ),
     );
   }
 
@@ -60,25 +70,31 @@ class CustomersListBloc extends Bloc<CustomersListEvent, CustomersListState> {
     Emitter<CustomersListState> emit,
   ) async {
     emit(state.copyWith(searchQuery: event.query));
-    add(LoadCustomersListEvent(
-      searchQuery: event.query,
-      statusFilter: state.statusFilter,
-      sortByHighest: state.sortByHighest,
-    ));
+    add(
+      LoadCustomersListEvent(
+        searchQuery: event.query,
+        statusFilter: state.statusFilter,
+        sortByHighest: state.sortByHighest,
+      ),
+    );
   }
 
   Future<void> _onFilterCustomers(
     FilterCustomersByStatusEvent event,
     Emitter<CustomersListState> emit,
   ) async {
-    emit(state.copyWith(
-      statusFilter: event.status,
-      sortByHighest: event.sortByHighest,
-    ));
-    add(LoadCustomersListEvent(
-      searchQuery: state.searchQuery,
-      statusFilter: event.status,
-      sortByHighest: event.sortByHighest,
-    ));
+    emit(
+      state.copyWith(
+        statusFilter: event.status,
+        sortByHighest: event.sortByHighest,
+      ),
+    );
+    add(
+      LoadCustomersListEvent(
+        searchQuery: state.searchQuery,
+        statusFilter: event.status,
+        sortByHighest: event.sortByHighest,
+      ),
+    );
   }
 }

@@ -73,8 +73,9 @@ class PosFloatingCartBar extends StatelessWidget {
                     StringsManager.posTotal.lang,
                     style: TextStyle(
                       fontSize: 10,
-                      color:
-                          theme.colorScheme.onPrimary.withValues(alpha: 0.75),
+                      color: theme.colorScheme.onPrimary.withValues(
+                        alpha: 0.75,
+                      ),
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -119,8 +120,11 @@ class PosFloatingCartBar extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 6),
-                AppIcon(AppIcons.arrowForward,
-                    size: 16, color: theme.colorScheme.primary),
+                AppIcon(
+                  AppIcons.arrowForward,
+                  size: 16,
+                  color: theme.colorScheme.primary,
+                ),
               ],
             ),
           ),

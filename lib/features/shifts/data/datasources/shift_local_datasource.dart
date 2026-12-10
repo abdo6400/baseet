@@ -6,6 +6,7 @@ import 'package:baseet/core/services/operation_context.dart';
 import 'package:baseet/core/utils/money.dart';
 import 'package:baseet/features/audit/data/datasources/audit_recorder.dart';
 import 'package:baseet/features/audit/domain/entities/audit_action.dart';
+
 import '../models/shift_model.dart';
 import '../../domain/entities/shift.dart';
 
@@ -22,8 +23,12 @@ class ShiftLocalDataSource {
 
   Future<Shift?> current() async {
     final db = await database.database;
-    final rows = await db.query('shifts',
-        where: "status = 'open'", orderBy: 'openedAt DESC', limit: 1);
+    final rows = await db.query(
+      'shifts',
+      where: "status = 'open'",
+      orderBy: 'openedAt DESC',
+      limit: 1,
+    );
     if (rows.isEmpty) return null;
     return ShiftModel.fromMap(rows.single);
   }
@@ -35,8 +40,11 @@ class ShiftLocalDataSource {
   }) async {
     final db = await database.database;
     return db.transaction((txn) async {
-      final existing = await txn.query('shifts',
-          where: "status = 'open'", limit: 1);
+      final existing = await txn.query(
+        'shifts',
+        where: "status = 'open'",
+        limit: 1,
+      );
       if (existing.isNotEmpty) {
         throw const ValidationException(message: 'shift.error_already_open');
       }
@@ -60,7 +68,8 @@ class ShiftLocalDataSource {
         action: AuditAction.shiftOpened,
         entity: 'shift',
         entityId: shift.id,
-        description: 'فتح وردية برصيد بداية ${shift.openingCash.toStringAsFixed(2)}',
+        description:
+            'فتح وردية برصيد بداية ${shift.openingCash.toStringAsFixed(2)}',
         amount: shift.openingCash,
         reference: staffName,
       );
@@ -77,8 +86,12 @@ class ShiftLocalDataSource {
   }) async {
     final db = await database.database;
     return db.transaction((txn) async {
-      final rows = await txn.query('shifts',
-          where: 'id = ?', whereArgs: [shiftId], limit: 1);
+      final rows = await txn.query(
+        'shifts',
+        where: 'id = ?',
+        whereArgs: [shiftId],
+        limit: 1,
+      );
       if (rows.isEmpty) {
         throw const ValidationException(message: 'shift.error_missing');
       }
@@ -139,15 +152,22 @@ class ShiftLocalDataSource {
 
   Future<List<Shift>> list({int limit = 60}) async {
     final db = await database.database;
-    final rows = await db.query('shifts',
-        orderBy: 'openedAt DESC', limit: limit.clamp(1, 500));
+    final rows = await db.query(
+      'shifts',
+      orderBy: 'openedAt DESC',
+      limit: limit.clamp(1, 500),
+    );
     return rows.map(ShiftModel.fromMap).toList();
   }
 
   Future<ShiftTotals> totals(String shiftId) async {
     final db = await database.database;
-    final rows =
-        await db.query('shifts', where: 'id = ?', whereArgs: [shiftId], limit: 1);
+    final rows = await db.query(
+      'shifts',
+      where: 'id = ?',
+      whereArgs: [shiftId],
+      limit: 1,
+    );
     if (rows.isEmpty) {
       throw const ValidationException(message: 'shift.error_missing');
     }
@@ -157,10 +177,11 @@ class ShiftLocalDataSource {
   Future<ShiftTotals> _totalsIn(DatabaseExecutor db, Shift shift) async {
     double value(List<Map<String, Object?>> rows, String key) =>
         rows.isEmpty || rows.first[key] == null
-            ? 0
-            : (rows.first[key] as num).toDouble();
+        ? 0
+        : (rows.first[key] as num).toDouble();
 
-    final sales = await db.rawQuery('''
+    final sales = await db.rawQuery(
+      '''
       SELECT COUNT(*) AS invoices,
              COALESCE(SUM(totalAmount), 0) AS total,
              COALESCE(SUM(taxAmount), 0) AS tax,
@@ -170,19 +191,27 @@ class ShiftLocalDataSource {
              COALESCE(SUM(CASE WHEN paymentMethod = 'debt' THEN remainingAmount ELSE 0 END), 0) AS credit
       FROM orders
       WHERE shiftId = ? AND COALESCE(status, '') <> 'void'
-    ''', [shift.id]);
+    ''',
+      [shift.id],
+    );
 
-    final returns = await db.rawQuery('''
+    final returns = await db.rawQuery(
+      '''
       SELECT COUNT(*) AS count, COALESCE(SUM(cashRefund), 0) AS refunds
       FROM sales_returns
       WHERE shiftId = ? AND isVoid = 0
-    ''', [shift.id]);
+    ''',
+      [shift.id],
+    );
 
-    final collections = await db.rawQuery('''
+    final collections = await db.rawQuery(
+      '''
       SELECT COALESCE(SUM(amount), 0) AS collected
       FROM debt_transactions
       WHERE shiftId = ? AND type = 'paymentVoucher'
-    ''', [shift.id]);
+    ''',
+      [shift.id],
+    );
 
     return ShiftTotals(
       invoiceCount: value(sales, 'invoices').toInt(),
@@ -200,7 +229,8 @@ class ShiftLocalDataSource {
 
   Future<List<ShiftInvoice>> invoices(String shiftId) async {
     final db = await database.database;
-    final rows = await db.rawQuery('''
+    final rows = await db.rawQuery(
+      '''
       SELECT o.id, o.invoiceNumber, o.createdAt, o.totalAmount, o.paymentMethod,
              o.customerName,
              (SELECT COUNT(*) FROM order_items i WHERE i.orderId = o.id) AS itemCount,
@@ -209,18 +239,22 @@ class ShiftLocalDataSource {
       FROM orders o
       WHERE o.shiftId = ? AND COALESCE(o.status, '') <> 'void'
       ORDER BY o.createdAt DESC
-    ''', [shiftId]);
+    ''',
+      [shiftId],
+    );
     return rows
-        .map((row) => ShiftInvoice(
-              id: row['id'] as String,
-              number: row['invoiceNumber'] as String,
-              at: DateTime.parse(row['createdAt'] as String),
-              total: (row['totalAmount'] as num).toDouble(),
-              paymentMethod: row['paymentMethod'] as String? ?? 'cash',
-              customerName: row['customerName'] as String?,
-              itemCount: (row['itemCount'] as num?)?.toInt() ?? 0,
-              itemsSummary: row['itemsSummary'] as String? ?? '',
-            ))
+        .map(
+          (row) => ShiftInvoice(
+            id: row['id'] as String,
+            number: row['invoiceNumber'] as String,
+            at: DateTime.parse(row['createdAt'] as String),
+            total: (row['totalAmount'] as num).toDouble(),
+            paymentMethod: row['paymentMethod'] as String? ?? 'cash',
+            customerName: row['customerName'] as String?,
+            itemCount: (row['itemCount'] as num?)?.toInt() ?? 0,
+            itemsSummary: row['itemsSummary'] as String? ?? '',
+          ),
+        )
         .toList();
   }
 }

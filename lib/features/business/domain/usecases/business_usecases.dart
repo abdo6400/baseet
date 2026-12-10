@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 import 'package:baseet/core/error/failures.dart';
 import 'package:baseet/core/usecase/usecase.dart';
 import 'package:baseet/features/catalog/domain/entities/product_entity.dart';
+
 import '../entities/business_data.dart';
 import '../repositories/business_repository.dart';
 
@@ -33,7 +34,8 @@ class SaveProductUseCase extends ParamsUseCase<void, SaveProductParams> {
         p.buyPrice < 0 ||
         p.stockQuantity < 0) {
       return const Left(
-          ValidationFailure(message: 'validation.invalid_product'));
+        ValidationFailure(message: 'validation.invalid_product'),
+      );
     }
     return repository.saveProduct(p);
   }
@@ -63,7 +65,8 @@ class SaveStoreInfoUseCase extends ParamsUseCase<void, StoreInfoParams> {
     }
     if (params.phone.trim().length > 30 || params.address.trim().length > 160) {
       return const Left(
-          ValidationFailure(message: 'validation.invalid_store_info'));
+        ValidationFailure(message: 'validation.invalid_store_info'),
+      );
     }
     return repository.saveStoreInfo(
       name: name,

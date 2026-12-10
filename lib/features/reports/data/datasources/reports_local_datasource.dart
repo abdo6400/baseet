@@ -21,11 +21,11 @@ class ReportsLocalDataSourceImpl implements ReportsLocalDataSource {
   final OperationContext context;
   final ShiftLocalDataSource shifts;
 
-  ReportsLocalDataSourceImpl(
-      {required AppDatabase database,
-      required this.context,
-      required this.shifts})
-      : appDatabase = database;
+  ReportsLocalDataSourceImpl({
+    required AppDatabase database,
+    required this.context,
+    required this.shifts,
+  }) : appDatabase = database;
 
   @override
   Future<TaxSummary> getTaxSummary(ReportPeriod period) async {
@@ -35,25 +35,31 @@ class ReportsLocalDataSourceImpl implements ReportsLocalDataSource {
     final endStr = period.endBefore(now).toIso8601String();
 
     // الفواتير: الإجمالي قبل الضريبة والضريبة اللي اتجمعت.
-    final sales = await db.rawQuery('''
+    final sales = await db.rawQuery(
+      '''
       SELECT SUM(totalAmount - taxAmount) as taxable, SUM(taxAmount) as tax,
              COUNT(*) as invoices
       FROM orders
       WHERE COALESCE(status, '') <> 'void' AND createdAt >= ? AND createdAt < ?
-    ''', [startStr, endStr]);
+    ''',
+      [startStr, endStr],
+    );
 
     // المرتجعات: نفس الحساب بالعكس.
-    final returns = await db.rawQuery('''
+    final returns = await db.rawQuery(
+      '''
       SELECT SUM(totalAmount - taxAmount) as taxable, SUM(taxAmount) as tax,
              COUNT(*) as returns
       FROM sales_returns
       WHERE isVoid = 0 AND createdAt >= ? AND createdAt < ?
-    ''', [startStr, endStr]);
+    ''',
+      [startStr, endStr],
+    );
 
     double value(List<Map<String, Object?>> rows, String key) =>
         rows.isNotEmpty && rows.first[key] != null
-            ? (rows.first[key] as num).toDouble()
-            : 0;
+        ? (rows.first[key] as num).toDouble()
+        : 0;
 
     return TaxSummary(
       // بالقرش، عشان الجمع في SQLite بيرجّع كسور عشرية.
@@ -74,39 +80,52 @@ class ReportsLocalDataSourceImpl implements ReportsLocalDataSource {
     final endStr = period.endBefore(now).toIso8601String();
 
     // 1. Total Sales & Invoices Count
-    final salesResult = await db.rawQuery('''
+    final salesResult = await db.rawQuery(
+      '''
       SELECT SUM(totalAmount) as totalSales, COUNT(*) as invoiceCount
       FROM orders
       WHERE COALESCE(status, '') <> 'void' AND createdAt >= ? AND createdAt < ?
-    ''', [startStr, endStr]);
+    ''',
+      [startStr, endStr],
+    );
 
     // 2. Net Profit calculation
-    final profitResult = await db.rawQuery('''
+    final profitResult = await db.rawQuery(
+      '''
       SELECT SUM((order_items.customPrice - order_items.buyPrice) * order_items.quantity) as profit
       FROM order_items
       INNER JOIN orders ON order_items.orderId = orders.id
       WHERE COALESCE(orders.status, '') <> 'void'
         AND orders.createdAt >= ? AND orders.createdAt < ?
-    ''', [startStr, endStr]);
+    ''',
+      [startStr, endStr],
+    );
 
     // 3. Cash Sales
-    final cashResult = await db.rawQuery('''
+    final cashResult = await db.rawQuery(
+      '''
       SELECT SUM(totalAmount) as cashSales
       FROM orders
       WHERE paymentMethod = 'cash' AND COALESCE(status, '') <> 'void'
         AND createdAt >= ? AND createdAt < ?
-    ''', [startStr, endStr]);
+    ''',
+      [startStr, endStr],
+    );
 
     // 4. Debt Sales
-    final debtResult = await db.rawQuery('''
+    final debtResult = await db.rawQuery(
+      '''
       SELECT SUM(totalAmount) as debtSales
       FROM orders
       WHERE paymentMethod = 'debt' AND COALESCE(status, '') <> 'void'
         AND createdAt >= ? AND createdAt < ?
-    ''', [startStr, endStr]);
+    ''',
+      [startStr, endStr],
+    );
 
     // 5. Top Products
-    final topResult = await db.rawQuery('''
+    final topResult = await db.rawQuery(
+      '''
       SELECT 
         order_items.productName as productName,
         SUM(order_items.quantity) as soldQuantity,
@@ -118,18 +137,24 @@ class ReportsLocalDataSourceImpl implements ReportsLocalDataSource {
       GROUP BY order_items.productName
       ORDER BY soldQuantity DESC
       LIMIT 6
-    ''', [startStr, endStr]);
+    ''',
+      [startStr, endStr],
+    );
 
     // 6. المرتجعات: بتقلل المبيعات والربح، والفلوس اللي رجعت للعميل.
-    final returnsResult = await db.rawQuery('''
+    final returnsResult = await db.rawQuery(
+      '''
       SELECT SUM(totalAmount) as returnsTotal, SUM(cashRefund) as cashRefunds,
              SUM(debtReduction) as debtReductions
       FROM sales_returns
       WHERE isVoid = 0 AND createdAt >= ? AND createdAt < ?
-    ''', [startStr, endStr]);
+    ''',
+      [startStr, endStr],
+    );
 
     // ربح السطور اللي رجعت، بنفس تكلفتها وقت البيع.
-    final returnedProfitResult = await db.rawQuery('''
+    final returnedProfitResult = await db.rawQuery(
+      '''
       SELECT SUM((ri.unitPrice - oi.buyPrice) * ri.quantity) as profit
       FROM sales_return_items ri
       INNER JOIN sales_returns r ON r.id = ri.returnId
@@ -138,22 +163,24 @@ class ReportsLocalDataSourceImpl implements ReportsLocalDataSource {
       INNER JOIN orders o ON o.id = r.orderId
       WHERE r.isVoid = 0 AND COALESCE(o.status, '') <> 'void'
         AND r.createdAt >= ? AND r.createdAt < ?
-    ''', [startStr, endStr]);
+    ''',
+      [startStr, endStr],
+    );
 
     final double totalSales =
         (salesResult.isNotEmpty && salesResult.first['totalSales'] != null)
-            ? (salesResult.first['totalSales'] as num).toDouble()
-            : 0;
+        ? (salesResult.first['totalSales'] as num).toDouble()
+        : 0;
 
     final int invoiceCount =
         (salesResult.isNotEmpty && salesResult.first['invoiceCount'] != null)
-            ? (salesResult.first['invoiceCount'] as int)
-            : 0;
+        ? (salesResult.first['invoiceCount'] as int)
+        : 0;
 
     double sumOf(List<Map<String, Object?>> rows, String key) =>
         rows.isNotEmpty && rows.first[key] != null
-            ? (rows.first[key] as num).toDouble()
-            : 0;
+        ? (rows.first[key] as num).toDouble()
+        : 0;
 
     final double returnsTotal = sumOf(returnsResult, 'returnsTotal');
     final double cashRefunds = sumOf(returnsResult, 'cashRefunds');
@@ -192,10 +219,11 @@ class ReportsLocalDataSourceImpl implements ReportsLocalDataSource {
 
     double value(List<Map<String, Object?>> rows, String key) =>
         rows.isEmpty || rows.first[key] == null
-            ? 0
-            : (rows.first[key] as num).toDouble();
+        ? 0
+        : (rows.first[key] as num).toDouble();
 
-    final sales = await db.rawQuery('''
+    final sales = await db.rawQuery(
+      '''
       SELECT COUNT(*) AS invoices,
              COALESCE(SUM(totalAmount), 0) AS total,
              COALESCE(SUM(taxAmount), 0) AS tax,
@@ -205,51 +233,72 @@ class ReportsLocalDataSourceImpl implements ReportsLocalDataSource {
              COALESCE(SUM(CASE WHEN paymentMethod = 'debt' THEN remainingAmount ELSE 0 END), 0) AS credit
       FROM orders
       WHERE COALESCE(status, '') <> 'void' AND createdAt >= ? AND createdAt < ?
-    ''', [startStr, endStr]);
+    ''',
+      [startStr, endStr],
+    );
 
-    final returns = await db.rawQuery('''
+    final returns = await db.rawQuery(
+      '''
       SELECT COUNT(*) AS count, COALESCE(SUM(totalAmount), 0) AS total,
              COALESCE(SUM(cashRefund), 0) AS cash
       FROM sales_returns
       WHERE isVoid = 0 AND createdAt >= ? AND createdAt < ?
-    ''', [startStr, endStr]);
+    ''',
+      [startStr, endStr],
+    );
 
-    final profit = await db.rawQuery('''
+    final profit = await db.rawQuery(
+      '''
       SELECT COALESCE(SUM((i.customPrice - i.buyPrice) * i.quantity), 0) AS profit
       FROM order_items i
       INNER JOIN orders o ON o.id = i.orderId
       WHERE COALESCE(o.status, '') <> 'void'
         AND o.createdAt >= ? AND o.createdAt < ?
-    ''', [startStr, endStr]);
+    ''',
+      [startStr, endStr],
+    );
 
-    final returnedProfit = await db.rawQuery('''
+    final returnedProfit = await db.rawQuery(
+      '''
       SELECT COALESCE(SUM((ri.unitPrice - oi.buyPrice) * ri.quantity), 0) AS profit
       FROM sales_return_items ri
       INNER JOIN sales_returns r ON r.id = ri.returnId
       INNER JOIN order_items oi ON oi.orderId = r.orderId AND oi.productId = ri.productId
       WHERE r.isVoid = 0 AND r.createdAt >= ? AND r.createdAt < ?
-    ''', [startStr, endStr]);
+    ''',
+      [startStr, endStr],
+    );
 
-    final collections = await db.rawQuery('''
+    final collections = await db.rawQuery(
+      '''
       SELECT COALESCE(SUM(amount), 0) AS collected
       FROM debt_transactions
       WHERE type = 'paymentVoucher' AND date >= ? AND date < ?
-    ''', [startStr, endStr]);
+    ''',
+      [startStr, endStr],
+    );
 
-    final purchases = await db.rawQuery('''
+    final purchases = await db.rawQuery(
+      '''
       SELECT COALESCE(SUM(totalAmount), 0) AS total, COALESCE(SUM(paidAmount), 0) AS paid
       FROM purchases
       WHERE createdAt >= ? AND createdAt < ?
-    ''', [startStr, endStr]);
+    ''',
+      [startStr, endStr],
+    );
 
-    final supplierPayments = await db.rawQuery('''
+    final supplierPayments = await db.rawQuery(
+      '''
       SELECT COALESCE(SUM(amount), 0) AS paid
       FROM supplier_payments
       WHERE date >= ? AND date < ?
-    ''', [startStr, endStr]);
+    ''',
+      [startStr, endStr],
+    );
 
     final debts = await db.rawQuery(
-        'SELECT COALESCE(SUM(totalDebt), 0) AS total FROM customers');
+      'SELECT COALESCE(SUM(totalDebt), 0) AS total FROM customers',
+    );
 
     final shiftRows = await db.query(
       'shifts',
@@ -264,7 +313,8 @@ class ReportsLocalDataSourceImpl implements ReportsLocalDataSource {
       shiftRowsOut.add(ShiftDayRow(shift: shift, totals: totals));
     }
 
-    final staffRows = await db.rawQuery('''
+    final staffRows = await db.rawQuery(
+      '''
       SELECT COALESCE(staffId, '') AS staffId,
              COALESCE(staffName, '—') AS staffName,
              COUNT(*) AS invoices,
@@ -273,9 +323,12 @@ class ReportsLocalDataSourceImpl implements ReportsLocalDataSource {
       WHERE COALESCE(status, '') <> 'void' AND createdAt >= ? AND createdAt < ?
       GROUP BY staffId, staffName
       ORDER BY total DESC
-    ''', [startStr, endStr]);
+    ''',
+      [startStr, endStr],
+    );
 
-    final topRows = await db.rawQuery('''
+    final topRows = await db.rawQuery(
+      '''
       SELECT i.productName AS productName,
              SUM(i.quantity) AS soldQuantity,
              SUM(i.customPrice * i.quantity) AS totalRevenue
@@ -286,7 +339,9 @@ class ReportsLocalDataSourceImpl implements ReportsLocalDataSource {
       GROUP BY i.productName
       ORDER BY soldQuantity DESC
       LIMIT 8
-    ''', [startStr, endStr]);
+    ''',
+      [startStr, endStr],
+    );
 
     final lowStockRows = await db.rawQuery('''
       SELECT name, stockQuantity, minStockLimit
@@ -308,27 +363,33 @@ class ReportsLocalDataSourceImpl implements ReportsLocalDataSource {
       creditSales: Money.round(value(sales, 'credit')),
       returnsTotal: Money.round(value(returns, 'total')),
       cashRefunds: Money.round(value(returns, 'cash')),
-      netProfit: Money.round(value(profit, 'profit') - value(returnedProfit, 'profit')),
+      netProfit: Money.round(
+        value(profit, 'profit') - value(returnedProfit, 'profit'),
+      ),
       debtCollected: Money.round(value(collections, 'collected')),
       purchasesTotal: Money.round(value(purchases, 'total')),
       supplierPayments: Money.round(value(supplierPayments, 'paid')),
       totalDebt: Money.round(value(debts, 'total')),
       shifts: shiftRowsOut,
       staff: staffRows
-          .map((row) => StaffDayRow(
-                staffId: row['staffId'] as String? ?? '',
-                staffName: row['staffName'] as String? ?? '—',
-                invoiceCount: (row['invoices'] as num?)?.toInt() ?? 0,
-                salesTotal: Money.round((row['total'] as num?)?.toDouble() ?? 0),
-              ))
+          .map(
+            (row) => StaffDayRow(
+              staffId: row['staffId'] as String? ?? '',
+              staffName: row['staffName'] as String? ?? '—',
+              invoiceCount: (row['invoices'] as num?)?.toInt() ?? 0,
+              salesTotal: Money.round((row['total'] as num?)?.toDouble() ?? 0),
+            ),
+          )
           .toList(),
       topProducts: topRows.map(TopProductStatModel.fromMap).toList(),
       lowStock: lowStockRows
-          .map((row) => LowStockItem(
-                productName: row['name'] as String,
-                quantity: (row['stockQuantity'] as num).toInt(),
-                minQuantity: (row['minStockLimit'] as num).toInt(),
-              ))
+          .map(
+            (row) => LowStockItem(
+              productName: row['name'] as String,
+              quantity: (row['stockQuantity'] as num).toInt(),
+              minQuantity: (row['minStockLimit'] as num).toInt(),
+            ),
+          )
           .toList(),
     );
   }

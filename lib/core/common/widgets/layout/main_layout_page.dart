@@ -18,7 +18,7 @@ class MainLayoutPage extends StatelessWidget {
     'simple.reports',
     'simple.purchases',
     'simple.settings',
-    'simple.shifts'
+    'simple.shifts',
   ];
   static const icons = [
     Icons.home_outlined,
@@ -28,7 +28,7 @@ class MainLayoutPage extends StatelessWidget {
     Icons.bar_chart_outlined,
     Icons.receipt_long_outlined,
     Icons.settings_outlined,
-    Icons.point_of_sale_outlined
+    Icons.point_of_sale_outlined,
   ];
 
   /// ترتيب الشريط الجانبي: جهات الشغل الأساسية الأول،
@@ -37,29 +37,33 @@ class MainLayoutPage extends StatelessWidget {
 
   void select(BuildContext context, int index) {
     context.read<BusinessCubit>().load();
-    navigationShell.goBranch(index,
-        initialLocation: index == navigationShell.currentIndex);
+    navigationShell.goBranch(
+      index,
+      initialLocation: index == navigationShell.currentIndex,
+    );
   }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
-        final wide = box.maxWidth >= AppBreakpoints.desktop;
-        const bottom = [0, 1, 2, 6];
-        final active = bottom.contains(navigationShell.currentIndex)
-            ? bottom.indexOf(navigationShell.currentIndex)
-            : 0;
-        final onTransfer =
-            GoRouterState.of(context).uri.path.endsWith('/transfer');
-        return PopScope(
-            canPop: navigationShell.currentIndex == 0,
-            onPopInvokedWithResult: (didPop, result) {
-              if (!didPop && navigationShell.currentIndex != 0) {
-                select(context, 0);
-              }
-            },
-            child: Scaffold(
-              body: SafeArea(
-                  child: Row(children: [
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final wide = box.maxWidth >= AppBreakpoints.desktop;
+      const bottom = [0, 1, 2, 6];
+      final active = bottom.contains(navigationShell.currentIndex)
+          ? bottom.indexOf(navigationShell.currentIndex)
+          : 0;
+      final onTransfer = GoRouterState.of(context).uri.path
+          .endsWith('/transfer');
+      return PopScope(
+        canPop: navigationShell.currentIndex == 0,
+        onPopInvokedWithResult: (didPop, result) {
+          if (!didPop && navigationShell.currentIndex != 0) {
+            select(context, 0);
+          }
+        },
+        child: Scaffold(
+          body: SafeArea(
+            child: Row(
+              children: [
                 if (wide)
                   AppRail(
                     main: [
@@ -89,28 +93,39 @@ class MainLayoutPage extends StatelessWidget {
                   ),
                 if (wide) const VerticalDivider(width: 1),
                 Expanded(
-                    child: Align(
-                        alignment: Alignment.topCenter,
-                        child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 1400),
-                            child: navigationShell))),
-              ])),
-              bottomNavigationBar: wide
-                  ? null
-                  : NavigationBar(
-                      selectedIndex: active,
-                      indicatorColor: Theme.of(context)
-                          .colorScheme
-                          .primary
-                          .withValues(alpha: 0.12),
-                      onDestinationSelected: (i) => select(context, bottom[i]),
-                      destinations: bottom
-                          .map((i) => NavigationDestination(
-                              icon: Icon(icons[i]),
-                              selectedIcon: Icon(icons[i],
-                                  color: Theme.of(context).colorScheme.primary),
-                              label: labels[i].lang))
-                          .toList()),
-            ));
-      });
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1400),
+                      child: navigationShell,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          bottomNavigationBar: wide
+              ? null
+              : NavigationBar(
+                  selectedIndex: active,
+                  indicatorColor: Theme.of(context).colorScheme.primary
+                      .withValues(alpha: 0.12),
+                  onDestinationSelected: (i) => select(context, bottom[i]),
+                  destinations: bottom
+                      .map(
+                        (i) => NavigationDestination(
+                          icon: Icon(icons[i]),
+                          selectedIcon: Icon(
+                            icons[i],
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                          label: labels[i].lang,
+                        ),
+                      )
+                      .toList(),
+                ),
+        ),
+      );
+    },
+  );
 }

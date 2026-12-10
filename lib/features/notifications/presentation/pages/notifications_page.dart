@@ -5,6 +5,7 @@ import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/core/theme/tokens/app_radius.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
 import 'package:baseet/core/utils/app_icons.dart';
+
 import '../../domain/entities/app_notification.dart';
 import '../cubits/notifications_cubit.dart';
 
@@ -27,8 +28,9 @@ class NotificationsPage extends StatelessWidget {
               return TextButton(
                 onPressed: state.unreadCount == 0
                     ? null
-                    : () =>
-                        context.read<NotificationsCubit>().markEverythingRead(),
+                    : () => context
+                          .read<NotificationsCubit>()
+                          .markEverythingRead(),
                 child: Text('simple.notifications_mark_all'.lang),
               );
             },
@@ -51,12 +53,18 @@ class NotificationsPage extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  AppIcon(AppIcons.info,
-                      size: 40, color: theme.colorScheme.onSurfaceVariant),
+                  AppIcon(
+                    AppIcons.info,
+                    size: 40,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                   const SizedBox(height: AppSpacing.s3),
-                  Text('simple.notifications_empty'.lang,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant)),
+                  Text(
+                    'simple.notifications_empty'.lang,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                 ],
               ),
             );
@@ -71,9 +79,9 @@ class NotificationsPage extends StatelessWidget {
                     const SizedBox(height: AppSpacing.s2),
                 itemBuilder: (context, index) => _NotificationTile(
                   notification: state.items[index],
-                  onTap: () => context
-                      .read<NotificationsCubit>()
-                      .markAsRead(state.items[index].id),
+                  onTap: () => context.read<NotificationsCubit>().markAsRead(
+                    state.items[index].id,
+                  ),
                 ),
               ),
             ),

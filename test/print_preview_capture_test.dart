@@ -24,29 +24,24 @@ Future<void> settle(WidgetTester tester) async {
 }
 
 InvoiceDocument demoDocument() => InvoiceDocument(
-      storeName: 'بقالة البركة',
-      storePhone: '01012345678',
-      storeAddress: 'شارع الهرم، الجيزة',
-      invoiceNumber: 'INV-1042',
-      createdAt: DateTime(2026, 12, 7, 13, 24),
-      customerName: 'أحمد محمود',
-      paymentLabel: 'آجل',
-      lines: const [
-        InvoiceLine(
-            name: 'زيت عافية ١ لتر', quantity: 2, price: 92.5, total: 185),
-        InvoiceLine(
-            name: 'أرز مصري ٥ كيلو', quantity: 1, price: 145, total: 145),
-        InvoiceLine(
-            name: 'سكر ناعم ١ كيلو', quantity: 3, price: 38, total: 114),
-        InvoiceLine(
-            name: 'شاي العروسة ٢٥٠ جم', quantity: 2, price: 54, total: 108),
-        InvoiceLine(
-            name: 'لبن جهينة ١ لتر', quantity: 4, price: 41, total: 164),
-      ],
-      total: 716,
-      paid: 400,
-      remaining: 316,
-    );
+  storeName: 'بقالة البركة',
+  storePhone: '01012345678',
+  storeAddress: 'شارع الهرم، الجيزة',
+  invoiceNumber: 'INV-1042',
+  createdAt: DateTime(2026, 12, 7, 13, 24),
+  customerName: 'أحمد محمود',
+  paymentLabel: 'آجل',
+  lines: const [
+    InvoiceLine(name: 'زيت عافية ١ لتر', quantity: 2, price: 92.5, total: 185),
+    InvoiceLine(name: 'أرز مصري ٥ كيلو', quantity: 1, price: 145, total: 145),
+    InvoiceLine(name: 'سكر ناعم ١ كيلو', quantity: 3, price: 38, total: 114),
+    InvoiceLine(name: 'شاي العروسة ٢٥٠ جم', quantity: 2, price: 54, total: 108),
+    InvoiceLine(name: 'لبن جهينة ١ لتر', quantity: 4, price: 41, total: 164),
+  ],
+  total: 716,
+  paid: 400,
+  remaining: 316,
+);
 
 Future<void> capture(
   WidgetTester tester,
@@ -56,9 +51,10 @@ Future<void> capture(
   final dir = Platform.environment['BASEET_CAPTURE_DIR'];
   if (dir == null) return;
   await tester.runAsync(() async {
-    final image = await (boundary.currentContext!.findRenderObject()!
-            as RenderRepaintBoundary)
-        .toImage(pixelRatio: 1);
+    final image =
+        await (boundary.currentContext!.findRenderObject()!
+                as RenderRepaintBoundary)
+            .toImage(pixelRatio: 1);
     final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!
         .buffer
         .asUint8List();
@@ -114,9 +110,11 @@ void main() {
     await settle(tester);
 
     final navigator = ConstantsManager.rootNavigatorKey.currentState!;
-    navigator.push(MaterialPageRoute<void>(
-      builder: (_) => PrintPreviewPage(document: demoDocument()),
-    ));
+    navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => PrintPreviewPage(document: demoDocument()),
+      ),
+    );
     await settle(tester);
 
     expect(find.text('معاينة الطباعة'), findsOneWidget);
@@ -160,7 +158,8 @@ void main() {
     // نستنى شغل قاعدة البيانات اللي شغال في الخلفية يخلص: لو التست قفل
     // والاستعلام لسه مستني القفل، بيفضل مؤقت مفتوح والتست بيفشل.
     await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 600)));
+      () => Future<void>.delayed(const Duration(milliseconds: 600)),
+    );
     await tester.pump();
   });
 }

@@ -13,5 +13,6 @@ void initLicenseLocator(GetIt sl) {
   sl.registerLazySingleton(() => ActivationVerifier(kActivationPublicKey));
   sl.registerLazySingleton(() => LicenseService(sl(), sl()));
   sl.registerLazySingleton(
-      () => LicenseCubit(() => sl<LicenseService>().status()));
+    () => LicenseCubit(() => sl<LicenseService>().status()),
+  );
 }

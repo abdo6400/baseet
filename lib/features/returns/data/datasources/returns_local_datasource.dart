@@ -6,7 +6,9 @@ import 'package:baseet/core/error/exceptions.dart';
 import 'package:baseet/core/services/operation_context.dart';
 import 'package:baseet/core/services/shift_tagger.dart';
 import 'package:baseet/features/inventory/data/datasources/stock_movement_recorder.dart';
+
 import '../../domain/entities/sales_return.dart';
+
 import 'package:baseet/features/audit/data/datasources/audit_recorder.dart';
 import 'package:baseet/features/audit/domain/entities/audit_action.dart';
 
@@ -28,8 +30,12 @@ class ReturnsLocalDataSource {
   }) async {
     final db = await database.database;
     return db.transaction((txn) async {
-      final orders = await txn.query('orders',
-          where: 'id = ?', whereArgs: [orderId], limit: 1);
+      final orders = await txn.query(
+        'orders',
+        where: 'id = ?',
+        whereArgs: [orderId],
+        limit: 1,
+      );
       if (orders.isEmpty) {
         throw const ValidationException(message: 'validation.order_missing');
       }
@@ -38,8 +44,11 @@ class ReturnsLocalDataSource {
         throw const ValidationException(message: 'validation.order_voided');
       }
 
-      final items = await txn
-          .query('order_items', where: 'orderId = ?', whereArgs: [orderId]);
+      final items = await txn.query(
+        'order_items',
+        where: 'orderId = ?',
+        whereArgs: [orderId],
+      );
       if (items.isEmpty) {
         throw const ValidationException(message: 'validation.order_empty');
       }
@@ -68,14 +77,17 @@ class ReturnsLocalDataSource {
         final available = sold - (alreadyReturned[productId] ?? 0);
         if (requested > available) {
           throw const ValidationException(
-              message: 'validation.return_too_many');
+            message: 'validation.return_too_many',
+          );
         }
-        lines.add(SalesReturnLine(
-          productId: productId,
-          productName: item['productName'] as String,
-          quantity: requested,
-          unitPrice: (item['customPrice'] as num).toDouble(),
-        ));
+        lines.add(
+          SalesReturnLine(
+            productId: productId,
+            productName: item['productName'] as String,
+            quantity: requested,
+            unitPrice: (item['customPrice'] as num).toDouble(),
+          ),
+        );
       }
       if (lines.isEmpty) {
         throw const ValidationException(message: 'validation.return_empty');
@@ -115,7 +127,8 @@ class ReturnsLocalDataSource {
         action: AuditAction.saleReturn,
         entity: 'sales_return',
         entityId: returnId,
-        description: 'مرتجع $returnNumber على فاتورة '
+        description:
+            'مرتجع $returnNumber على فاتورة '
             '${order['invoiceNumber']} بمبلغ ${total.toStringAsFixed(2)}',
         amount: total,
         reference: returnNumber,
@@ -132,8 +145,9 @@ class ReturnsLocalDataSource {
         });
         // البضاعة رجعت للمخزون.
         await txn.rawUpdate(
-            'UPDATE products SET stockQuantity = stockQuantity + ? WHERE id = ?',
-            [line.quantity, line.productId]);
+          'UPDATE products SET stockQuantity = stockQuantity + ? WHERE id = ?',
+          [line.quantity, line.productId],
+        );
         await StockMovementRecorder.record(
           txn,
           clock: clock,
@@ -152,14 +166,21 @@ class ReturnsLocalDataSource {
       var debtReduction = 0.0;
       if (customerId != null && remaining > 0) {
         debtReduction = total < remaining ? total : remaining;
-        final customers = await txn.query('customers',
-            where: 'id = ?', whereArgs: [customerId], limit: 1);
+        final customers = await txn.query(
+          'customers',
+          where: 'id = ?',
+          whereArgs: [customerId],
+          limit: 1,
+        );
         if (customers.isNotEmpty) {
           final currentDebt = (customers.single['totalDebt'] as num).toDouble();
           final newDebt = currentDebt - debtReduction;
           await txn.update(
-              'customers', {'totalDebt': newDebt < 0 ? 0 : newDebt},
-              where: 'id = ?', whereArgs: [customerId]);
+            'customers',
+            {'totalDebt': newDebt < 0 ? 0 : newDebt},
+            where: 'id = ?',
+            whereArgs: [customerId],
+          );
           await txn.insert('debt_transactions', {
             'id': clock.newId('txn'),
             'customerId': customerId,
@@ -203,16 +224,20 @@ class ReturnsLocalDataSource {
         whereArgs: [orderId],
       );
 
-      final saved = await txn
-          .query('sales_returns', where: 'id = ?', whereArgs: [returnId]);
+      final saved = await txn.query(
+        'sales_returns',
+        where: 'id = ?',
+        whereArgs: [returnId],
+      );
       return _fromMap(saved.single, lines);
     });
   }
 
   Future<String> _nextReturnNumber(Transaction txn) async {
     final row = await txn.rawQuery(
-        "SELECT MAX(CAST(SUBSTR(returnNumber, 5) AS INTEGER)) AS maxNo "
-        "FROM sales_returns WHERE returnNumber LIKE 'RET-%'");
+      "SELECT MAX(CAST(SUBSTR(returnNumber, 5) AS INTEGER)) AS maxNo "
+      "FROM sales_returns WHERE returnNumber LIKE 'RET-%'",
+    );
     final maxNo = (row.single['maxNo'] as int?) ?? 0;
     return 'RET-${(maxNo + 1).toString().padLeft(4, '0')}';
   }

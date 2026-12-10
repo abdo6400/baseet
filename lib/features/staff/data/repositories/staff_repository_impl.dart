@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 
 import 'package:baseet/core/error/failures.dart';
 import 'package:baseet/core/error/repository_call.dart';
+
 import '../../domain/entities/staff_draft.dart';
 import '../../domain/entities/staff_member.dart';
 import '../../domain/repositories/staff_repository.dart';
@@ -27,8 +28,7 @@ class StaffRepositoryImpl implements StaffRepository {
   Future<Either<Failure, bool>> verifyPin({
     required String staffId,
     required String pin,
-  }) =>
-      repositoryCall(() => local.verifyPin(staffId: staffId, pin: pin));
+  }) => repositoryCall(() => local.verifyPin(staffId: staffId, pin: pin));
 
   @override
   Future<Either<Failure, StaffMember?>> session() =>

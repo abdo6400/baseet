@@ -45,12 +45,12 @@ class PosCatalogState extends Equatable {
 
   @override
   List<Object?> get props => [
-        status,
-        products,
-        categories,
-        selectedCategoryId,
-        searchQuery,
-        todaySales,
-        errorMessage,
-      ];
+    status,
+    products,
+    categories,
+    selectedCategoryId,
+    searchQuery,
+    todaySales,
+    errorMessage,
+  ];
 }

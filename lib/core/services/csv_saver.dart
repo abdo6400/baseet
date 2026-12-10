@@ -10,7 +10,10 @@ import 'package:file_picker/file_picker.dart';
 class CsvSaver {
   const CsvSaver();
 
-  Future<String?> save({required String fileName, required String content}) async {
+  Future<String?> save({
+    required String fileName,
+    required String content,
+  }) async {
     final result = await FilePicker.saveFile(
       fileName: fileName,
       allowedExtensions: const ['csv'],

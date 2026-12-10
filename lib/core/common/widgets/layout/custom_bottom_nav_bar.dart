@@ -106,14 +106,17 @@ class CustomBottomNavBar extends StatelessWidget {
                           AnimatedContainer(
                             duration: const Duration(milliseconds: 200),
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 4),
+                              horizontal: 16,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
                               color: isSelected
                                   ? theme.colorScheme.primaryContainer
-                                      .withValues(alpha: 0.2)
+                                        .withValues(alpha: 0.2)
                                   : Colors.transparent,
-                              borderRadius:
-                                  BorderRadius.circular(AppRadius.full),
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.full,
+                              ),
                             ),
                             child: AppIcon(
                               isSelected ? item.activeIcon : item.icon,

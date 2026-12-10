@@ -9,7 +9,9 @@ class CartItemModel extends CartItemEntity {
   });
 
   factory CartItemModel.fromMap(
-      Map<String, dynamic> map, ProductModel product) {
+    Map<String, dynamic> map,
+    ProductModel product,
+  ) {
     return CartItemModel(
       product: product,
       quantity: map['quantity'] as int,

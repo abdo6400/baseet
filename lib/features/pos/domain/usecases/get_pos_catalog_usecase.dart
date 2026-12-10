@@ -23,7 +23,8 @@ class GetPosCatalogUseCase
 
   @override
   Future<Either<Failure, List<ProductEntity>>> call(
-      GetPosCatalogParams params) {
+    GetPosCatalogParams params,
+  ) {
     return repository.getCatalog(
       categoryId: params.categoryId,
       searchQuery: params.searchQuery,

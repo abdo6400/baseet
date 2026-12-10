@@ -7,10 +7,10 @@ String licensePlural(String base, int count) {
   final suffix = count == 1
       ? 'one'
       : count == 2
-          ? 'two'
-          : count <= 10
-              ? 'few'
-              : 'many';
+      ? 'two'
+      : count <= 10
+      ? 'few'
+      : 'many';
   final key = '${base}_$suffix';
   return suffix == 'few' || suffix == 'many'
       ? key.trArgs(args: [arabicNumber(count)])

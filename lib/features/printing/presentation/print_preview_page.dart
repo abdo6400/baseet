@@ -1,4 +1,5 @@
 import 'package:baseet/core/common/breakpoints.dart';
+
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -66,8 +67,9 @@ class _PrintPreviewPageState extends State<PrintPreviewPage> {
   /// بنرسم صفحات الإيصال مرة واحدة ونعرضها ونطبعها من نفس الرسم.
   Future<void> _loadPages() async {
     try {
-      final images =
-          await const ReceiptRasterService().renderPages(widget.document);
+      final images = await const ReceiptRasterService().renderPages(
+        widget.document,
+      );
       if (!mounted) {
         for (final image in images) {
           image.dispose();
@@ -105,8 +107,11 @@ class _PrintPreviewPageState extends State<PrintPreviewPage> {
     }
 
     final bytes = await _escPosBytes();
-    final result =
-        await const ThermalPrinter().printBytes(bytes, host: host, port: port);
+    final result = await const ThermalPrinter().printBytes(
+      bytes,
+      host: host,
+      port: port,
+    );
     if (!mounted) return;
     setState(() {
       _printing = false;
@@ -173,8 +178,10 @@ class _PrintPreviewPageState extends State<PrintPreviewPage> {
       MaterialPageRoute<Object?>(
         builder: (_) => BlocProvider<ReturnsCubit>(
           create: (_) => sl<ReturnsCubit>(),
-          child:
-              ReturnPage(document: widget.document, orderId: widget.orderId!),
+          child: ReturnPage(
+            document: widget.document,
+            orderId: widget.orderId!,
+          ),
         ),
       ),
     );
@@ -200,8 +207,9 @@ class _PrintPreviewPageState extends State<PrintPreviewPage> {
             Text('simple.print_preview'.lang),
             Text(
               '${'simple.invoice'.lang} ${widget.document.invoiceNumber}',
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),
@@ -225,8 +233,8 @@ class _PrintPreviewPageState extends State<PrintPreviewPage> {
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
                 : _loadError != null
-                    ? Center(child: Text(_loadError!))
-                    : _pagesView(theme, wide),
+                ? Center(child: Text(_loadError!))
+                : _pagesView(theme, wide),
           ),
           _actionsBar(theme, wide),
         ],
@@ -238,14 +246,17 @@ class _PrintPreviewPageState extends State<PrintPreviewPage> {
     final width = wide ? 520.0 : MediaQuery.sizeOf(context).width * 0.86;
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.s4, vertical: AppSpacing.s5),
+        horizontal: AppSpacing.s4,
+        vertical: AppSpacing.s5,
+      ),
       child: Column(
         children: [
           Text(
             'simple.print_preview_hint'.lang,
             textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall
-                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: AppSpacing.s4),
           for (var i = 0; i < _pages.length; i++) ...[
@@ -254,8 +265,9 @@ class _PrintPreviewPageState extends State<PrintPreviewPage> {
               const SizedBox(height: AppSpacing.s2),
               Text(
                 '${'simple.print_page'.lang} ${i + 1} / ${_pages.length}',
-                style: theme.textTheme.labelSmall
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
             if (i != _pages.length - 1) const SizedBox(height: AppSpacing.s5),
@@ -300,7 +312,9 @@ class _PrintPreviewPageState extends State<PrintPreviewPage> {
         top: false,
         child: Padding(
           padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.s4, vertical: AppSpacing.s3),
+            horizontal: AppSpacing.s4,
+            vertical: AppSpacing.s3,
+          ),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),
@@ -316,7 +330,8 @@ class _PrintPreviewPageState extends State<PrintPreviewPage> {
                     _resultBanner(
                       theme,
                       PrintResult.failure(
-                          '${'simple.pdf_saved'.lang}: $_pdfPath'),
+                        '${'simple.pdf_saved'.lang}: $_pdfPath',
+                      ),
                       ok: true,
                     ),
                     const SizedBox(height: AppSpacing.s3),
@@ -330,13 +345,16 @@ class _PrintPreviewPageState extends State<PrintPreviewPage> {
                               ? const SizedBox(
                                   width: 18,
                                   height: 18,
-                                  child:
-                                      CircularProgressIndicator(strokeWidth: 2),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
                                 )
                               : const AppIcon(AppIcons.printer, size: 20),
-                          label: Text(_printing
-                              ? 'simple.printing'.lang
-                              : 'simple.print_thermal'.lang),
+                          label: Text(
+                            _printing
+                                ? 'simple.printing'.lang
+                                : 'simple.print_thermal'.lang,
+                          ),
                           style: FilledButton.styleFrom(
                             minimumSize: const Size.fromHeight(48),
                           ),
@@ -387,8 +405,11 @@ class _PrintPreviewPageState extends State<PrintPreviewPage> {
       ),
       child: Row(
         children: [
-          AppIcon(success ? AppIcons.check : AppIcons.warning,
-              size: 18, color: color),
+          AppIcon(
+            success ? AppIcons.check : AppIcons.warning,
+            size: 18,
+            color: color,
+          ),
           const SizedBox(width: AppSpacing.s2),
           Expanded(
             child: Text(

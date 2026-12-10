@@ -15,7 +15,8 @@ class PaymentVoucherBloc
   }) : super(const PaymentVoucherState()) {
     on<SelectVoucherCustomerEvent>(_onSelectCustomer);
     on<SetVoucherAmountEvent>(
-        (event, emit) => emit(state.copyWith(amount: event.amount)));
+      (event, emit) => emit(state.copyWith(amount: event.amount)),
+    );
     on<SubmitPaymentVoucherEvent>(_onSubmit);
   }
 
@@ -23,17 +24,25 @@ class PaymentVoucherBloc
     SelectVoucherCustomerEvent event,
     Emitter<PaymentVoucherState> emit,
   ) async {
-    final result =
-        await getCustomersUseCase(const GetCustomersParams(searchQuery: null));
+    final result = await getCustomersUseCase(
+      const GetCustomersParams(searchQuery: null),
+    );
     result.fold(
-      (failure) => emit(state.copyWith(
-          status: PaymentVoucherStatus.error, errorMessage: failure.message)),
+      (failure) => emit(
+        state.copyWith(
+          status: PaymentVoucherStatus.error,
+          errorMessage: failure.message,
+        ),
+      ),
       (customers) {
         final matches = customers.where((c) => c.id == event.customerId);
         if (matches.isEmpty) {
-          emit(state.copyWith(
+          emit(
+            state.copyWith(
               status: PaymentVoucherStatus.error,
-              errorMessage: 'validation.customer_missing'));
+              errorMessage: 'validation.customer_missing',
+            ),
+          );
           return;
         }
         final cust = matches.first;
@@ -53,22 +62,28 @@ class PaymentVoucherBloc
 
     emit(state.copyWith(status: PaymentVoucherStatus.submitting));
 
-    final result = await addPaymentVoucherUseCase(AddPaymentVoucherParams(
-      customerId: event.customerId,
-      amount: event.amount,
-      notes: event.notes,
-      receiptPath: event.receiptPath,
-    ));
+    final result = await addPaymentVoucherUseCase(
+      AddPaymentVoucherParams(
+        customerId: event.customerId,
+        amount: event.amount,
+        notes: event.notes,
+        receiptPath: event.receiptPath,
+      ),
+    );
 
     result.fold(
-      (failure) => emit(state.copyWith(
-        status: PaymentVoucherStatus.error,
-        errorMessage: failure.message,
-      )),
-      (tx) => emit(state.copyWith(
-        status: PaymentVoucherStatus.success,
-        completedTransaction: tx,
-      )),
+      (failure) => emit(
+        state.copyWith(
+          status: PaymentVoucherStatus.error,
+          errorMessage: failure.message,
+        ),
+      ),
+      (tx) => emit(
+        state.copyWith(
+          status: PaymentVoucherStatus.success,
+          completedTransaction: tx,
+        ),
+      ),
     );
   }
 }

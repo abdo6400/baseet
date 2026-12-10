@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:baseet/core/common/widgets/icon/app_icon.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
@@ -9,14 +10,13 @@ class ReceiptPreviewDialog extends StatelessWidget {
   final String imagePath;
   final String? title;
 
-  const ReceiptPreviewDialog({
-    super.key,
-    required this.imagePath,
-    this.title,
-  });
+  const ReceiptPreviewDialog({super.key, required this.imagePath, this.title});
 
-  static void show(BuildContext context,
-      {required String imagePath, String? title}) {
+  static void show(
+    BuildContext context, {
+    required String imagePath,
+    String? title,
+  }) {
     showDialog(
       context: context,
       builder: (ctx) =>
@@ -57,12 +57,12 @@ class ReceiptPreviewDialog extends StatelessWidget {
                     errorBuilder: (_, __, ___) => _buildError(theme),
                   )
                 : (file.existsSync()
-                    ? Image.file(
-                        file,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => _buildError(theme),
-                      )
-                    : _buildError(theme)),
+                      ? Image.file(
+                          file,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => _buildError(theme),
+                        )
+                      : _buildError(theme)),
           ),
         ),
       ),

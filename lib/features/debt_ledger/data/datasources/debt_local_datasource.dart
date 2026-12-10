@@ -12,10 +12,11 @@ import 'package:baseet/features/audit/data/datasources/audit_recorder.dart';
 import 'package:baseet/features/audit/domain/entities/audit_action.dart';
 
 abstract class DebtLocalDataSource {
-  Future<List<CustomerModel>> getCustomers(
-      {String? searchQuery,
-      DebtStatus? statusFilter,
-      bool sortByHighest = false});
+  Future<List<CustomerModel>> getCustomers({
+    String? searchQuery,
+    DebtStatus? statusFilter,
+    bool sortByHighest = false,
+  });
   Future<CustomerModel> getCustomerById(String id);
   Future<List<DebtTransactionModel>> getCustomerTransactions(String customerId);
   Future<CustomerModel> addCustomer(CustomerModel customer);
@@ -34,9 +35,11 @@ class DebtLocalDataSourceImpl implements DebtLocalDataSource {
 
   final AuditRecorder? audit;
 
-  DebtLocalDataSourceImpl(
-      {required AppDatabase database, required this.context, this.audit})
-      : appDatabase = database;
+  DebtLocalDataSourceImpl({
+    required AppDatabase database,
+    required this.context,
+    this.audit,
+  }) : appDatabase = database;
 
   @override
   Future<List<CustomerModel>> getCustomers({
@@ -94,7 +97,8 @@ class DebtLocalDataSourceImpl implements DebtLocalDataSource {
 
   @override
   Future<List<DebtTransactionModel>> getCustomerTransactions(
-      String customerId) async {
+    String customerId,
+  ) async {
     final db = await appDatabase.database;
     final maps = await db.query(
       'debt_transactions',
@@ -111,8 +115,11 @@ class DebtLocalDataSourceImpl implements DebtLocalDataSource {
     final db = await appDatabase.database;
 
     await db.transaction((txn) async {
-      await txn.insert('customers', customer.toMap(),
-          conflictAlgorithm: ConflictAlgorithm.abort);
+      await txn.insert(
+        'customers',
+        customer.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.abort,
+      );
       if (customer.totalDebt > 0) {
         await txn.insert('debt_transactions', {
           'id': context.newId('opening'),
@@ -121,7 +128,7 @@ class DebtLocalDataSourceImpl implements DebtLocalDataSource {
           'amount': customer.totalDebt,
           'date': context.now().toIso8601String(),
           'notes': 'simple.opening_debt',
-          'remainingBalance': customer.totalDebt
+          'remainingBalance': customer.totalDebt,
         });
       }
     });
@@ -154,8 +161,9 @@ class DebtLocalDataSourceImpl implements DebtLocalDataSource {
 
       final cust = CustomerModel.fromMap(custMaps.first);
       final newDebt = DebtPolicy.receivePayment(cust.totalDebt, amount).fold(
-          (failure) => throw ValidationException(message: failure.message),
-          (balance) => balance);
+        (failure) => throw ValidationException(message: failure.message),
+        (balance) => balance,
+      );
       final now = context.now();
 
       final newStatus = newDebt == 0 ? DebtStatus.regular : cust.status;
@@ -191,7 +199,8 @@ class DebtLocalDataSourceImpl implements DebtLocalDataSource {
         action: AuditAction.debtPayment,
         entity: 'customer',
         entityId: customerId,
-        description: 'تحصيل من العميل ${cust.name} بمبلغ '
+        description:
+            'تحصيل من العميل ${cust.name} بمبلغ '
             '${amount.toStringAsFixed(2)} والباقي عليه '
             '${newDebt.toStringAsFixed(2)}',
         amount: amount,
@@ -206,8 +215,9 @@ class DebtLocalDataSourceImpl implements DebtLocalDataSource {
   Future<DebtStats> getDebtStats() async {
     final db = await appDatabase.database;
 
-    final totalResult =
-        await db.rawQuery('SELECT SUM(totalDebt) as total FROM customers');
+    final totalResult = await db.rawQuery(
+      'SELECT SUM(totalDebt) as total FROM customers',
+    );
     final overdueResult = await db.rawQuery(
       "SELECT SUM(totalDebt) as overdue FROM customers WHERE status = 'overdue'",
     );
@@ -215,28 +225,35 @@ class DebtLocalDataSourceImpl implements DebtLocalDataSource {
     final now = context.now();
     final startOfDay = DateTime(now.year, now.month, now.day).toIso8601String();
 
-    final todayCollectionsResult = await db.rawQuery('''
+    final todayCollectionsResult = await db.rawQuery(
+      '''
       SELECT SUM(amount) as todayCollections
       FROM debt_transactions
       WHERE type = 'paymentVoucher' AND date >= ?
-    ''', [startOfDay]);
+    ''',
+      [startOfDay],
+    );
 
     final double total =
         (totalResult.isNotEmpty && totalResult.first['total'] != null)
-            ? (totalResult.first['total'] as num).toDouble()
-            : 0.0;
+        ? (totalResult.first['total'] as num).toDouble()
+        : 0.0;
 
     final double overdue =
         (overdueResult.isNotEmpty && overdueResult.first['overdue'] != null)
-            ? (overdueResult.first['overdue'] as num).toDouble()
-            : 0.0;
+        ? (overdueResult.first['overdue'] as num).toDouble()
+        : 0.0;
 
-    final double todayCollections = (todayCollectionsResult.isNotEmpty &&
+    final double todayCollections =
+        (todayCollectionsResult.isNotEmpty &&
             todayCollectionsResult.first['todayCollections'] != null)
         ? (todayCollectionsResult.first['todayCollections'] as num).toDouble()
         : 0.0;
 
     return DebtStats(
-        total: total, overdue: overdue, todayCollections: todayCollections);
+      total: total,
+      overdue: overdue,
+      todayCollections: todayCollections,
+    );
   }
 }

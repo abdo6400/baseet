@@ -51,21 +51,21 @@ void main() {
         [
           'assets/fonts/IBM_Plex_Sans_Arabic/IBMPlexSansArabic-Regular.ttf',
           'assets/fonts/IBM_Plex_Sans_Arabic/IBMPlexSansArabic-Bold.ttf',
-        ]
+        ],
       ),
       (
         'Almarai',
         [
           'assets/fonts/almarai/Almarai-Regular.ttf',
           'assets/fonts/almarai/Almarai-Bold.ttf',
-        ]
+        ],
       ),
       (
         'Tajawal',
         [
           'assets/fonts/tajawal/Tajawal-Regular.ttf',
           'assets/fonts/tajawal/Tajawal-Bold.ttf',
-        ]
+        ],
       ),
     ]) {
       final loader = FontLoader(family);
@@ -103,9 +103,10 @@ void main() {
     Future<void> shoot(String name) async {
       if (dir == null) return;
       await tester.runAsync(() async {
-        final image = await (boundary.currentContext!.findRenderObject()!
-                as RenderRepaintBoundary)
-            .toImage(pixelRatio: 1);
+        final image =
+            await (boundary.currentContext!.findRenderObject()!
+                    as RenderRepaintBoundary)
+                .toImage(pixelRatio: 1);
         final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!
             .buffer
             .asUint8List();
@@ -118,27 +119,35 @@ void main() {
     // حركة حقيقية: وردية مفتوحة، بيعتين، وبعدها بنصوّر.
     await tester.runAsync(() async {
       final shifts = sl<ShiftLocalDataSource>();
-      final shift = await shifts.current() ??
+      final shift =
+          await shifts.current() ??
           await shifts.open(
-              staffId: 'staff_owner', staffName: 'المدير', openingCash: 200);
+            staffId: 'staff_owner',
+            staffName: 'المدير',
+            openingCash: 200,
+          );
       final products = (await sl<GetPosCatalogUseCase>()(
-              const GetPosCatalogParams()))
-          .fold((_) => <dynamic>[], (list) => list);
+        const GetPosCatalogParams(),
+      )).fold((_) => <dynamic>[], (list) => list);
       final checkout = sl<ProcessCheckoutUseCase>();
-      await checkout(ProcessCheckoutParams(
-        items: [CartItemEntity(product: products[0], quantity: 2)],
-        paymentMethod: PaymentMethod.cash,
-        shiftId: shift.id,
-        staffId: 'staff_owner',
-        staffName: 'المدير',
-      ));
-      await checkout(ProcessCheckoutParams(
-        items: [CartItemEntity(product: products[1], quantity: 1)],
-        paymentMethod: PaymentMethod.card,
-        shiftId: shift.id,
-        staffId: 'staff_owner',
-        staffName: 'المدير',
-      ));
+      await checkout(
+        ProcessCheckoutParams(
+          items: [CartItemEntity(product: products[0], quantity: 2)],
+          paymentMethod: PaymentMethod.cash,
+          shiftId: shift.id,
+          staffId: 'staff_owner',
+          staffName: 'المدير',
+        ),
+      );
+      await checkout(
+        ProcessCheckoutParams(
+          items: [CartItemEntity(product: products[1], quantity: 1)],
+          paymentMethod: PaymentMethod.card,
+          shiftId: shift.id,
+          staffId: 'staff_owner',
+          staffName: 'المدير',
+        ),
+      );
       await sl<ShiftsCubit>().load();
       await Future<void>.delayed(const Duration(milliseconds: 600));
     });
@@ -176,8 +185,8 @@ void main() {
     // شاشة الدفع: صنف في السلة، وبعدها الشاشة زي ما الكاشير بيفتحها.
     await tester.runAsync(() async {
       final products = (await sl<GetPosCatalogUseCase>()(
-              const GetPosCatalogParams()))
-          .fold((_) => <dynamic>[], (list) => list);
+        const GetPosCatalogParams(),
+      )).fold((_) => <dynamic>[], (list) => list);
       sl<CartBloc>().add(AddProductToCartEvent(products[0]));
       await Future<void>.delayed(const Duration(milliseconds: 400));
     });
@@ -192,7 +201,8 @@ void main() {
     );
     await settle(tester);
     await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 600)));
+      () => Future<void>.delayed(const Duration(milliseconds: 600)),
+    );
     await settle(tester);
     expect(tester.takeException(), isNull, reason: 'checkout');
     await shoot('backoffice-checkout-1280');

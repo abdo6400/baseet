@@ -1,8 +1,11 @@
 import 'dart:io';
+
 import 'package:baseet/core/common/widgets/layout/app_rail.dart';
 import 'package:baseet/core/utils/localization_delegates.dart';
+
 import 'dart:convert';
 import 'dart:ui' as ui;
+
 import 'package:baseet/app/di/global_locator.dart';
 import 'package:baseet/app/router/route_config.dart';
 import 'package:baseet/features/licensing/domain/entities/license_status.dart';
@@ -36,8 +39,7 @@ class HomeRepository implements BusinessRepository {
     required String name,
     required String phone,
     required String address,
-  }) async =>
-      const Right(null);
+  }) async => const Right(null);
 }
 
 class FixtureAssetLoader extends AssetLoader {
@@ -50,11 +52,16 @@ class FixtureAssetLoader extends AssetLoader {
 
 /// يحفظ صورة الشاشة الحالية كـ PNG وقت تشغيل الاختبار (بيئة CI فقط).
 Future<void> captureScreen(
-    WidgetTester tester, GlobalKey boundary, String dir, String name) async {
+  WidgetTester tester,
+  GlobalKey boundary,
+  String dir,
+  String name,
+) async {
   await tester.runAsync(() async {
-    final image = await (boundary.currentContext!.findRenderObject()!
-            as RenderRepaintBoundary)
-        .toImage(pixelRatio: 1);
+    final image =
+        await (boundary.currentContext!.findRenderObject()!
+                as RenderRepaintBoundary)
+            .toImage(pixelRatio: 1);
     final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!
         .buffer
         .asUint8List();
@@ -70,16 +77,20 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await EasyLocalization.ensureInitialized();
     final font = FontLoader('IBM Plex Sans Arabic')
-      ..addFont(rootBundle.load(
-          'assets/fonts/IBM_Plex_Sans_Arabic/IBMPlexSansArabic-Regular.ttf'));
+      ..addFont(
+        rootBundle.load(
+          'assets/fonts/IBM_Plex_Sans_Arabic/IBMPlexSansArabic-Regular.ttf',
+        ),
+      );
     await font.load();
     final icons = FontLoader('MaterialIcons')
       ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
     await icons.load();
   });
   for (final (width, height) in [(360.0, 800.0), (1280.0, 800.0)]) {
-    testWidgets('Arabic home and real navigation fit ${width.toInt()}px',
-        (tester) async {
+    testWidgets('Arabic home and real navigation fit ${width.toInt()}px', (
+      tester,
+    ) async {
       tester.view.physicalSize = Size(width, height);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -91,38 +102,46 @@ void main() {
       addTearDown(appRouter.router.dispose);
       addTearDown(cubit.close);
       // حالة تفعيل معروفة بدل ما التست يحتاج قاعدة بيانات.
-      final licenseCubit = LicenseCubit(() async => const LicenseStatus(
-          state: LicenseState.trial, invoicesUsed: 3, daysUsed: 0));
+      final licenseCubit = LicenseCubit(
+        () async => const LicenseStatus(
+          state: LicenseState.trial,
+          invoicesUsed: 3,
+          daysUsed: 0,
+        ),
+      );
       addTearDown(licenseCubit.close);
       final boundary = GlobalKey();
-      await tester.pumpWidget(EasyLocalization(
-        supportedLocales: const [Locale('ar'), Locale('en')],
-        startLocale: const Locale('ar'),
-        fallbackLocale: const Locale('ar'),
-        path: 'assets/translations',
-        assetLoader: const FixtureAssetLoader(),
-        child: Builder(
+      await tester.pumpWidget(
+        EasyLocalization(
+          supportedLocales: const [Locale('ar'), Locale('en')],
+          startLocale: const Locale('ar'),
+          fallbackLocale: const Locale('ar'),
+          path: 'assets/translations',
+          assetLoader: const FixtureAssetLoader(),
+          child: Builder(
             builder: (context) => MultiBlocProvider(
-                  providers: [
-                    BlocProvider.value(value: cubit),
-                    // شريط التفعيل بيقرا حالته من الكيوبت ده.
-                    BlocProvider.value(value: licenseCubit),
-                  ],
-                  child: RepaintBoundary(
-                      key: boundary,
-                      child: MaterialApp.router(
-                        debugShowCheckedModeBanner: false,
-                        locale: context.locale,
-                        // نصوص Material لازم تيجي من material_ui نفسه، مش من flutter_localizations،
-                        // وإلا الشاشات بترمي "No MaterialLocalizations found".
-                        localizationsDelegates:
-                            appLocalizationDelegates(context),
-                        supportedLocales: context.supportedLocales,
-                        theme: AppTheme.buildLight(locale: const Locale('ar')),
-                        routerConfig: appRouter.router,
-                      )),
-                )),
-      ));
+              providers: [
+                BlocProvider.value(value: cubit),
+                // شريط التفعيل بيقرا حالته من الكيوبت ده.
+                BlocProvider.value(value: licenseCubit),
+              ],
+              child: RepaintBoundary(
+                key: boundary,
+                child: MaterialApp.router(
+                  debugShowCheckedModeBanner: false,
+                  locale: context.locale,
+                  // نصوص Material لازم تيجي من material_ui نفسه، مش من flutter_localizations،
+                  // وإلا الشاشات بترمي "No MaterialLocalizations found".
+                  localizationsDelegates: appLocalizationDelegates(context),
+                  supportedLocales: context.supportedLocales,
+                  theme: AppTheme.buildLight(locale: const Locale('ar')),
+                  routerConfig: appRouter.router,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('الرئيسية'), findsWidgets);
@@ -143,8 +162,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('المنتجات').first);
       await tester.pumpAndSettle();
-      expect(appRouter.router.routeInformationProvider.value.uri.path,
-          '/inventory');
+      expect(
+        appRouter.router.routeInformationProvider.value.uri.path,
+        '/inventory',
+      );
       // زرار الإضافة موجود في الهيدر وفي الحالة الفاضية.
       expect(find.text('إضافة منتج'), findsWidgets);
       expect(tester.takeException(), isNull);
@@ -169,10 +190,11 @@ void main() {
     });
   }
 
-  testWidgets('product card is readable and sold-out products cannot be added',
-      (tester) async {
-    var added = false;
-    const product = ProductEntity(
+  testWidgets(
+    'product card is readable and sold-out products cannot be added',
+    (tester) async {
+      var added = false;
+      const product = ProductEntity(
         id: 'p',
         name: 'منتج طويل الاسم',
         barcode: '123',
@@ -180,18 +202,27 @@ void main() {
         categoryName: 'general',
         buyPrice: 0,
         sellPrice: 12.75,
-        stockQuantity: 0);
-    await tester.pumpWidget(MaterialApp(
-        home: Scaffold(
+        stockQuantity: 0,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
             body: SizedBox(
-                width: 158,
-                height: 190,
-                child: PosProductGridCard(
-                    product: product, onAddToCart: () => added = true)))));
-    expect(tester.takeException(), isNull);
-    await tester.tap(find.byType(FilledButton));
-    expect(added, isFalse);
-    // الفلوس بتتكتب بالأرقام العربية-الهندية.
-    expect(find.textContaining('١٢٫٧٥'), findsOneWidget);
-  });
+              width: 158,
+              height: 190,
+              child: PosProductGridCard(
+                product: product,
+                onAddToCart: () => added = true,
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byType(FilledButton));
+      expect(added, isFalse);
+      // الفلوس بتتكتب بالأرقام العربية-الهندية.
+      expect(find.textContaining('١٢٫٧٥'), findsOneWidget);
+    },
+  );
 }

@@ -1,5 +1,6 @@
 import 'package:dartz/dartz.dart';
 import 'package:baseet/core/error/failures.dart';
+
 import '../entities/stock_movement.dart';
 
 abstract class StockMovementsRepository {

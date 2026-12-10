@@ -1,5 +1,6 @@
 import 'package:baseet/core/database/app_database.dart';
 import 'package:baseet/features/returns/data/datasources/returns_local_datasource.dart';
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -33,10 +34,15 @@ void main() {
     await AppDatabase.createSchema(db);
     database = AppDatabase.forTesting(db);
     returns = ReturnsLocalDataSource(
-        database, SequentialContext(DateTime(2026, 12, 7, 10)));
+      database,
+      SequentialContext(DateTime(2026, 12, 7, 10)),
+    );
 
-    await db
-        .insert('categories', {'id': 'c1', 'name': 'Food', 'iconName': 'grid'});
+    await db.insert('categories', {
+      'id': 'c1',
+      'name': 'Food',
+      'iconName': 'grid',
+    });
     for (final product in [
       {'id': 'p1', 'name': 'Milk', 'barcode': '1', 'stock': 8, 'price': 50.0},
       {'id': 'p2', 'name': 'Rice', 'barcode': '2', 'stock': 5, 'price': 35.0},
@@ -93,12 +99,20 @@ void main() {
   tearDown(() async => db.close());
 
   Future<int> stockOf(String id) async =>
-      (await db.query('products', where: 'id = ?', whereArgs: [id]))
-          .single['stockQuantity'] as int;
+      (await db.query(
+            'products',
+            where: 'id = ?',
+            whereArgs: [id],
+          )).single['stockQuantity']
+          as int;
 
   Future<double> debtOf(String id) async =>
-      ((await db.query('customers', where: 'id = ?', whereArgs: [id]))
-              .single['totalDebt'] as num)
+      ((await db.query(
+                'customers',
+                where: 'id = ?',
+                whereArgs: [id],
+              )).single['totalDebt']
+              as num)
           .toDouble();
 
   Future<Map<String, Object?>> orderRow() async =>
@@ -120,18 +134,18 @@ void main() {
     expect((order['remainingAmount'] as num).toDouble(), 85.0);
     expect(order['status'], 'partial_return');
 
-    final ledger = await db.query('debt_transactions',
-        where: 'customerId = ?', whereArgs: ['cst1']);
+    final ledger = await db.query(
+      'debt_transactions',
+      where: 'customerId = ?',
+      whereArgs: ['cst1'],
+    );
     expect(ledger, hasLength(1));
     expect(ledger.single['type'], 'saleReturn');
     expect((ledger.single['amount'] as num).toDouble(), 50.0);
   });
 
   test('void returns everything that is left and closes the invoice', () async {
-    await returns.createReturn(
-      orderId: 'o1',
-      quantitiesByProduct: {'p1': 1},
-    );
+    await returns.createReturn(orderId: 'o1', quantitiesByProduct: {'p1': 1});
     final result = await returns.createReturn(
       orderId: 'o1',
       quantitiesByProduct: const {},
@@ -155,25 +169,39 @@ void main() {
     );
 
     await returns.createReturn(
-        orderId: 'o1', quantitiesByProduct: const {}, isVoid: true);
+      orderId: 'o1',
+      quantitiesByProduct: const {},
+      isVoid: true,
+    );
     await expectLater(
       returns.createReturn(
-          orderId: 'o1', quantitiesByProduct: const {}, isVoid: true),
+        orderId: 'o1',
+        quantitiesByProduct: const {},
+        isVoid: true,
+      ),
       throwsA(isA<Exception>()),
     );
   });
 
   test('a cash sale refunds cash instead of touching debt', () async {
-    await db.update('orders',
-        {'paymentMethod': 'cash', 'paidAmount': 135.0, 'remainingAmount': 0.0},
-        where: 'id = ?', whereArgs: ['o1']);
-    final result = await returns
-        .createReturn(orderId: 'o1', quantitiesByProduct: {'p2': 1});
+    await db.update(
+      'orders',
+      {'paymentMethod': 'cash', 'paidAmount': 135.0, 'remainingAmount': 0.0},
+      where: 'id = ?',
+      whereArgs: ['o1'],
+    );
+    final result = await returns.createReturn(
+      orderId: 'o1',
+      quantitiesByProduct: {'p2': 1},
+    );
 
     expect(result.cashRefund, 35.0);
     expect(result.debtReduction, 0.0);
-    expect(await debtOf('cst1'), 135.0,
-        reason: 'البيع النقدي مالوش دعوة بالمديونية');
+    expect(
+      await debtOf('cst1'),
+      135.0,
+      reason: 'البيع النقدي مالوش دعوة بالمديونية',
+    );
     expect(await stockOf('p2'), 6);
   });
 }

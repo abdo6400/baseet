@@ -41,10 +41,10 @@ class PaymentVoucherState extends Equatable {
 
   @override
   List<Object?> get props => [
-        status,
-        selectedCustomer,
-        amount,
-        completedTransaction,
-        errorMessage,
-      ];
+    status,
+    selectedCustomer,
+    amount,
+    completedTransaction,
+    errorMessage,
+  ];
 }

@@ -1,5 +1,7 @@
 import 'package:get_it/get_it.dart';
+
 import 'business_locator.dart';
+
 import 'package:baseet/features/catalog/data/datasources/catalog_local_datasource.dart';
 import 'package:baseet/app/di/settings_locator.dart';
 import 'package:baseet/features/catalog/data/repositories/catalog_repository_impl.dart';
@@ -23,7 +25,8 @@ Future<void> initLocator() async {
   await initGlobalLocator(sl);
   sl.registerLazySingleton(() => CatalogLocalDataSource(sl()));
   sl.registerLazySingleton<CatalogRepository>(
-      () => CatalogRepositoryImpl(sl()));
+    () => CatalogRepositoryImpl(sl()),
+  );
   sl.registerLazySingleton(() => GetCategoriesUseCase(sl()));
   // سجل التدقيق والموظفين والورديات الأول: الفاتورة والمرتجع بيكتبوا فيهم.
   initAuditLocator(sl);

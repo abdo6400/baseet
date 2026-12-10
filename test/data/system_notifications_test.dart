@@ -51,8 +51,11 @@ void main() {
     database = AppDatabase.forTesting(db);
     system = RecordingSystemNotifications();
 
-    await db.insert(
-        'categories', {'id': 'c1', 'name': 'بقالة', 'iconName': 'grid'});
+    await db.insert('categories', {
+      'id': 'c1',
+      'name': 'بقالة',
+      'iconName': 'grid',
+    });
     // واحد قرب يخلص، وواحد خلص خالص.
     await db.insert('products', {
       'id': 'p1',
@@ -101,7 +104,9 @@ void main() {
 
   NotificationsCubit buildCubit() {
     final source = NotificationsLocalDataSource(
-        database, FixedContext(DateTime(2026, 12, 7, 12)));
+      database,
+      FixedContext(DateTime(2026, 12, 7, 12)),
+    );
     final repository = NotificationsRepositoryImpl(source);
     return NotificationsCubit(
       LoadNotificationsUseCase(repository),
@@ -111,43 +116,40 @@ void main() {
     );
   }
 
-  test('كل تنبيه جديد بيطلع على نظام التشغيل مرة واحدة، وبنفس كلام الجرس',
-      () async {
-    final cubit = buildCubit();
-    await cubit.load();
+  test(
+    'كل تنبيه جديد بيطلع على نظام التشغيل مرة واحدة، وبنفس كلام الجرس',
+    () async {
+      final cubit = buildCubit();
+      await cubit.load();
 
-    // أربع تنبيهات: لبن، رز، مديونية عميل، ملخص اليوم.
-    expect(cubit.state.items.length, 4);
-    expect(system.alerts.length, 4);
+      // أربع تنبيهات: لبن، رز، مديونية عميل، ملخص اليوم.
+      expect(cubit.state.items.length, 4);
+      expect(system.alerts.length, 4);
 
-    // كل تنبيه في الجرس له تنبيه نظام بنفس الرقم ونفس العنوان ونفس النص.
-    final bell = {for (final item in cubit.state.items) item.id: item};
-    for (final alert in system.alerts) {
-      final item = bell[alert.id];
-      expect(item, isNotNull, reason: 'تنبيه نظام مش موجود في الجرس');
-      expect(alert.title, item!.title);
-      expect(alert.body, item.body);
-      expect(alert.severity, item.severity);
-    }
+      // كل تنبيه في الجرس له تنبيه نظام بنفس الرقم ونفس العنوان ونفس النص.
+      final bell = {for (final item in cubit.state.items) item.id: item};
+      for (final alert in system.alerts) {
+        final item = bell[alert.id];
+        expect(item, isNotNull, reason: 'تنبيه نظام مش موجود في الجرس');
+        expect(alert.title, item!.title);
+        expect(alert.body, item.body);
+        expect(alert.severity, item.severity);
+      }
 
-    // المخزون اللي خلص بيطلع «خطر»، واللي قرب يخلص «تنبيه».
-    final byTitle = {
-      for (final alert in system.alerts) '${alert.title}|${alert.body}': alert
-    };
-    expect(
-      byTitle['المنتج قرب يخلص|رز — فاضل 0 فقط']!.severity,
-      'danger',
-    );
-    expect(
-      byTitle['المنتج قرب يخلص|لبن — فاضل 1 فقط']!.severity,
-      'warning',
-    );
+      // المخزون اللي خلص بيطلع «خطر»، واللي قرب يخلص «تنبيه».
+      final byTitle = {
+        for (final alert in system.alerts)
+          '${alert.title}|${alert.body}': alert,
+      };
+      expect(byTitle['المنتج قرب يخلص|رز — فاضل 0 فقط']!.severity, 'danger');
+      expect(byTitle['المنتج قرب يخلص|لبن — فاضل 1 فقط']!.severity, 'warning');
 
-    // تحديث تاني في نفس اليوم: مفيش جديد، فمفيش إشعار نظام متكرر.
-    await cubit.load();
-    expect(cubit.state.items.length, 4);
-    expect(system.alerts.length, 4, reason: 'التنبيهات اتكررت على النظام');
+      // تحديث تاني في نفس اليوم: مفيش جديد، فمفيش إشعار نظام متكرر.
+      await cubit.load();
+      expect(cubit.state.items.length, 4);
+      expect(system.alerts.length, 4, reason: 'التنبيهات اتكررت على النظام');
 
-    await cubit.close();
-  });
+      await cubit.close();
+    },
+  );
 }

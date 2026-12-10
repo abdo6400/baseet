@@ -55,8 +55,9 @@ class StaffCubit extends Cubit<StaffState> {
     emit(state.copyWith(status: StaffStatus.loading, clearError: true));
     final result = await getStaff();
     result.fold(
-      (failure) => emit(state.copyWith(
-          status: StaffStatus.error, error: failure.message)),
+      (failure) => emit(
+        state.copyWith(status: StaffStatus.error, error: failure.message),
+      ),
       (list) => emit(state.copyWith(status: StaffStatus.ready, staff: list)),
     );
   }
@@ -66,15 +67,18 @@ class StaffCubit extends Cubit<StaffState> {
     final result = await saveStaff(draft);
     var ok = false;
     result.fold(
-      (failure) => emit(state.copyWith(
-          status: StaffStatus.error, error: failure.message)),
+      (failure) => emit(
+        state.copyWith(status: StaffStatus.error, error: failure.message),
+      ),
       (member) {
         ok = true;
-        emit(state.copyWith(
-          status: StaffStatus.ready,
-          savedId: member.id,
-          staff: _replace(member),
-        ));
+        emit(
+          state.copyWith(
+            status: StaffStatus.ready,
+            savedId: member.id,
+            staff: _replace(member),
+          ),
+        );
       },
     );
     return ok;
@@ -85,14 +89,17 @@ class StaffCubit extends Cubit<StaffState> {
     final result = await deleteStaff(id);
     var ok = false;
     result.fold(
-      (failure) => emit(state.copyWith(
-          status: StaffStatus.error, error: failure.message)),
+      (failure) => emit(
+        state.copyWith(status: StaffStatus.error, error: failure.message),
+      ),
       (_) {
         ok = true;
-        emit(state.copyWith(
-          status: StaffStatus.ready,
-          staff: state.staff.where((member) => member.id != id).toList(),
-        ));
+        emit(
+          state.copyWith(
+            status: StaffStatus.ready,
+            staff: state.staff.where((member) => member.id != id).toList(),
+          ),
+        );
       },
     );
     return ok;

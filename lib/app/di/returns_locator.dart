@@ -8,7 +8,8 @@ import 'package:baseet/features/returns/presentation/cubits/returns_cubit.dart';
 void initReturnsLocator(GetIt sl) {
   sl.registerLazySingleton(() => ReturnsLocalDataSource(sl(), sl(), sl()));
   sl.registerLazySingleton<ReturnsRepository>(
-      () => ReturnsRepositoryImpl(sl()));
+    () => ReturnsRepositoryImpl(sl()),
+  );
   sl.registerLazySingleton(() => CreateReturnUseCase(sl()));
   sl.registerFactory(() => ReturnsCubit(sl()));
 }

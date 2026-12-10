@@ -6,6 +6,7 @@ import 'package:baseet/core/common/widgets/form/app_text_field.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
 import 'package:baseet/features/staff/presentation/cubits/staff_session_cubit.dart';
+
 import '../cubits/shifts_cubit.dart';
 
 /// فتح وردية: رصيد الدرج اللي بيبدأ بيه الكاشير.
@@ -51,10 +52,10 @@ class _OpenShiftDialogState extends State<_OpenShiftDialog> {
       _error = null;
     });
     final ok = await context.read<ShiftsCubit>().open(
-          staffId: staff.id,
-          staffName: staff.name,
-          openingCash: double.tryParse(_cash.text.trim()) ?? 0,
-        );
+      staffId: staff.id,
+      staffName: staff.name,
+      openingCash: double.tryParse(_cash.text.trim()) ?? 0,
+    );
     if (!mounted) return;
     if (ok) {
       Navigator.of(context).pop(true);
@@ -78,21 +79,27 @@ class _OpenShiftDialogState extends State<_OpenShiftDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('shift.open_body'.trArgs(args: [staff?.name ?? '—']),
-                style: theme.textTheme.bodyMedium),
+            Text(
+              'shift.open_body'.trArgs(args: [staff?.name ?? '—']),
+              style: theme.textTheme.bodyMedium,
+            ),
             const SizedBox(height: AppSpacing.s4),
             AppTextField(
               controller: _cash,
               label: 'shift.opening_cash'.lang,
               hint: '0',
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               autofocus: true,
               onSubmitted: (_) => _open(),
             ),
             if (_error != null) ...[
               const SizedBox(height: AppSpacing.s2),
-              Text(_error!.lang,
-                  style: TextStyle(color: theme.colorScheme.error)),
+              Text(
+                _error!.lang,
+                style: TextStyle(color: theme.colorScheme.error),
+              ),
             ],
           ],
         ),

@@ -15,25 +15,25 @@ enum StaffRole {
   bool get hasEverything => this == StaffRole.owner;
 
   Set<StaffPermission> get defaultPermissions => switch (this) {
-        StaffRole.owner => StaffPermission.values.toSet(),
-        StaffRole.manager => {
-            StaffPermission.sell,
-            StaffPermission.priceOverride,
-            StaffPermission.returns,
-            StaffPermission.purchases,
-            StaffPermission.inventory,
-            StaffPermission.debts,
-            StaffPermission.reports,
-            StaffPermission.shifts,
-            StaffPermission.settings,
-            StaffPermission.audit,
-          },
-        StaffRole.cashier => {
-            StaffPermission.sell,
-            StaffPermission.debts,
-            StaffPermission.shifts,
-          },
-      };
+    StaffRole.owner => StaffPermission.values.toSet(),
+    StaffRole.manager => {
+      StaffPermission.sell,
+      StaffPermission.priceOverride,
+      StaffPermission.returns,
+      StaffPermission.purchases,
+      StaffPermission.inventory,
+      StaffPermission.debts,
+      StaffPermission.reports,
+      StaffPermission.shifts,
+      StaffPermission.settings,
+      StaffPermission.audit,
+    },
+    StaffRole.cashier => {
+      StaffPermission.sell,
+      StaffPermission.debts,
+      StaffPermission.shifts,
+    },
+  };
 
   static StaffRole fromName(String? name) {
     for (final role in values) {

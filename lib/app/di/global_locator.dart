@@ -13,7 +13,8 @@ Future<void> initGlobalLocator(GetIt sl) async {
   sl.registerLazySingleton<SharedPreferences>(() => sharedPreferences);
 
   sl.registerLazySingleton<OperationContext>(
-      () => const SystemOperationContext());
+    () => const SystemOperationContext(),
+  );
 
   // مين بيعمل العمليات دلوقتي: بيتحدّث مع جلسة الموظف.
   sl.registerLazySingleton<ActorContext>(() => MutableActorContext());

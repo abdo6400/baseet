@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 
 import 'package:baseet/core/error/failures.dart';
 import 'package:baseet/core/usecase/usecase.dart';
+
 import '../entities/end_of_day_report.dart';
 import '../repositories/reports_repository.dart';
 

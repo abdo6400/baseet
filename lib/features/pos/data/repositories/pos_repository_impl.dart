@@ -13,18 +13,23 @@ class PosRepositoryImpl implements PosRepository {
   PosRepositoryImpl(this.localDataSource);
 
   @override
-  Future<Either<Failure, List<ProductEntity>>> getCatalog(
-      {String? categoryId, String? searchQuery}) {
-    return repositoryCall(() => localDataSource.getCatalog(
-          categoryId: categoryId,
-          searchQuery: searchQuery,
-        ));
+  Future<Either<Failure, List<ProductEntity>>> getCatalog({
+    String? categoryId,
+    String? searchQuery,
+  }) {
+    return repositoryCall(
+      () => localDataSource.getCatalog(
+        categoryId: categoryId,
+        searchQuery: searchQuery,
+      ),
+    );
   }
 
   @override
   Future<Either<Failure, OrderEntity>> checkout(OrderEntity order) {
     return repositoryCall(
-        () => localDataSource.checkout(OrderModel.fromEntity(order)));
+      () => localDataSource.checkout(OrderModel.fromEntity(order)),
+    );
   }
 
   @override

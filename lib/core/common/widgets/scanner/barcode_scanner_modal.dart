@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -16,26 +17,30 @@ class BarcodeScannerModal extends StatefulWidget {
     if (Platform.isWindows || Platform.isLinux) {
       final controller = TextEditingController();
       final value = await showDialog<String>(
-          context: context,
-          builder: (dialog) => AlertDialog(
-                  title: Text('simple.desktop_scan'.lang),
-                  content: TextField(
-                      controller: controller,
-                      autofocus: true,
-                      textDirection: TextDirection.ltr,
-                      onSubmitted: (value) =>
-                          Navigator.pop(dialog, value.trim()),
-                      decoration: InputDecoration(
-                          hintText: 'simple.desktop_scan_hint'.lang)),
-                  actions: [
-                    TextButton(
-                        onPressed: () => Navigator.pop(dialog),
-                        child: Text('common_cancel'.lang)),
-                    FilledButton(
-                        onPressed: () =>
-                            Navigator.pop(dialog, controller.text.trim()),
-                        child: Text('simple.continue'.lang))
-                  ]));
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: Text('simple.desktop_scan'.lang),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            textDirection: TextDirection.ltr,
+            onSubmitted: (value) => Navigator.pop(dialog, value.trim()),
+            decoration: InputDecoration(
+              hintText: 'simple.desktop_scan_hint'.lang,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog),
+              child: Text('common_cancel'.lang),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialog, controller.text.trim()),
+              child: Text('simple.continue'.lang),
+            ),
+          ],
+        ),
+      );
       controller.dispose();
       return value;
     }
@@ -103,7 +108,8 @@ class _BarcodeScannerModalState extends State<BarcodeScannerModal>
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.lg)),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+        ),
         title: Text(
           StringsManager.barcodeScannerManual.lang,
           style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
@@ -114,7 +120,8 @@ class _BarcodeScannerModalState extends State<BarcodeScannerModal>
           decoration: InputDecoration(
             hintText: '6281001234567',
             border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppRadius.md)),
+              borderRadius: BorderRadius.circular(AppRadius.md),
+            ),
           ),
           keyboardType: TextInputType.text,
         ),
@@ -147,8 +154,9 @@ class _BarcodeScannerModalState extends State<BarcodeScannerModal>
       height: size.height * 0.85,
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        borderRadius:
-            const BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppRadius.xl),
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -159,7 +167,8 @@ class _BarcodeScannerModalState extends State<BarcodeScannerModal>
             decoration: BoxDecoration(
               color: theme.colorScheme.surface,
               border: Border(
-                  bottom: BorderSide(color: theme.colorScheme.outlineVariant)),
+                bottom: BorderSide(color: theme.colorScheme.outlineVariant),
+              ),
             ),
             child: Column(
               children: [
@@ -168,8 +177,9 @@ class _BarcodeScannerModalState extends State<BarcodeScannerModal>
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: theme.colorScheme.onSurfaceVariant
-                          .withValues(alpha: 0.3),
+                      color: theme.colorScheme.onSurfaceVariant.withValues(
+                        alpha: 0.3,
+                      ),
                       borderRadius: BorderRadius.circular(AppRadius.full),
                     ),
                   ),
@@ -181,7 +191,9 @@ class _BarcodeScannerModalState extends State<BarcodeScannerModal>
                     Text(
                       StringsManager.barcodeScannerTitle.lang,
                       style: const TextStyle(
-                          fontSize: 17, fontWeight: FontWeight.w800),
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     IconButton(
                       icon: AppIcon(AppIcons.close, size: 20),
@@ -208,8 +220,11 @@ class _BarcodeScannerModalState extends State<BarcodeScannerModal>
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            AppIcon(AppIcons.barcode,
-                                size: 54, color: theme.colorScheme.error),
+                            AppIcon(
+                              AppIcons.barcode,
+                              size: 54,
+                              color: theme.colorScheme.error,
+                            ),
                             const SizedBox(height: 12),
                             Text(
                               'Camera is not available on this device or permission was denied.',
@@ -258,8 +273,9 @@ class _BarcodeScannerModalState extends State<BarcodeScannerModal>
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: theme.colorScheme.primary
-                                      .withValues(alpha: 0.15),
+                                  color: theme.colorScheme.primary.withValues(
+                                    alpha: 0.15,
+                                  ),
                                   blurRadius: 16,
                                   spreadRadius: 2,
                                 ),
@@ -269,12 +285,15 @@ class _BarcodeScannerModalState extends State<BarcodeScannerModal>
                               animation: _animation,
                               builder: (context, child) {
                                 return Align(
-                                  alignment:
-                                      Alignment(0, (_animation.value * 2) - 1),
+                                  alignment: Alignment(
+                                    0,
+                                    (_animation.value * 2) - 1,
+                                  ),
                                   child: Container(
                                     height: 2.5,
                                     margin: const EdgeInsets.symmetric(
-                                        horizontal: 16),
+                                      horizontal: 16,
+                                    ),
                                     decoration: BoxDecoration(
                                       color: theme.colorScheme.primary,
                                       boxShadow: [
@@ -299,11 +318,14 @@ class _BarcodeScannerModalState extends State<BarcodeScannerModal>
                           right: 20,
                           child: Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 10),
+                              horizontal: 16,
+                              vertical: 10,
+                            ),
                             decoration: BoxDecoration(
                               color: Colors.black.withValues(alpha: 0.65),
-                              borderRadius:
-                                  BorderRadius.circular(AppRadius.full),
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.full,
+                              ),
                             ),
                             child: Text(
                               StringsManager.barcodeScannerInstruction.lang,
@@ -330,7 +352,8 @@ class _BarcodeScannerModalState extends State<BarcodeScannerModal>
             decoration: BoxDecoration(
               color: theme.colorScheme.surface,
               border: Border(
-                  top: BorderSide(color: theme.colorScheme.outlineVariant)),
+                top: BorderSide(color: theme.colorScheme.outlineVariant),
+              ),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -357,16 +380,21 @@ class _BarcodeScannerModalState extends State<BarcodeScannerModal>
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 10),
+                      horizontal: 16,
+                      vertical: 10,
+                    ),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.md)),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                    ),
                   ),
                   onPressed: _onManualEntry,
                   icon: AppIcon(AppIcons.edit, size: 18),
                   label: Text(
                     StringsManager.barcodeScannerManual.lang,
                     style: const TextStyle(
-                        fontWeight: FontWeight.w700, fontSize: 13),
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
 

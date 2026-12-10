@@ -11,12 +11,15 @@ import 'package:baseet/features/reports/presentation/blocs/reports/reports_bloc.
 
 void initReportsLocator(GetIt sl) {
   // Datasource
-  sl.registerLazySingleton<ReportsLocalDataSource>(() =>
-      ReportsLocalDataSourceImpl(database: sl(), context: sl(), shifts: sl()));
+  sl.registerLazySingleton<ReportsLocalDataSource>(
+    () =>
+        ReportsLocalDataSourceImpl(database: sl(), context: sl(), shifts: sl()),
+  );
 
   // Repository
   sl.registerLazySingleton<ReportsRepository>(
-      () => ReportsRepositoryImpl(sl()));
+    () => ReportsRepositoryImpl(sl()),
+  );
 
   // UseCases
   sl.registerLazySingleton(() => GetReportSummaryUseCase(sl()));

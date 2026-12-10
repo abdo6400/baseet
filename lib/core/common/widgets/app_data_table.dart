@@ -105,10 +105,8 @@ class AppDataTable extends StatelessWidget {
     );
   }
 
-  Widget _divider(BuildContext context) => Divider(
-        height: 1,
-        color: Theme.of(context).colorScheme.outlineVariant,
-      );
+  Widget _divider(BuildContext context) =>
+      Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant);
 
   Widget _row(BuildContext context, int index) {
     final theme = Theme.of(context);
@@ -142,8 +140,9 @@ class AppDataTable extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(
                           horizontal: AppSpacing.s2,
                         ),
-                        child:
-                            i < row.length ? row[i] : const SizedBox.shrink(),
+                        child: i < row.length
+                            ? row[i]
+                            : const SizedBox.shrink(),
                       ),
                     ),
                   ),

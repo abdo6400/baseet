@@ -15,8 +15,9 @@ class CartBloc extends Bloc<CartEvent, CartState> {
 
   void _onAddToCart(AddProductToCartEvent event, Emitter<CartState> emit) {
     final currentItems = List<CartItemEntity>.from(state.items);
-    final existingIndex =
-        currentItems.indexWhere((item) => item.product.id == event.product.id);
+    final existingIndex = currentItems.indexWhere(
+      (item) => item.product.id == event.product.id,
+    );
 
     if (existingIndex != -1) {
       final existing = currentItems[existingIndex];
@@ -24,14 +25,17 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       currentItems[existingIndex] = existing.copyWith(quantity: newQuantity);
     } else {
       currentItems.add(
-          CartItemEntity(product: event.product, quantity: event.quantity));
+        CartItemEntity(product: event.product, quantity: event.quantity),
+      );
     }
 
     emit(state.copyWith(items: currentItems));
   }
 
   void _onRemoveFromCart(
-      RemoveProductFromCartEvent event, Emitter<CartState> emit) {
+    RemoveProductFromCartEvent event,
+    Emitter<CartState> emit,
+  ) {
     final currentItems = state.items
         .where((item) => item.product.id != event.productId)
         .toList();
@@ -39,18 +43,22 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   }
 
   void _onUpdateQuantity(
-      UpdateItemQuantityEvent event, Emitter<CartState> emit) {
+    UpdateItemQuantityEvent event,
+    Emitter<CartState> emit,
+  ) {
     if (event.newQuantity <= 0) {
       add(RemoveProductFromCartEvent(event.productId));
       return;
     }
 
     final currentItems = List<CartItemEntity>.from(state.items);
-    final index =
-        currentItems.indexWhere((item) => item.product.id == event.productId);
+    final index = currentItems.indexWhere(
+      (item) => item.product.id == event.productId,
+    );
     if (index != -1) {
-      currentItems[index] =
-          currentItems[index].copyWith(quantity: event.newQuantity);
+      currentItems[index] = currentItems[index].copyWith(
+        quantity: event.newQuantity,
+      );
       emit(state.copyWith(items: currentItems));
     }
   }
@@ -58,11 +66,13 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   void _onUpdatePrice(UpdateItemPriceEvent event, Emitter<CartState> emit) {
     if (!event.newPrice.isFinite || event.newPrice < 0) return;
     final currentItems = List<CartItemEntity>.from(state.items);
-    final index =
-        currentItems.indexWhere((item) => item.product.id == event.productId);
+    final index = currentItems.indexWhere(
+      (item) => item.product.id == event.productId,
+    );
     if (index == -1) return;
-    currentItems[index] =
-        currentItems[index].copyWith(customPrice: Money.round(event.newPrice));
+    currentItems[index] = currentItems[index].copyWith(
+      customPrice: Money.round(event.newPrice),
+    );
     emit(state.copyWith(items: currentItems));
   }
 

@@ -5,8 +5,10 @@ import 'package:baseet/core/common/widgets/app_data_table.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/core/theme/tokens/app_radius.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
+
 import '../../domain/entities/supplier_statement.dart';
 import '../cubits/supplier_statement_cubit.dart';
+
 import 'package:baseet/core/utils/money.dart';
 
 /// كشف حساب المورد: كل فاتورة شراء وكل دفعة، والرصيد بعدها.
@@ -43,7 +45,11 @@ class SupplierStatementPage extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 1100),
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.s4, AppSpacing.s3, AppSpacing.s4, AppSpacing.s6),
+                  AppSpacing.s4,
+                  AppSpacing.s3,
+                  AppSpacing.s4,
+                  AppSpacing.s6,
+                ),
                 children: [
                   _Header(statement: statement),
                   const SizedBox(height: AppSpacing.s4),
@@ -51,46 +57,64 @@ class SupplierStatementPage extends StatelessWidget {
                     _Note(text: 'purchases.statement_empty'.lang)
                   else if (wide)
                     SizedBox(
-                      height: (72.0 + statement.entries.length * 52)
-                          .clamp(180.0, 420.0),
+                      height: (72.0 + statement.entries.length * 52).clamp(
+                        180.0,
+                        420.0,
+                      ),
                       child: AppDataTable(
                         columns: [
                           AppTableColumn(label: 'purchases.date'.lang, flex: 2),
                           AppTableColumn(
-                              label: 'purchases.movement'.lang, flex: 2),
+                            label: 'purchases.movement'.lang,
+                            flex: 2,
+                          ),
                           AppTableColumn(
-                              label: 'purchases.number'.lang, flex: 2),
+                            label: 'purchases.number'.lang,
+                            flex: 2,
+                          ),
                           AppTableColumn(
-                              label: 'purchases.debit'.lang,
-                              flex: 2,
-                              align: TextAlign.end),
+                            label: 'purchases.debit'.lang,
+                            flex: 2,
+                            align: TextAlign.end,
+                          ),
                           AppTableColumn(
-                              label: 'purchases.credit'.lang,
-                              flex: 2,
-                              align: TextAlign.end),
+                            label: 'purchases.credit'.lang,
+                            flex: 2,
+                            align: TextAlign.end,
+                          ),
                           AppTableColumn(
-                              label: 'purchases.balance'.lang,
-                              flex: 2,
-                              align: TextAlign.end),
+                            label: 'purchases.balance'.lang,
+                            flex: 2,
+                            align: TextAlign.end,
+                          ),
                         ],
                         rows: [
                           for (final entry in statement.entries)
                             [
                               Text(_date(entry.date)),
-                              Text(entry.isPayment
-                                  ? 'purchases.movement_payment'.lang
-                                  : 'purchases.movement_purchase'.lang),
-                              Text(entry.reference.isEmpty
-                                  ? '—'
-                                  : entry.reference),
-                              Text(entry.isPayment ? '—' : entry.amount.money,
-                                  textAlign: TextAlign.end),
-                              Text(entry.isPayment ? entry.amount.money : '—',
-                                  textAlign: TextAlign.end),
-                              Text(entry.balanceAfter.money,
-                                  textAlign: TextAlign.end,
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.w700)),
+                              Text(
+                                entry.isPayment
+                                    ? 'purchases.movement_payment'.lang
+                                    : 'purchases.movement_purchase'.lang,
+                              ),
+                              Text(
+                                entry.reference.isEmpty ? '—' : entry.reference,
+                              ),
+                              Text(
+                                entry.isPayment ? '—' : entry.amount.money,
+                                textAlign: TextAlign.end,
+                              ),
+                              Text(
+                                entry.isPayment ? entry.amount.money : '—',
+                                textAlign: TextAlign.end,
+                              ),
+                              Text(
+                                entry.balanceAfter.money,
+                                textAlign: TextAlign.end,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                             ],
                         ],
                       ),
@@ -132,13 +156,19 @@ class _Header extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(statement.supplierName,
-              style: theme.textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            statement.supplierName,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
           if (statement.phone != null && statement.phone!.isNotEmpty)
-            Text(statement.phone!,
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            Text(
+              statement.phone!,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
           const SizedBox(height: AppSpacing.s3),
           Row(
             children: [
@@ -185,12 +215,19 @@ class _Tile extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label,
-            style: theme.textTheme.bodySmall
-                ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-        Text(value,
-            style: theme.textTheme.titleMedium
-                ?.copyWith(color: tone, fontWeight: FontWeight.w700)),
+        Text(
+          label,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        Text(
+          value,
+          style: theme.textTheme.titleMedium?.copyWith(
+            color: tone,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
       ],
     );
   }
@@ -210,9 +247,12 @@ class _Note extends StatelessWidget {
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
-      child: Text(text,
-          style: theme.textTheme.bodyMedium
-              ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+      child: Text(
+        text,
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
     );
   }
 }
@@ -224,8 +264,9 @@ class _EntryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final tone =
-        entry.isPayment ? theme.colorScheme.primary : theme.colorScheme.error;
+    final tone = entry.isPayment
+        ? theme.colorScheme.primary
+        : theme.colorScheme.error;
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpacing.s2),
       padding: const EdgeInsets.all(AppSpacing.s3),
@@ -240,28 +281,39 @@ class _EntryCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                    entry.isPayment
-                        ? 'purchases.movement_payment'.lang
-                        : 'purchases.movement_purchase'.lang,
-                    style: theme.textTheme.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w700)),
+                  entry.isPayment
+                      ? 'purchases.movement_payment'.lang
+                      : 'purchases.movement_purchase'.lang,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 Text(
-                    '${SupplierStatementPage._date(entry.date)}'
-                    '${entry.reference.isEmpty ? '' : ' · ${entry.reference}'}',
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                  '${SupplierStatementPage._date(entry.date)}'
+                  '${entry.reference.isEmpty ? '' : ' · ${entry.reference}'}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ],
             ),
           ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text('${entry.isPayment ? '-' : '+'}${entry.amount.money}',
-                  style: theme.textTheme.titleSmall
-                      ?.copyWith(color: tone, fontWeight: FontWeight.w700)),
-              Text('${'purchases.balance'.lang} ${entry.balanceAfter.money}',
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              Text(
+                '${entry.isPayment ? '-' : '+'}${entry.amount.money}',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: tone,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                '${'purchases.balance'.lang} ${entry.balanceAfter.money}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
             ],
           ),
         ],

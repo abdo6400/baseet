@@ -13,10 +13,12 @@ class ThemeBloc extends Bloc<ThemeEvent, ThemeState> {
   final SharedPreferences _prefs;
 
   ThemeBloc(this._prefs)
-      : super(ThemeState(
+    : super(
+        ThemeState(
           mode: _getInitialMode(_prefs),
           paletteId: _getInitialPaletteId(_prefs),
-        )) {
+        ),
+      ) {
     // اللوحة المحفوظة لازم تتفعّل قبل أول بناء للتطبيق.
     ActivePalette.value = AppPalettes.byId(state.paletteId);
     on<ToggleThemeEvent>(_onToggleTheme);
@@ -34,14 +36,20 @@ class ThemeBloc extends Bloc<ThemeEvent, ThemeState> {
       AppPalettes.byId(prefs.getString(_paletteKey)).id;
 
   Future<void> _onToggleTheme(
-      ToggleThemeEvent event, Emitter<ThemeState> emit) async {
+    ToggleThemeEvent event,
+    Emitter<ThemeState> emit,
+  ) async {
     emit(state.copyWith(mode: event.mode));
     await _prefs.setString(
-        _themeKey, event.mode == ThemeMode.dark ? 'dark' : 'light');
+      _themeKey,
+      event.mode == ThemeMode.dark ? 'dark' : 'light',
+    );
   }
 
   Future<void> _onChangePalette(
-      ChangePaletteEvent event, Emitter<ThemeState> emit) async {
+    ChangePaletteEvent event,
+    Emitter<ThemeState> emit,
+  ) async {
     final palette = AppPalettes.byId(event.paletteId);
     // بنغيّر اللوحة الأول وبعدين بنبلّغ، عشان إعادة البناء تقرأ الألوان الجديدة.
     ActivePalette.value = palette;
