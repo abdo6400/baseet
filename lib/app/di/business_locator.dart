@@ -32,7 +32,7 @@ Future<void> initBusinessLocator(GetIt sl) async {
   final Directory directory = await getApplicationSupportDirectory();
   sl.registerFactory<TransferRepository>(
     () => TransferRepositoryImpl(
-      BackupDataSource(sl(), directory),
+      BackupDataSource(sl(), directory, sl()),
       LocalTransfer(),
     ),
   );
