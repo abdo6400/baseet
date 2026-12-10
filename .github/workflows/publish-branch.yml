@@ -18,18 +18,23 @@ jobs:
             echo "patch parts not in this commit"; exit 0
           fi
           python3 - <<'PY'
+          import hashlib
           import subprocess
+
           a = open('tool/agent-patch.diff').read()
           b = open('tool/patch-01').read()
-          variants = [a + b, a.rstrip('\n') + '\n' + b, a + '\n' + b.lstrip('\n'),
-                      a.rstrip('\n') + '\n' + b.lstrip('\n')]
-          for i, v in enumerate(variants):
-              open('/tmp/p.diff', 'w').write(v)
+          # المحرر بيضيف سطر جديد في آخر الملف، والقص الأصلي كان في نص سطر.
+          candidates = [a.rstrip('\n') + b, a + b, a.rstrip('\n') + '\n' + b]
+          expected = '56d5e24d892a649ab8ca3e82a6cf04e6dc3dfb68123f68cd4aaf59970e551879'
+          for candidate in candidates:
+              if hashlib.sha256(candidate.encode()).hexdigest() != expected:
+                  continue
+              open('/tmp/p.diff', 'w').write(candidate)
               if subprocess.run(['git', 'apply', '--check', '/tmp/p.diff']).returncode == 0:
-                  print('variant', i, 'applies')
-                  open('applied.diff', 'w').write(v)
+                  open('applied.diff', 'w').write(candidate)
+                  print('patch rebuilt and applies cleanly')
                   raise SystemExit(0)
-          raise SystemExit('no variant applies')
+          raise SystemExit('could not rebuild a patch that applies')
           PY
           git apply applied.diff
           rm -f applied.diff
