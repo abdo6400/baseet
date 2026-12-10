@@ -567,7 +567,11 @@ class AppDatabase {
     await batch.commit(noResult: true);
   }
 
-  Future<void> clearAllData() async {
+  /// [withinTransaction] بيتنفّذ جوه نفس المعاملة، عشان سطر سجل التدقيق
+  /// يتكتب مع المسح نفسه: يا الاتنين يحصلوا، يا ولا واحد فيهم.
+  Future<void> clearAllData({
+    Future<void> Function(Transaction txn)? withinTransaction,
+  }) async {
     final db = await database;
     await db.transaction((txn) async {
       await txn.delete('order_items');
@@ -576,10 +580,13 @@ class AppDatabase {
       await txn.delete('customers');
       await txn.delete('products');
       await txn.delete('categories');
+      await withinTransaction?.call(txn);
     });
   }
 
-  Future<void> reseedDemoData() async {
+  Future<void> reseedDemoData({
+    Future<void> Function(Transaction txn)? withinTransaction,
+  }) async {
     final db = await database;
     await db.transaction((txn) async {
       for (final table in [
@@ -593,6 +600,7 @@ class AppDatabase {
         await txn.delete(table);
       }
       await _seedInitialData(txn);
+      await withinTransaction?.call(txn);
     });
   }
 }
