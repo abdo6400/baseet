@@ -18,15 +18,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Download the built APK artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: Baseet-Activation-APK
-          run-id: 48603354533
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: out
-      - name: Upload it to the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          gh api /repos/${{ github.repository }}/actions/artifacts/16431433524/zip > apk.zip
+          ls -la apk.zip
+          unzip -o apk.zip -d out
           ls -la out
-          gh release upload activation-v1.1.0 out/app-release.apk#baseet-activation.apk --clobber
+      - name: Upload it to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload activation-v1.1.0 out/app-release.apk#baseet-activation.apk --clobber
