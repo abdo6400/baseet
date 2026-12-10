@@ -9,6 +9,8 @@ import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/core/utils/money.dart';
 import 'package:baseet/core/common/widgets/scanner/barcode_scanner_modal.dart';
 import 'package:baseet/app/presentation/refresh_business.dart';
+import 'package:baseet/features/staff/domain/entities/staff_permission.dart';
+import 'package:baseet/features/staff/presentation/staff_gate.dart';
 
 import '../cubits/transfer_cubit.dart';
 import '../../services/backup_stamp.dart';
@@ -77,6 +79,11 @@ class _TransferPageState extends State<TransferPage>
   }
 
   Future<void> confirm() async {
+    // استرجاع نسخة بيستبدل بيانات الجهاز، فورا صلاحية إدارة البيانات.
+    if (!await ensurePermission(context, StaffPermission.dataManagement)) {
+      return;
+    }
+    if (!mounted) return;
     final accepted = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
@@ -142,7 +149,17 @@ class _TransferPageState extends State<TransferPage>
                 FilledButton.icon(
                   onPressed: state.busy
                       ? null
-                      : () => context.read<TransferCubit>().send(),
+                      : () async {
+                          // الإرسال بيطلّع كل بيانات المحل على الجهاز التاني.
+                          if (!await ensurePermission(
+                            context,
+                            StaffPermission.dataManagement,
+                          )) {
+                            return;
+                          }
+                          if (!context.mounted) return;
+                          context.read<TransferCubit>().send();
+                        },
                   icon: const Icon(Icons.qr_code_2),
                   label: Text('simple.send'.lang),
                 ),
@@ -255,7 +272,17 @@ class _TransferPageState extends State<TransferPage>
                 OutlinedButton.icon(
                   onPressed: state.busy
                       ? null
-                      : () => context.read<TransferCubit>().save(),
+                      : () async {
+                          // ملف النسخة الاحتياطية فيه بيانات العملاء والمبيعات.
+                          if (!await ensurePermission(
+                            context,
+                            StaffPermission.dataManagement,
+                          )) {
+                            return;
+                          }
+                          if (!context.mounted) return;
+                          context.read<TransferCubit>().save();
+                        },
                   icon: const Icon(Icons.save_alt),
                   label: Text('simple.save_backup'.lang),
                 ),
