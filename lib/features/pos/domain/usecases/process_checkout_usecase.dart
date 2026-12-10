@@ -15,6 +15,12 @@ class ProcessCheckoutParams extends Equatable {
   final PaymentMethod paymentMethod;
   final double paidAmount;
   final String? customerId, customerName, notes, receiptPath;
+
+  /// الوردية المفتوحة والموظف اللي بيبيع. البيع من غير وردية مرفوض،
+  /// عشان كل قرش في الدرج يبقى له وردية ومسؤول.
+  final String shiftId;
+  final String staffId;
+  final String staffName;
   const ProcessCheckoutParams(
       {required this.items,
       required this.paymentMethod,
@@ -22,7 +28,10 @@ class ProcessCheckoutParams extends Equatable {
       this.customerId,
       this.customerName,
       this.notes,
-      this.receiptPath});
+      this.receiptPath,
+      this.shiftId = '',
+      this.staffId = '',
+      this.staffName = ''});
   @override
   List<Object?> get props => [
         items,
@@ -31,7 +40,10 @@ class ProcessCheckoutParams extends Equatable {
         customerId,
         customerName,
         notes,
-        receiptPath
+        receiptPath,
+        shiftId,
+        staffId,
+        staffName
       ];
 }
 
@@ -47,6 +59,8 @@ class ProcessCheckoutUseCase
   @override
   Future<Either<Failure, OrderEntity>> call(
       ProcessCheckoutParams params) async {
+    // الوردية المفتوحة شرط في طبقة البيانات نفسها (الفاتورة لازم تلاقي
+    // وردية مفتوحة بنفس الرقم)، والواجهة بتمنع الدفع قبل كده أصلًا.
     if (params.items.isEmpty ||
         params.items.any((item) =>
             item.quantity <= 0 ||
@@ -94,6 +108,9 @@ class ProcessCheckoutUseCase
         customerName: debt ? params.customerName : null,
         createdAt: context.now(),
         notes: params.notes,
-        receiptPath: params.receiptPath));
+        receiptPath: params.receiptPath,
+        shiftId: params.shiftId,
+        staffId: params.staffId,
+        staffName: params.staffName));
   }
 }

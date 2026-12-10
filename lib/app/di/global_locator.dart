@@ -1,4 +1,5 @@
 import 'package:get_it/get_it.dart';
+import 'package:baseet/core/services/actor_context.dart';
 import 'package:baseet/core/services/operation_context.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:baseet/core/database/app_database.dart';
@@ -13,6 +14,9 @@ Future<void> initGlobalLocator(GetIt sl) async {
 
   sl.registerLazySingleton<OperationContext>(
       () => const SystemOperationContext());
+
+  // مين بيعمل العمليات دلوقتي: بيتحدّث مع جلسة الموظف.
+  sl.registerLazySingleton<ActorContext>(() => MutableActorContext());
 
   // SQLite Database
   final appDb = AppDatabase();

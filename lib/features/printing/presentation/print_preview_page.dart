@@ -22,6 +22,8 @@ import 'package:baseet/features/returns/presentation/pages/return_page.dart';
 import 'package:baseet/app/di/global_locator.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:printing/printing.dart';
+import 'package:baseet/features/staff/presentation/staff_gate.dart';
+import 'package:baseet/features/staff/domain/entities/staff_permission.dart';
 
 /// معاينة الطباعة: الفاتورة زي ما هتطلع من الطابعة الحرارية بالظبط،
 /// بنفس اللي بيتطبع (نفس الرسم اللي بيتحول لبايتات ESC/POS)، وقبله
@@ -164,6 +166,9 @@ class _PrintPreviewPageState extends State<PrintPreviewPage> {
 
   /// بيفتح شاشة المرتجع، وبعد ما ترجع بيحدّث بيانات المحل.
   Future<void> _openReturn(BuildContext context) async {
+    // المرتجع بيحرك فلوس ومخزون، فمحتاج صلاحية مرتجعات.
+    if (!await ensurePermission(context, StaffPermission.returns)) return;
+    if (!context.mounted) return;
     final saved = await Navigator.of(context).push(
       MaterialPageRoute<Object?>(
         builder: (_) => BlocProvider<ReturnsCubit>(

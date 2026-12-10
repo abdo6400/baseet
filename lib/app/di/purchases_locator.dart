@@ -8,7 +8,7 @@ import 'package:baseet/features/purchases/presentation/cubits/purchases_cubit.da
 import 'package:baseet/features/purchases/presentation/cubits/supplier_statement_cubit.dart';
 
 void initPurchasesLocator(GetIt sl) {
-  sl.registerLazySingleton(() => PurchasesLocalDataSource(sl(), sl()));
+  sl.registerLazySingleton(() => PurchasesLocalDataSource(sl(), sl(), sl()));
   sl.registerLazySingleton<PurchasesRepository>(
       () => PurchasesRepositoryImpl(sl()));
   sl.registerLazySingleton(() => GetSuppliersUseCase(sl()));

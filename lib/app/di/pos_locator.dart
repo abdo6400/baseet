@@ -13,8 +13,8 @@ import 'package:baseet/features/pos/presentation/blocs/checkout/checkout_bloc.da
 
 void initPosLocator(GetIt sl) {
   // Datasource
-  sl.registerLazySingleton<PosLocalDataSource>(
-      () => PosLocalDataSourceImpl(database: sl(), context: sl()));
+  sl.registerLazySingleton<PosLocalDataSource>(() =>
+      PosLocalDataSourceImpl(database: sl(), context: sl(), audit: sl()));
 
   // Repository
   sl.registerLazySingleton<PosRepository>(() => PosRepositoryImpl(sl()));

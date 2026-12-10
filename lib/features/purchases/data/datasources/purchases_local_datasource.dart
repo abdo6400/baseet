@@ -7,13 +7,18 @@ import '../../domain/entities/purchase.dart';
 import 'package:baseet/features/inventory/data/datasources/stock_movement_recorder.dart';
 import '../../domain/entities/supplier.dart';
 import '../../domain/entities/supplier_statement.dart';
+import 'package:baseet/features/audit/data/datasources/audit_recorder.dart';
+import 'package:baseet/features/audit/domain/entities/audit_action.dart';
 
 /// المشتريات والموردين: فاتورة الشراء بتزود المخزون، وبتحدّث تكلفة الصنف،
 /// وبتسجّل اللي علينا للمورد لو مش دافعها كاش.
 class PurchasesLocalDataSource {
   final AppDatabase database;
   final OperationContext clock;
-  PurchasesLocalDataSource(this.database, this.clock);
+  PurchasesLocalDataSource(this.database, this.clock, [this.audit]);
+
+  /// اختياري عشان الاختبارات والاستخدام القديم يفضل شغال.
+  final AuditRecorder? audit;
 
   Future<List<Supplier>> suppliers() async {
     final db = await database.database;
@@ -231,6 +236,17 @@ class PurchasesLocalDataSource {
           [remaining, supplierId],
         );
       }
+      await audit?.record(
+        txn,
+        action: AuditAction.purchase,
+        entity: 'purchase',
+        entityId: purchaseId,
+        description: 'فاتورة شراء ${purchase.purchaseNumber} من '
+            '${purchase.supplierName} بمبلغ '
+            '${purchase.totalAmount.toStringAsFixed(2)}',
+        amount: purchase.totalAmount,
+        reference: purchase.purchaseNumber,
+      );
       return purchase;
     });
   }
@@ -262,13 +278,24 @@ class PurchasesLocalDataSource {
         'UPDATE suppliers SET totalDebt = totalDebt - ? WHERE id = ?',
         [value, supplierId],
       );
+      final paymentId = clock.newId('spay');
       await txn.insert('supplier_payments', {
-        'id': clock.newId('spay'),
+        'id': paymentId,
         'supplierId': supplierId,
         'amount': value,
         'date': clock.now().toIso8601String(),
         'notes': _clean(notes),
       });
+      await audit?.record(
+        txn,
+        action: AuditAction.supplierPayment,
+        entity: 'supplier',
+        entityId: supplierId,
+        description: 'سداد للمورد ${rows.single['name']} بمبلغ '
+            '${value.toStringAsFixed(2)}',
+        amount: value,
+        reference: paymentId,
+      );
     });
     return (await suppliers()).firstWhere((s) => s.id == supplierId);
   }

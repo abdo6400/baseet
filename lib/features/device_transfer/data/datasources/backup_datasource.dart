@@ -25,6 +25,29 @@ class BackupDataSource {
     'purchases',
     'purchase_items',
     'supplier_payments',
+    'store_settings',
+    // الموظفين والورديات وسجل التدقيق: من غيرهم النسخة ترجع من غير
+    // مسؤول عن الفلوس ومن غير سجل يثبت مين عمل إيه.
+    'staff',
+    'shifts',
+    'audit_log'
+  ];
+
+  /// نسخة 3: نفس الجداول من غير الموظفين والورديات وسجل التدقيق.
+  static const version3Tables = [
+    'categories',
+    'products',
+    'customers',
+    'orders',
+    'order_items',
+    'debt_transactions',
+    'sales_returns',
+    'sales_return_items',
+    'stock_movements',
+    'suppliers',
+    'purchases',
+    'purchase_items',
+    'supplier_payments',
     'store_settings'
   ];
 
@@ -38,7 +61,7 @@ class BackupDataSource {
     'debt_transactions',
     'store_settings'
   ];
-  static const int version = 3;
+  static const int version = 4;
   static const maxBytes = 32 * 1024 * 1024;
   final AppDatabase database;
   final Directory documents;
@@ -94,7 +117,8 @@ class BackupDataSource {
       final data = jsonDecode(contents) as Map<String, dynamic>;
       // بنقبل نسخة 3 (كل الجداول) ونسخة 2 (القديمة، 7 جداول).
       final expected = switch (data['version']) {
-        3 => tables,
+        4 => tables,
+        3 => version3Tables,
         2 => legacyTables,
         _ => null,
       };

@@ -17,7 +17,7 @@ import 'package:baseet/features/device_transfer/domain/repositories/transfer_rep
 import 'package:baseet/features/device_transfer/presentation/cubits/transfer_cubit.dart';
 
 Future<void> initBusinessLocator(GetIt sl) async {
-  sl.registerLazySingleton(() => BusinessLocalDataSource(sl(), sl()));
+  sl.registerLazySingleton(() => BusinessLocalDataSource(sl(), sl(), sl()));
   sl.registerLazySingleton<BusinessRepository>(
       () => BusinessRepositoryImpl(sl()));
   sl.registerLazySingleton(() => LoadBusinessUseCase(sl()));

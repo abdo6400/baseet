@@ -5,7 +5,9 @@ import 'package:baseet/app/app.dart';
 import 'package:baseet/app/di/global_locator.dart';
 import 'package:baseet/app/di/locator.dart';
 import 'package:baseet/features/catalog/domain/entities/product_entity.dart';
+import 'package:baseet/core/database/app_database.dart';
 import 'package:baseet/features/pos/domain/usecases/get_pos_catalog_usecase.dart';
+import 'package:baseet/features/shifts/presentation/cubits/shifts_cubit.dart';
 import 'package:baseet/core/utils/constants_manager.dart';
 import 'package:baseet/features/pos/presentation/blocs/cart/cart_bloc.dart';
 import 'package:baseet/features/pos/presentation/blocs/checkout/checkout_bloc.dart';
@@ -19,6 +21,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'support/test_sale.dart';
 
 /// بيع حقيقي من أوله لآخره: صنف في السلة، تأكيد البيع، وبعد علامة النجاح
 /// بتفتح معاينة الفاتورة اللي اتسجلت، وبندوس طباعة على طابعة حقيقية.
@@ -120,6 +124,13 @@ void main() {
     });
     await settle(tester, rounds: 10);
 
+    // وردية مفتوحة: البيع بقى لازم يكون جوه وردية.
+    await tester.runAsync(() async {
+      await openTestShift(await sl<AppDatabase>().database);
+      await sl<ShiftsCubit>().load();
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+
     // شاشة تأكيد البيع زي ما بتفتح من نقطة البيع (نفس الصفحة والـ bloc)
     final navigator = ConstantsManager.rootNavigatorKey.currentState!;
     navigator.push(
@@ -133,10 +144,10 @@ void main() {
     await settle(tester);
     await capture(tester, boundary, 'post-sale-checkout-1280');
 
-    // تأكيد وإصدار الفاتورة
-    await tester.ensureVisible(find.text('تأكيد وإصدار الفاتورة'));
+    // دفع وطباعة: الفاتورة تتسجل، وبعدين معاينة الطباعة تفتح.
+    await tester.ensureVisible(find.text('دفع وطباعة'));
     await settle(tester, rounds: 6);
-    await tester.tap(find.text('تأكيد وإصدار الفاتورة'));
+    await tester.tap(find.text('دفع وطباعة'));
     await realTime(tester, 1200);
     await settle(tester, rounds: 25);
     await realTime(tester, 1200);

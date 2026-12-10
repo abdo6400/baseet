@@ -1,3 +1,4 @@
+import 'package:baseet/features/reports/domain/entities/end_of_day_report.dart';
 import 'package:baseet/features/reports/domain/entities/report_period.dart';
 import 'package:baseet/core/error/repository_call.dart';
 import 'package:dartz/dartz.dart';
@@ -21,5 +22,10 @@ class ReportsRepositoryImpl implements ReportsRepository {
   @override
   Future<Either<Failure, TaxSummary>> getTaxSummary(ReportPeriod period) {
     return repositoryCall(() => localDataSource.getTaxSummary(period));
+  }
+
+  @override
+  Future<Either<Failure, EndOfDayReport>> endOfDay(DateTime day) {
+    return repositoryCall(() => localDataSource.endOfDay(day));
   }
 }

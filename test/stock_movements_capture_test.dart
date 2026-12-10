@@ -22,6 +22,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'support/drive_harness.dart';
+import 'support/test_sale.dart';
 
 /// بيع وشراء حقيقيين، وبعدين شاشة السجل نفسها بتتعرض عليهم.
 void main() {
@@ -77,7 +78,8 @@ void main() {
       productId = product.id;
       productName = product.name;
       before = product.stockQuantity;
-      final sale = await sl<ProcessCheckoutUseCase>()(ProcessCheckoutParams(
+      await openTestShift(await sl<AppDatabase>().database);
+      final sale = await sl<ProcessCheckoutUseCase>()(saleParams(
         items: [CartItemEntity(product: product, quantity: 2)],
         paymentMethod: PaymentMethod.cash,
       ));

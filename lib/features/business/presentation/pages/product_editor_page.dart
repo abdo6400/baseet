@@ -11,10 +11,15 @@ import 'package:baseet/app/presentation/refresh_business.dart';
 import 'package:baseet/core/common/widgets/scanner/barcode_scanner_modal.dart';
 import '../cubits/product_editor_cubit.dart';
 import '../cubits/business_cubit.dart';
+import 'package:baseet/features/staff/presentation/staff_gate.dart';
+import 'package:baseet/features/staff/domain/entities/staff_permission.dart';
 
 /// فتح محرّر المنتج: على الديسكتوب حوار فوق الليستة، وعلى الموبايل صفحة كاملة.
 Future<void> openProductEditor(BuildContext context,
     {String? productId}) async {
+  // إضافة وتعديل صنف صلاحية مخزون.
+  if (!await ensurePermission(context, StaffPermission.inventory)) return;
+  if (!context.mounted) return;
   if (!AppBreakpoints.isDesktop(context)) {
     await context.push(productId == null
         ? AppRoutes.addProduct

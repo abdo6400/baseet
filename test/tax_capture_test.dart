@@ -22,6 +22,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'support/drive_harness.dart';
+import 'support/test_sale.dart';
 
 /// الضريبة من الشاشة نفسها: تفعيل من الإعدادات، فاتورة، مرتجع، وتقريرها.
 void main() {
@@ -118,7 +119,8 @@ void main() {
       final products = catalog.getOrElse(() => []);
       final enough = products.where((p) => p.stockQuantity >= 4).toList();
       final product = enough.isNotEmpty ? enough.first : products.first;
-      final sale = await sl<ProcessCheckoutUseCase>()(ProcessCheckoutParams(
+      await openTestShift(await sl<AppDatabase>().database);
+      final sale = await sl<ProcessCheckoutUseCase>()(saleParams(
         items: [CartItemEntity(product: product, quantity: 3)],
         paymentMethod: PaymentMethod.cash,
       ));

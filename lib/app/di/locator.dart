@@ -14,6 +14,9 @@ import 'package:baseet/app/di/notifications_locator.dart';
 import 'package:baseet/app/di/purchases_locator.dart';
 import 'package:baseet/app/di/returns_locator.dart';
 import 'package:baseet/app/di/license_locator.dart';
+import 'package:baseet/app/di/audit_locator.dart';
+import 'package:baseet/app/di/staff_locator.dart';
+import 'package:baseet/app/di/shifts_locator.dart';
 
 Future<void> initLocator() async {
   final sl = GetIt.instance;
@@ -22,6 +25,10 @@ Future<void> initLocator() async {
   sl.registerLazySingleton<CatalogRepository>(
       () => CatalogRepositoryImpl(sl()));
   sl.registerLazySingleton(() => GetCategoriesUseCase(sl()));
+  // سجل التدقيق والموظفين والورديات الأول: الفاتورة والمرتجع بيكتبوا فيهم.
+  initAuditLocator(sl);
+  initStaffLocator(sl);
+  initShiftsLocator(sl);
   initPosLocator(sl);
   initDebtLocator(sl);
   initInventoryLocator(sl);

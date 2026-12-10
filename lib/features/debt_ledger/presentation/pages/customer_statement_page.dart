@@ -16,6 +16,8 @@ import 'package:baseet/features/debt_ledger/presentation/blocs/customer_statemen
 import 'package:baseet/features/debt_ledger/presentation/blocs/customer_statement/customer_statement_event.dart';
 import 'package:baseet/features/debt_ledger/presentation/blocs/customer_statement/customer_statement_state.dart';
 import 'package:baseet/core/utils/money.dart';
+import 'package:baseet/features/staff/presentation/staff_gate.dart';
+import 'package:baseet/features/staff/domain/entities/staff_permission.dart';
 
 class CustomerStatementPage extends StatefulWidget {
   final String customerId;
@@ -314,6 +316,11 @@ class _CustomerStatementPageState extends State<CustomerStatementPage> {
                           ),
                         ),
                         onPressed: () async {
+                          if (!await ensurePermission(
+                              context, StaffPermission.debts)) {
+                            return;
+                          }
+                          if (!context.mounted) return;
                           await context.push(AppRoutes.paymentVoucherPath(
                               customerId: customer.id));
                           if (context.mounted) {

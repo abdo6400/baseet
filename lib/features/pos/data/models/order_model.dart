@@ -18,6 +18,9 @@ class OrderModel extends OrderEntity {
     required super.createdAt,
     super.notes,
     super.receiptPath,
+    super.shiftId,
+    super.staffId,
+    super.staffName,
   });
 
   factory OrderModel.fromMap(
@@ -40,6 +43,9 @@ class OrderModel extends OrderEntity {
       createdAt: DateTime.parse(map['createdAt'] as String),
       notes: map['notes'] as String?,
       receiptPath: map['receiptPath'] as String?,
+      shiftId: map['shiftId'] as String?,
+      staffId: map['staffId'] as String?,
+      staffName: map['staffName'] as String?,
     );
   }
 
@@ -58,6 +64,9 @@ class OrderModel extends OrderEntity {
       'createdAt': createdAt.toIso8601String(),
       'notes': notes,
       'receiptPath': receiptPath,
+      'shiftId': shiftId,
+      'staffId': staffId,
+      'staffName': staffName,
     };
   }
 
@@ -77,6 +86,9 @@ class OrderModel extends OrderEntity {
       createdAt: entity.createdAt,
       notes: entity.notes,
       receiptPath: entity.receiptPath,
+      shiftId: entity.shiftId,
+      staffId: entity.staffId,
+      staffName: entity.staffName,
     );
   }
 }

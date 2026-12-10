@@ -20,6 +20,11 @@ class OrderEntity extends Equatable {
   final String? notes;
   final String? receiptPath;
 
+  /// الوردية والموظف اللي باعوا الفاتورة. من غيرهم مفيش «مين باع إيه».
+  final String? shiftId;
+  final String? staffId;
+  final String? staffName;
+
   const OrderEntity({
     required this.id,
     required this.invoiceNumber,
@@ -35,6 +40,9 @@ class OrderEntity extends Equatable {
     required this.createdAt,
     this.notes,
     this.receiptPath,
+    this.shiftId,
+    this.staffId,
+    this.staffName,
   });
 
   @override
@@ -53,5 +61,8 @@ class OrderEntity extends Equatable {
         createdAt,
         notes,
         receiptPath,
+        shiftId,
+        staffId,
+        staffName,
       ];
 }

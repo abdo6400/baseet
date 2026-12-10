@@ -21,6 +21,8 @@ import 'package:baseet/features/debt_ledger/presentation/blocs/customers_list/cu
 import 'package:baseet/features/debt_ledger/presentation/widgets/customer_ledger_card.dart';
 import 'package:baseet/features/debt_ledger/presentation/widgets/debt_summary_carousel.dart';
 import 'package:baseet/core/utils/money.dart';
+import 'package:baseet/features/staff/presentation/staff_gate.dart';
+import 'package:baseet/features/staff/domain/entities/staff_permission.dart';
 
 /// العملاء والديون: بحث، ملخص، وبعدها قائمة العملاء.
 /// على الديسكتوب جدول بأعمدة، وعلى الموبايل كروت فيها أزرار الكشف والتحصيل.
@@ -174,9 +176,16 @@ class _DebtLedgerPageState extends State<DebtLedgerPage> {
                                       onTap: () => context.push(
                                           AppRoutes.customerStatementPath(
                                               customer.id)),
-                                      onVoucherTap: () => context.push(
-                                          AppRoutes.paymentVoucherPath(
-                                              customerId: customer.id)),
+                                      onVoucherTap: () async {
+                                        if (!await ensurePermission(context,
+                                            StaffPermission.debts)) {
+                                          return;
+                                        }
+                                        if (!context.mounted) return;
+                                        await context.push(
+                                            AppRoutes.paymentVoucherPath(
+                                                customerId: customer.id));
+                                      },
                                     );
                                   },
                                 ),
@@ -280,8 +289,15 @@ class _CustomersTable extends StatelessWidget {
                   tooltip: 'سداد',
                   iconSize: 18,
                   visualDensity: VisualDensity.compact,
-                  onPressed: () => context.push(
-                      AppRoutes.paymentVoucherPath(customerId: customer.id)),
+                  onPressed: () async {
+                    if (!await ensurePermission(
+                        context, StaffPermission.debts)) {
+                      return;
+                    }
+                    if (!context.mounted) return;
+                    context.push(AppRoutes.paymentVoucherPath(
+                        customerId: customer.id));
+                  },
                   icon: const Icon(Icons.payments_outlined),
                 ),
               ],

@@ -22,6 +22,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'support/drive_harness.dart';
+import 'support/test_sale.dart';
 
 /// كشف حساب المورد وكشف حساب العميل، بعد حركات حقيقية.
 void main() {
@@ -90,7 +91,8 @@ void main() {
       final customers = await db.query('customers', limit: 1);
       customerId = customers.single['id'] as String;
       customerName = customers.single['name'] as String;
-      final sale = await sl<ProcessCheckoutUseCase>()(ProcessCheckoutParams(
+      await openTestShift(await sl<AppDatabase>().database);
+      final sale = await sl<ProcessCheckoutUseCase>()(saleParams(
         items: [CartItemEntity(product: product, quantity: 2)],
         paymentMethod: PaymentMethod.debt,
         customerId: customerId,

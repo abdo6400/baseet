@@ -1,6 +1,9 @@
 import 'package:baseet/core/database/app_database.dart';
 import 'package:baseet/core/enums/enums.dart';
+import 'package:baseet/core/services/actor_context.dart';
 import 'package:baseet/core/services/operation_context.dart';
+import 'package:baseet/features/audit/data/datasources/audit_recorder.dart';
+import 'package:baseet/features/shifts/data/datasources/shift_local_datasource.dart';
 import 'package:baseet/core/services/tax_settings.dart';
 import 'package:baseet/features/pos/data/datasources/pos_local_datasource.dart';
 import 'package:baseet/features/pos/data/repositories/pos_repository_impl.dart';
@@ -13,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../domain/checkout_test.dart' show product;
+import '../support/test_sale.dart';
 
 /// نفس الوقت الثابت، بس كل مستند بياخد id جديد.
 class SequencedContext implements OperationContext {
@@ -37,16 +41,26 @@ void main() {
   setUp(() async {
     db = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
     await AppDatabase.createSchema(db);
+    await openTestShift(db);
     database = AppDatabase.forTesting(db);
     context = SequencedContext();
     taxStore = TaxSettingsStore(database);
     checkout = ProcessCheckoutUseCase(
         PosRepositoryImpl(
-            PosLocalDataSourceImpl(database: database, context: context)),
+            PosLocalDataSourceImpl(
+                database: database,
+                context: context,
+                audit: AuditRecorder(context, MutableActorContext()))),
         context,
         taxSettings: taxStore);
     returns = ReturnsLocalDataSource(database, context);
-    reports = ReportsLocalDataSourceImpl(database: database, context: context);
+    reports = ReportsLocalDataSourceImpl(
+            database: database,
+            context: context,
+            shifts: ShiftLocalDataSource(
+                database,
+                context,
+                AuditRecorder(context, MutableActorContext())));
 
     await db
         .insert('categories', {'id': 'c1', 'name': 'Food', 'iconName': 'grid'});
@@ -83,7 +97,7 @@ void main() {
     final rows = await db.query('store_settings');
     // ignore: avoid_print
     print('ROWS $rows');
-    final sale = await checkout(ProcessCheckoutParams(
+    final sale = await checkout(saleParams(
       items: [CartItemEntity(product: product, quantity: 3)],
       paymentMethod: PaymentMethod.cash,
     ));
@@ -132,7 +146,7 @@ void main() {
 
     // لو الضريبة اتقفلت، الفواتير الجديدة بتطلع بدونها.
     await taxStore.save(const TaxSettings());
-    final plain = await checkout(ProcessCheckoutParams(
+    final plain = await checkout(saleParams(
       items: [CartItemEntity(product: product, quantity: 1)],
       paymentMethod: PaymentMethod.cash,
     ));

@@ -44,6 +44,11 @@ class _ReportsPageState extends State<ReportsPage> {
         title: Text('simple.reports'.lang),
         actions: [
           IconButton(
+            tooltip: 'eod.title'.lang,
+            onPressed: () => context.push(AppRoutes.endOfDay),
+            icon: const Icon(Icons.today_outlined),
+          ),
+          IconButton(
             tooltip: 'tax.report_title'.lang,
             onPressed: () => context.push(AppRoutes.taxReport),
             icon: const Icon(Icons.percent),

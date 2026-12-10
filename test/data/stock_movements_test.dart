@@ -1,5 +1,7 @@
 import 'package:baseet/core/database/app_database.dart';
+import 'package:baseet/core/services/actor_context.dart';
 import 'package:baseet/core/services/operation_context.dart';
+import 'package:baseet/features/audit/data/datasources/audit_recorder.dart';
 import 'package:baseet/core/enums/enums.dart';
 import 'package:baseet/features/inventory/data/datasources/stock_movements_local_datasource.dart';
 import 'package:baseet/features/pos/data/datasources/pos_local_datasource.dart';
@@ -13,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../domain/checkout_test.dart' show product;
+import '../support/test_sale.dart';
 
 /// نفس الوقت الثابت في الاختبارات، بس كل مستند بياخد id جديد
 /// عشان الحركات التلاتة ميتصادموش في نفس المفتاح.
@@ -38,12 +41,16 @@ void main() {
   setUp(() async {
     db = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
     await AppDatabase.createSchema(db);
+    await openTestShift(db);
     database = AppDatabase.forTesting(db);
     // سياق واحد مشترك: العدّاد لازم يفضل ماشي على كل المستندات.
     final context = SequencedContext();
     checkout = ProcessCheckoutUseCase(
         PosRepositoryImpl(
-            PosLocalDataSourceImpl(database: database, context: context)),
+            PosLocalDataSourceImpl(
+                database: database,
+                context: context,
+                audit: AuditRecorder(context, MutableActorContext()))),
         context);
     returns = ReturnsLocalDataSource(database, context);
     purchases = PurchasesLocalDataSource(database, context);
@@ -76,7 +83,7 @@ void main() {
   test('sale, return and purchase leave a log that matches the stock',
       () async {
     // 1) بيع حبتين
-    final sale = await checkout(ProcessCheckoutParams(
+    final sale = await checkout(saleParams(
       items: [CartItemEntity(product: product, quantity: 2)],
       paymentMethod: PaymentMethod.cash,
     ));

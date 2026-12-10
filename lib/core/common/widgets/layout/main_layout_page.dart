@@ -17,7 +17,8 @@ class MainLayoutPage extends StatelessWidget {
     'simple.products',
     'simple.reports',
     'simple.purchases',
-    'simple.settings'
+    'simple.settings',
+    'simple.shifts'
   ];
   static const icons = [
     Icons.home_outlined,
@@ -26,12 +27,13 @@ class MainLayoutPage extends StatelessWidget {
     Icons.inventory_2_outlined,
     Icons.bar_chart_outlined,
     Icons.receipt_long_outlined,
-    Icons.settings_outlined
+    Icons.settings_outlined,
+    Icons.point_of_sale_outlined
   ];
 
   /// ترتيب الشريط الجانبي: جهات الشغل الأساسية الأول،
   /// والحاجات الإدارية تحت.
-  static const railMain = [0, 1, 3, 2, 5, 4];
+  static const railMain = [0, 1, 7, 3, 2, 5, 4];
 
   void select(BuildContext context, int index) {
     context.read<BusinessCubit>().load();

@@ -14,6 +14,8 @@ import '../../domain/entities/supplier.dart';
 import '../../domain/usecases/purchases_usecases.dart';
 import '../cubits/purchases_cubit.dart';
 import 'package:baseet/core/utils/money.dart';
+import 'package:baseet/features/staff/presentation/staff_gate.dart';
+import 'package:baseet/features/staff/domain/entities/staff_permission.dart';
 
 /// المشتريات والموردين: اللي علينا لكل مورد، وفواتير الشراء اللي اتسجلت.
 class PurchasesPage extends StatelessWidget {
@@ -30,6 +32,11 @@ class PurchasesPage extends StatelessWidget {
             onPressed: () async {
               if (!await allowNewRecord(context)) return;
               if (!context.mounted) return;
+              if (!await ensurePermission(
+                  context, StaffPermission.purchases)) {
+                return;
+              }
+              if (!context.mounted) return;
               final created = await openPurchaseEditor(context);
               if (created == true && context.mounted) {
                 context.read<PurchasesCubit>().load();
@@ -39,7 +46,14 @@ class PurchasesPage extends StatelessWidget {
             label: Text('purchases.new_purchase'.lang),
           ),
           TextButton.icon(
-            onPressed: () => _addSupplier(context),
+            onPressed: () async {
+              if (!await ensurePermission(
+                  context, StaffPermission.purchases)) {
+                return;
+              }
+              if (!context.mounted) return;
+              await _addSupplier(context);
+            },
             icon: const Icon(Icons.person_add_alt, size: 18),
             label: Text('purchases.new_supplier'.lang),
           ),

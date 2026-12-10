@@ -7,6 +7,8 @@ import 'package:baseet/core/enums/enums.dart';
 import 'package:baseet/features/pos/data/models/order_model.dart';
 import 'package:baseet/features/catalog/data/models/product_model.dart';
 import 'package:baseet/features/inventory/data/datasources/stock_movement_recorder.dart';
+import 'package:baseet/features/audit/data/datasources/audit_recorder.dart';
+import 'package:baseet/features/audit/domain/entities/audit_action.dart';
 
 abstract class PosLocalDataSource {
   Future<List<ProductModel>> getCatalog(
@@ -18,9 +20,13 @@ abstract class PosLocalDataSource {
 class PosLocalDataSourceImpl implements PosLocalDataSource {
   final AppDatabase appDatabase;
   final OperationContext context;
+  final AuditRecorder audit;
 
-  PosLocalDataSourceImpl({required AppDatabase database, required this.context})
-      : appDatabase = database;
+  PosLocalDataSourceImpl({
+    required AppDatabase database,
+    required this.context,
+    required this.audit,
+  }) : appDatabase = database;
 
   @override
   Future<List<ProductModel>> getCatalog(
@@ -61,6 +67,17 @@ class PosLocalDataSourceImpl implements PosLocalDataSource {
     var invoiceNumber = order.invoiceNumber;
 
     await db.transaction((txn) async {
+      // البيع لازم يكون جوه وردية مفتوحة: الوردية هي اللي بيتقفل عليها
+      // الدرج، ففاتورة من غير وردية معناها فلوس من غير مسؤول.
+      final shiftRows = await txn.query('shifts',
+          columns: ['id', 'status'],
+          where: 'id = ?',
+          whereArgs: [order.shiftId],
+          limit: 1);
+      if (shiftRows.isEmpty || shiftRows.single['status'] != 'open') {
+        throw const ValidationException(message: 'validation.shift_closed');
+      }
+
       // رقم الفاتورة متسلسل (INV-0001, INV-0002...) وبيتحسب جوه نفس
       // المعاملة عشان مفيش فاتورتين ياخدوا نفس الرقم.
       invoiceNumber = await _nextInvoiceNumber(txn);
@@ -110,6 +127,35 @@ class PosLocalDataSourceImpl implements PosLocalDataSource {
           reason: 'sale',
           referenceId: order.id,
           referenceNumber: invoiceNumber,
+        );
+      }
+
+      // 2.1 سجل التدقيق: كل فاتورة بتتسجل بمين باعها وبكام، وأي تعديل
+      // سعر في السلة بيتسجل لوحده عشان يبان في المراجعة.
+      final overridden = order.items.where(
+          (item) => (item.customPrice - item.product.sellPrice).abs() >= 0.005);
+      await audit.record(
+        txn,
+        action: AuditAction.sale,
+        entity: 'order',
+        entityId: order.id,
+        description:
+            'فاتورة بيع $invoiceNumber بمبلغ ${order.totalAmount.toStringAsFixed(2)} '
+            '(${_methodLabel(order.paymentMethod)})',
+        amount: order.totalAmount,
+        reference: invoiceNumber,
+      );
+      if (overridden.isNotEmpty) {
+        await audit.record(
+          txn,
+          action: AuditAction.priceOverridden,
+          entity: 'order',
+          entityId: order.id,
+          description:
+              'تعديل سعر في $invoiceNumber: ${overridden.map((item) => '${item.product.name} '
+                  '${item.product.sellPrice.toStringAsFixed(2)} ← '
+                  '${item.customPrice.toStringAsFixed(2)}').join('، ')}',
+          reference: invoiceNumber,
         );
       }
 
@@ -164,6 +210,9 @@ class PosLocalDataSourceImpl implements PosLocalDataSource {
     return OrderModel(
       id: order.id,
       invoiceNumber: invoiceNumber,
+      shiftId: order.shiftId,
+      staffId: order.staffId,
+      staffName: order.staffName,
       items: order.items,
       totalAmount: order.totalAmount,
       taxAmount: order.taxAmount,
@@ -178,6 +227,13 @@ class PosLocalDataSourceImpl implements PosLocalDataSource {
       receiptPath: order.receiptPath,
     );
   }
+
+  /// اسم طريقة الدفع بالعربي لسطر سجل التدقيق.
+  String _methodLabel(PaymentMethod method) => switch (method) {
+        PaymentMethod.cash => 'نقدي',
+        PaymentMethod.card => 'بطاقة',
+        PaymentMethod.debt => 'آجل',
+      };
 
   /// آخر رقم فاتورة + 1. بيقرأ من الأرقام الموجودة نفسها، فمفيش عدّاد يضيع.
   Future<String> _nextInvoiceNumber(DatabaseExecutor txn) async {

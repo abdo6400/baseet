@@ -40,6 +40,16 @@ import 'package:baseet/features/reports/presentation/pages/reports_page.dart';
 import 'package:baseet/features/reports/presentation/pages/tax_report_page.dart';
 import 'package:baseet/features/reports/presentation/cubits/tax_report_cubit.dart';
 import 'package:baseet/features/splash/presentation/pages/splash_page.dart';
+import 'package:baseet/features/audit/presentation/cubits/audit_cubit.dart';
+import 'package:baseet/features/audit/presentation/pages/audit_log_page.dart';
+import 'package:baseet/features/reports/presentation/cubits/end_of_day_cubit.dart';
+import 'package:baseet/features/reports/presentation/pages/end_of_day_page.dart';
+import 'package:baseet/features/shifts/domain/entities/shift.dart';
+import 'package:baseet/features/shifts/presentation/cubits/shift_detail_cubit.dart';
+import 'package:baseet/features/shifts/presentation/pages/shift_detail_page.dart';
+import 'package:baseet/features/shifts/presentation/pages/shifts_page.dart';
+import 'package:baseet/features/staff/presentation/cubits/staff_cubit.dart';
+import 'package:baseet/features/staff/presentation/pages/staff_page.dart';
 import 'package:baseet/app/router/app_routes.dart';
 import 'package:baseet/features/licensing/presentation/pages/activation_page.dart';
 
@@ -194,6 +204,11 @@ class AppRouter {
                       builder: (context, state) => BlocProvider(
                           create: (_) => sl<TaxReportCubit>()..load(),
                           child: const TaxReportPage())),
+                  GoRoute(
+                      path: 'end-of-day',
+                      builder: (context, state) => BlocProvider(
+                          create: (_) => sl<EndOfDayCubit>()..load(),
+                          child: const EndOfDayPage())),
                 ],
               ),
             ],
@@ -247,6 +262,41 @@ class AppRouter {
                       builder: (context, state) => BlocProvider(
                           create: (_) => sl<TransferCubit>(),
                           child: const TransferPage())),
+                  GoRoute(
+                      path: 'staff',
+                      builder: (context, state) => BlocProvider(
+                          create: (_) => sl<StaffCubit>(),
+                          child: const StaffPage())),
+                  GoRoute(
+                      path: 'audit',
+                      builder: (context, state) => BlocProvider(
+                          create: (_) => sl<AuditCubit>(),
+                          // فلتر السجل بيختار الموظف من قائمة الموظفين.
+                          child: BlocProvider(
+                              create: (_) => sl<StaffCubit>()..load(),
+                              child: const AuditLogPage()))),
+                ],
+              ),
+            ],
+          ),
+          // Branch 7: الورديات
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.shifts,
+                builder: (context, state) => const ShiftsPage(),
+                routes: [
+                  GoRoute(
+                    path: 'detail/:id',
+                    parentNavigatorKey: ConstantsManager.rootNavigatorKey,
+                    builder: (context, state) {
+                      final shift = state.extra as Shift;
+                      return BlocProvider(
+                        create: (_) => sl<ShiftDetailCubit>(),
+                        child: ShiftDetailPage(shift: shift),
+                      );
+                    },
+                  ),
                 ],
               ),
             ],

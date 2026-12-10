@@ -4,15 +4,21 @@ import 'package:baseet/core/utils/money.dart';
 import 'package:baseet/core/enums/enums.dart';
 import 'package:baseet/core/error/exceptions.dart';
 import 'package:baseet/core/services/operation_context.dart';
+import 'package:baseet/core/services/shift_tagger.dart';
 import 'package:baseet/features/inventory/data/datasources/stock_movement_recorder.dart';
 import '../../domain/entities/sales_return.dart';
+import 'package:baseet/features/audit/data/datasources/audit_recorder.dart';
+import 'package:baseet/features/audit/domain/entities/audit_action.dart';
 
 /// المرتجعات والإلغاء: بترجّع الكميات للمخزون، وبتظبط مديونية العميل،
 /// وبتقفل الفاتورة الأصلية لو رجع كل اللي فيها.
 class ReturnsLocalDataSource {
   final AppDatabase database;
   final OperationContext clock;
-  ReturnsLocalDataSource(this.database, this.clock);
+  ReturnsLocalDataSource(this.database, this.clock, [this.audit]);
+
+  /// اختياري عشان الاختبارات والاستخدام القديم يفضل شغال.
+  final AuditRecorder? audit;
 
   Future<SalesReturn> createReturn({
     required String orderId,
@@ -101,6 +107,19 @@ class ReturnsLocalDataSource {
         'reason': reason,
         'isVoid': isVoid ? 1 : 0,
       });
+
+      // المرتجع بيتحسب على الوردية المفتوحة، عشان الدرج يطلع صح.
+      await tagWithOpenShift(txn, 'sales_returns', returnId);
+      await audit?.record(
+        txn,
+        action: AuditAction.saleReturn,
+        entity: 'sales_return',
+        entityId: returnId,
+        description: 'مرتجع $returnNumber على فاتورة '
+            '${order['invoiceNumber']} بمبلغ ${total.toStringAsFixed(2)}',
+        amount: total,
+        reference: returnNumber,
+      );
 
       for (final line in lines) {
         await txn.insert('sales_return_items', {

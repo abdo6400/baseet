@@ -165,6 +165,18 @@ class _SettingsPageState extends State<SettingsPage> {
                             const LicenseSettingsTile(),
                             ListTile(
                                 contentPadding: EdgeInsets.zero,
+                                leading: const Icon(Icons.people_alt_outlined),
+                                title: Text('staff.title'.lang),
+                                subtitle: Text('staff.title_hint'.lang),
+                                onTap: () => context.push(AppRoutes.staff)),
+                            ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: const Icon(Icons.history),
+                                title: Text('audit.title'.lang),
+                                subtitle: Text('audit.empty_hint'.lang),
+                                onTap: () => context.push(AppRoutes.audit)),
+                            ListTile(
+                                contentPadding: EdgeInsets.zero,
                                 leading: const Icon(Icons.qr_code_2),
                                 title: Text('simple.transfer'.lang),
                                 subtitle: Text('simple.transfer_hint'.lang),

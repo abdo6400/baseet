@@ -24,7 +24,7 @@ class AppDatabase {
 
     final db = await openDatabase(
       path,
-      version: 7,
+      version: 8,
       onUpgrade: upgradeSchema,
       onCreate: (db, version) async {
         await createSchema(db);
@@ -86,6 +86,42 @@ class AppDatabase {
       await _addColumnIfMissing(
           db, 'sales_returns', 'taxAmount', 'REAL NOT NULL DEFAULT 0');
     }
+    // 8: الموظفين والصلاحيات، الورديات، وسجل التدقيق. والفاتورة بقت
+    // مربوطة بالوردية والموظف اللي باع، عشان «مين باع إيه» يبقى مسجّل.
+    if (oldVersion < 8) {
+      await db.execute(_staffTable);
+      await db.execute(_shiftsTable);
+      await db.execute(_auditTable);
+      await _addColumnIfMissing(db, 'orders', 'shiftId', 'TEXT');
+      await _addColumnIfMissing(db, 'orders', 'staffId', 'TEXT');
+      await _addColumnIfMissing(db, 'orders', 'staffName', 'TEXT');
+      await _addColumnIfMissing(db, 'sales_returns', 'shiftId', 'TEXT');
+      await _addColumnIfMissing(db, 'sales_returns', 'staffId', 'TEXT');
+      await _addColumnIfMissing(db, 'sales_returns', 'staffName', 'TEXT');
+      await _addColumnIfMissing(db, 'debt_transactions', 'shiftId', 'TEXT');
+      await _addColumnIfMissing(db, 'debt_transactions', 'staffId', 'TEXT');
+      await _addColumnIfMissing(db, 'debt_transactions', 'staffName', 'TEXT');
+      await _ensureOwnerStaff(db);
+    }
+  }
+
+  /// أول موظف: صاحب المحل، بكل الصلاحيات ومن غير رقم سري، عشان البرنامج
+  /// يشتغل من أول لحظة من غير ما حد يقف على شاشة قفل.
+  static Future<void> _ensureOwnerStaff(DatabaseExecutor db) async {
+    final rows = await db.rawQuery('SELECT COUNT(*) AS count FROM staff');
+    final count = (rows.first['count'] as num?)?.toInt() ?? 0;
+    if (count > 0) return;
+    await db.insert('staff', {
+      'id': 'staff_owner',
+      'name': 'المدير',
+      'role': 'owner',
+      'permissions': '',
+      'pinHash': null,
+      'pinSalt': null,
+      'isActive': 1,
+      'phone': null,
+      'createdAt': DateTime.now().toIso8601String(),
+    });
   }
 
   /// إشعارات التطبيق: كل إشعار ليه مفتاح فريد عشان ميتكررش.
@@ -115,7 +151,10 @@ class AppDatabase {
         cashRefund REAL NOT NULL DEFAULT 0,
         debtReduction REAL NOT NULL DEFAULT 0,
         reason TEXT,
-        isVoid INTEGER NOT NULL DEFAULT 0
+        isVoid INTEGER NOT NULL DEFAULT 0,
+        shiftId TEXT,
+        staffId TEXT,
+        staffName TEXT
       );
 
       CREATE TABLE IF NOT EXISTS sales_return_items (
@@ -142,6 +181,61 @@ class AppDatabase {
         createdAt TEXT NOT NULL,
         note TEXT
       )
+    ''';
+
+  /// الموظفين: كل واحد له دور وصلاحيات، ورقم سري اختياري.
+  static const String _staffTable = '''
+      CREATE TABLE IF NOT EXISTS staff (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        role TEXT NOT NULL,
+        permissions TEXT NOT NULL DEFAULT '',
+        pinHash TEXT,
+        pinSalt TEXT,
+        isActive INTEGER NOT NULL DEFAULT 1,
+        phone TEXT,
+        createdAt TEXT NOT NULL
+      )
+    ''';
+
+  /// الورديات: كل وردية بتفتح برصيد نقدي، وبتتقفل بجرد فعلي، والفرق بينهم
+  /// بيتسجل. الفواتير بتتربط بالوردية عشان نعرف كل وردية باعت إيه.
+  static const String _shiftsTable = '''
+      CREATE TABLE IF NOT EXISTS shifts (
+        id TEXT PRIMARY KEY,
+        staffId TEXT NOT NULL,
+        staffName TEXT NOT NULL,
+        openedAt TEXT NOT NULL,
+        closedAt TEXT,
+        openingCash REAL NOT NULL DEFAULT 0,
+        countedCash REAL,
+        expectedCash REAL,
+        difference REAL,
+        status TEXT NOT NULL DEFAULT 'open',
+        closedByStaffId TEXT,
+        closedByName TEXT,
+        notes TEXT
+      )
+    ''';
+
+  /// سجل التدقيق: كل عملية بتحصل في البرنامج بتتسجل هنا بمين عملها وامتى.
+  /// السجل بيضيف بس، ومفيش تعديل أو حذف عليه من الواجهة.
+  static const String _auditTable = '''
+      CREATE TABLE IF NOT EXISTS audit_log (
+        id TEXT PRIMARY KEY,
+        at TEXT NOT NULL,
+        staffId TEXT,
+        staffName TEXT NOT NULL,
+        action TEXT NOT NULL,
+        entity TEXT NOT NULL,
+        entityId TEXT,
+        description TEXT NOT NULL,
+        amount REAL,
+        reference TEXT
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_audit_at ON audit_log(at DESC);
+      CREATE INDEX IF NOT EXISTS idx_audit_action ON audit_log(action)
     ''';
 
   /// المشتريات والموردين: مورد، فاتورة شراء برأس وسطور، ودفعات الموردين.
@@ -250,7 +344,9 @@ class AppDatabase {
         date TEXT NOT NULL,
         notes TEXT,
         remainingBalance REAL NOT NULL,
-        receiptPath TEXT
+        receiptPath TEXT,
+        shiftId TEXT,
+        staffId TEXT
       )
     ''');
 
@@ -270,13 +366,19 @@ class AppDatabase {
         receiptPath TEXT,
         taxAmount REAL NOT NULL DEFAULT 0,
         taxRate REAL NOT NULL DEFAULT 0,
-        status TEXT NOT NULL DEFAULT 'completed'
+        status TEXT NOT NULL DEFAULT 'completed',
+        shiftId TEXT,
+        staffId TEXT,
+        staffName TEXT
       )
     ''');
 
     await db.execute(_returnsTables);
     await db.execute(_purchasesTables);
     await db.execute(_stockMovementsTable);
+    await db.execute(_staffTable);
+    await db.execute(_shiftsTable);
+    await db.execute(_auditTable);
 
     // 6. Order Items
     await db.execute('''
@@ -292,6 +394,9 @@ class AppDatabase {
         customPrice REAL NOT NULL
       )
     ''');
+
+    // صاحب المحل بيتزرع مع أول إنشاء للجداول، فالبرنامج يشتغل من أول لحظة.
+    await _ensureOwnerStaff(db);
   }
 
   Future<void> _seedInitialData(DatabaseExecutor db) async {

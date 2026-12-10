@@ -23,6 +23,10 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
       emit(state.copyWith(paidAmount: event.amount));
     });
 
+    on<SetReceivedCashEvent>((event, emit) {
+      emit(state.copyWith(receivedCash: event.amount));
+    });
+
     on<SubmitCheckoutEvent>(_onSubmitCheckout);
   }
 
@@ -32,7 +36,8 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
         state.status == CheckoutStatus.success) {
       return;
     }
-    emit(state.copyWith(status: CheckoutStatus.submitting));
+    emit(state.copyWith(
+        status: CheckoutStatus.submitting, action: event.action));
     final result = await processCheckoutUseCase(ProcessCheckoutParams(
         items: event.items,
         paymentMethod: state.paymentMethod,
@@ -40,7 +45,10 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
         customerId: state.customerId,
         customerName: state.customerName,
         notes: event.notes,
-        receiptPath: event.receiptPath));
+        receiptPath: event.receiptPath,
+        shiftId: event.shiftId,
+        staffId: event.staffId,
+        staffName: event.staffName));
 
     result.fold(
       (failure) => emit(state.copyWith(

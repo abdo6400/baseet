@@ -20,6 +20,8 @@ import 'package:baseet/features/pos/presentation/blocs/catalog/pos_catalog_bloc.
 import 'package:baseet/features/reports/presentation/blocs/reports/reports_bloc.dart';
 import 'package:baseet/features/notifications/presentation/cubits/notifications_cubit.dart';
 import 'package:baseet/features/licensing/presentation/cubits/license_cubit.dart';
+import 'package:baseet/features/shifts/presentation/cubits/shifts_cubit.dart';
+import 'package:baseet/features/staff/presentation/cubits/staff_session_cubit.dart';
 
 class BaseetApp extends StatelessWidget {
   const BaseetApp({super.key});
@@ -38,6 +40,11 @@ class BaseetApp extends StatelessWidget {
         BlocProvider<NotificationsCubit>(
             create: (_) => sl<NotificationsCubit>()..load()),
         BlocProvider<LicenseCubit>(create: (_) => sl<LicenseCubit>()..load()),
+        // مين شغال على الجهاز، والوردية المفتوحة: الاتنين على مستوى البرنامج
+        // عشان الكاشير والتقارير يشوفوا نفس الحالة.
+        BlocProvider<StaffSessionCubit>(
+            create: (_) => sl<StaffSessionCubit>()..load()),
+        BlocProvider<ShiftsCubit>(create: (_) => sl<ShiftsCubit>()..load()),
       ],
       child: BlocBuilder<ThemeBloc, ThemeState>(
         builder: (context, themeState) {

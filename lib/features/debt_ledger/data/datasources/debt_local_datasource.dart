@@ -1,12 +1,15 @@
 import 'package:baseet/features/debt_ledger/domain/entities/debt_policy.dart';
 import 'package:baseet/core/error/exceptions.dart';
 import 'package:baseet/core/services/operation_context.dart';
+import 'package:baseet/core/services/shift_tagger.dart';
 import 'package:baseet/features/debt_ledger/domain/entities/debt_stats.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:baseet/core/database/app_database.dart';
 import 'package:baseet/core/enums/enums.dart';
 import 'package:baseet/features/debt_ledger/data/models/customer_model.dart';
 import 'package:baseet/features/debt_ledger/data/models/debt_transaction_model.dart';
+import 'package:baseet/features/audit/data/datasources/audit_recorder.dart';
+import 'package:baseet/features/audit/domain/entities/audit_action.dart';
 
 abstract class DebtLocalDataSource {
   Future<List<CustomerModel>> getCustomers(
@@ -29,8 +32,10 @@ class DebtLocalDataSourceImpl implements DebtLocalDataSource {
   final AppDatabase appDatabase;
   final OperationContext context;
 
+  final AuditRecorder? audit;
+
   DebtLocalDataSourceImpl(
-      {required AppDatabase database, required this.context})
+      {required AppDatabase database, required this.context, this.audit})
       : appDatabase = database;
 
   @override
@@ -179,6 +184,19 @@ class DebtLocalDataSourceImpl implements DebtLocalDataSource {
       );
 
       await txn.insert('debt_transactions', createdTx!.toMap());
+      // سند القبض بيتحسب على الوردية المفتوحة، عشان تحصيل اليوم يبان في الدرج.
+      await tagWithOpenShift(txn, 'debt_transactions', txId);
+      await audit?.record(
+        txn,
+        action: AuditAction.debtPayment,
+        entity: 'customer',
+        entityId: customerId,
+        description: 'تحصيل من العميل ${cust.name} بمبلغ '
+            '${amount.toStringAsFixed(2)} والباقي عليه '
+            '${newDebt.toStringAsFixed(2)}',
+        amount: amount,
+        reference: txId,
+      );
     });
 
     return createdTx!;

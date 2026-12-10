@@ -1,3 +1,6 @@
+import 'package:baseet/core/services/actor_context.dart';
+import 'package:baseet/features/audit/data/datasources/audit_recorder.dart';
+import 'package:baseet/features/shifts/data/datasources/shift_local_datasource.dart';
 import 'package:baseet/core/database/app_database.dart';
 import 'package:baseet/app/presentation/cubits/process_lookups_cubit.dart';
 import 'package:baseet/features/catalog/data/repositories/catalog_repository_impl.dart';
@@ -19,6 +22,7 @@ import 'package:baseet/features/reports/domain/entities/report_period.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import '../domain/checkout_test.dart' show FixedContext, product;
+import '../support/test_sale.dart';
 
 void main() {
   sqfliteFfiInit();
@@ -30,10 +34,13 @@ void main() {
   setUp(() async {
     db = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
     await AppDatabase.createSchema(db);
+    await openTestShift(db);
     database = AppDatabase.forTesting(db);
     checkout = ProcessCheckoutUseCase(
         PosRepositoryImpl(PosLocalDataSourceImpl(
-            database: database, context: FixedContext())),
+            database: database,
+            context: FixedContext(),
+            audit: AuditRecorder(FixedContext(), MutableActorContext()))),
         FixedContext());
     debt = DebtLocalDataSourceImpl(database: database, context: FixedContext());
     await db
@@ -68,7 +75,7 @@ void main() {
   }
 
   test('insufficient stock rolls back the order and line inserts', () async {
-    final result = await checkout(ProcessCheckoutParams(
+    final result = await checkout(saleParams(
         items: [CartItemEntity(product: product, quantity: 6)],
         paymentMethod: PaymentMethod.cash));
     expect(result.isLeft(), isTrue);
@@ -76,7 +83,7 @@ void main() {
   });
 
   test('missing customer rolls back order, lines and stock', () async {
-    final result = await checkout(ProcessCheckoutParams(
+    final result = await checkout(saleParams(
         items: [CartItemEntity(product: product)],
         paymentMethod: PaymentMethod.debt,
         customerId: 'missing'));
@@ -86,7 +93,7 @@ void main() {
 
   test('credit limit failure rolls back checkout', () async {
     await db.update('customers', {'creditLimit': 25});
-    final result = await checkout(ProcessCheckoutParams(
+    final result = await checkout(saleParams(
         items: [CartItemEntity(product: product)],
         paymentMethod: PaymentMethod.debt,
         customerId: 'customer'));
@@ -97,7 +104,7 @@ void main() {
   test(
       'successful partial credit sale commits stock, invoice and balance together',
       () async {
-    final result = await checkout(ProcessCheckoutParams(
+    final result = await checkout(saleParams(
         items: [CartItemEntity(product: product, quantity: 2)],
         paymentMethod: PaymentMethod.debt,
         customerId: 'customer',
@@ -109,7 +116,7 @@ void main() {
     expect((await db.query('orders')).single['totalAmount'], 20);
     // Duplicate invoice must fail without decrementing stock twice.
     expect(
-        (await checkout(ProcessCheckoutParams(
+        (await checkout(saleParams(
                 items: [CartItemEntity(product: product)],
                 paymentMethod: PaymentMethod.cash)))
             .isLeft(),
@@ -142,7 +149,10 @@ void main() {
     expect(await CatalogLocalDataSource(database).getCategories(), isEmpty);
     expect(await debt.getCustomers(), isEmpty);
     final report = await ReportsLocalDataSourceImpl(
-            database: database, context: FixedContext())
+            database: database,
+            context: FixedContext(),
+            shifts: ShiftLocalDataSource(database, FixedContext(),
+                AuditRecorder(FixedContext(), MutableActorContext())))
         .getReportSummary(ReportPeriod.today);
     expect(report.totalSales, 0);
     expect(report.netProfit, 0);

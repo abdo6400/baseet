@@ -5,11 +5,16 @@ import 'package:baseet/features/catalog/data/models/product_model.dart';
 import 'package:baseet/features/catalog/domain/entities/product_entity.dart';
 import 'package:baseet/features/debt_ledger/data/models/customer_model.dart';
 import '../../domain/entities/business_data.dart';
+import 'package:baseet/features/audit/data/datasources/audit_recorder.dart';
+import 'package:baseet/features/audit/domain/entities/audit_action.dart';
 
 class BusinessLocalDataSource {
   final AppDatabase database;
   final OperationContext clock;
-  BusinessLocalDataSource(this.database, this.clock);
+  BusinessLocalDataSource(this.database, this.clock, [this.audit]);
+
+  /// اختياري عشان الاختبارات والاستخدام القديم يفضل شغال.
+  final AuditRecorder? audit;
   Future<BusinessData> load() async {
     final db = await database.database;
     return db.transaction((txn) async {
@@ -92,9 +97,22 @@ class BusinessLocalDataSource {
       if (matches.isEmpty) {
         throw const ValidationException(message: 'simple.product_missing');
       }
+      final before = (await txn.query('products',
+              where: 'id = ?', whereArgs: [product.id], limit: 1))
+          .single;
       final values = ProductModel.fromEntity(product).toMap()..remove('id');
       await txn
           .update('products', values, where: 'id = ?', whereArgs: [product.id]);
+      await audit?.record(
+        txn,
+        action: AuditAction.productUpdated,
+        entity: 'product',
+        entityId: product.id,
+        description: 'تعديل صنف ${product.name}: السعر '
+            '${(before['sellPrice'] as num).toStringAsFixed(2)} ← '
+            '${product.sellPrice.toStringAsFixed(2)}، الكمية '
+            '${before['stockQuantity']} ← ${product.stockQuantity}',
+      );
     });
   }
 

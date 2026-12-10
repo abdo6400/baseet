@@ -40,7 +40,17 @@ abstract class AppRoutes {
   static String supplierStatementPath(String id) =>
       '/purchases/supplier/${Uri.encodeComponent(id)}';
 
+  // الورديات
+  static const String shifts = '/shifts';
+  static String shiftDetailPath(String id) =>
+      '/shifts/detail/${Uri.encodeComponent(id)}';
+
+  // الموظفين وسجل التدقيق
+  static const String staff = '/more/staff';
+  static const String audit = '/more/audit';
+
   // Reports & Settings
+  static const String endOfDay = '/reports/end-of-day';
   static const String taxReport = '/reports/tax-report';
   static const String reports = '/reports';
   static const String more = '/more';
