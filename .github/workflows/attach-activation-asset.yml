@@ -21,9 +21,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh api /repos/${{ github.repository }}/actions/artifacts/16431433524/zip > apk.zip
-          ls -la apk.zip
-          unzip -o apk.zip -d out
+          gh run download 48603354533 -n Baseet-Activation-APK -D out
           ls -la out
       - name: Upload it to the release
         env:
