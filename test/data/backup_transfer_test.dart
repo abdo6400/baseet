@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:baseet/core/database/app_database.dart';
 import 'package:baseet/core/error/exceptions.dart';
 import 'package:baseet/features/business/data/datasources/business_local_datasource.dart';
+import 'package:baseet/core/services/actor_context.dart';
+import 'package:baseet/features/audit/data/datasources/audit_recorder.dart';
 import 'package:baseet/features/device_transfer/data/datasources/backup_datasource.dart';
 import 'package:baseet/features/device_transfer/data/datasources/local_transfer.dart';
 import 'package:baseet/features/inventory/data/datasources/inventory_local_datasource.dart';
@@ -14,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../domain/checkout_test.dart' show FixedContext, product;
+import '../support/audit_test_context.dart';
 
 void main() {
   sqfliteFfiInit();
@@ -54,6 +57,23 @@ void main() {
       whereArgs: ['license_device_id'],
     );
     expect(rows, hasLength(1));
+  });
+
+  test('النسخة الاحتياطية والاسترجاع بيتسجلوا في سجل التدقيق', () async {
+    backup = BackupDataSource(
+      database,
+      folder,
+      AuditRecorder(AuditTestContext(), MutableActorContext()),
+    );
+    final snapshot = await backup.export();
+    final exported = await db
+        .query('audit_log', where: 'action = ?', whereArgs: ['backupExported']);
+    expect(exported, hasLength(1));
+    await backup.restore(snapshot);
+    // الاسترجاع بيستبدل الجداول كلها بجداول الملف، فسطر الاسترجاع نفسه هو
+    // اللي بيفضل في السجل بعد العملية.
+    final rows = await db.query('audit_log');
+    expect(rows.map((row) => row['action']), ['backupRestored']);
   });
 
   test('backup roundtrip restores data and store name atomically', () async {
