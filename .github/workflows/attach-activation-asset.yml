@@ -26,4 +26,7 @@ jobs:
       - name: Upload it to the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload activation-v1.1.0 --repo "$GITHUB_REPOSITORY" out/app-release.apk#baseet-activation.apk --clobber
+        run: |
+          cp out/app-release.apk out/baseet-activation.apk
+          gh release delete-asset activation-v1.1.0 --repo "$GITHUB_REPOSITORY" app-release.apk --yes || true
+          gh release upload activation-v1.1.0 --repo "$GITHUB_REPOSITORY" out/baseet-activation.apk --clobber
