@@ -7,11 +7,11 @@ import 'package:baseet/features/more_settings/domain/usecases/restore_demo_data_
 import 'package:baseet/features/more_settings/presentation/blocs/data_management/data_management_bloc.dart';
 
 void initSettingsLocator(GetIt sl) {
-  sl.registerLazySingleton(() => SettingsLocalDataSource(sl()));
+  sl.registerLazySingleton(() => SettingsLocalDataSource(sl(), sl()));
   sl.registerLazySingleton<SettingsRepository>(
     () => SettingsRepositoryImpl(sl()),
   );
   sl.registerLazySingleton(() => ClearDataUseCase(sl()));
   sl.registerLazySingleton(() => RestoreDemoDataUseCase(sl()));
-  sl.registerFactory(() => DataManagementBloc(sl(), sl()));
+  sl.registerFactory(() => DataManagementBloc(sl(), sl(), sl()));
 }
