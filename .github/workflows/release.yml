@@ -1,0 +1,129 @@
+name: Publish release
+
+# وسم v* بينشر إصدار واحد فيه نسختين: مثبّت ويندوز و APK أندرويد،
+# بنفس مفتاح التوقيع اللي في أسرار الريبو عشان التحديث يتركب فوق القديم.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'الوسم اللي هننشر عليه (مثال v1.3.0)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.2'
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test test/data test/domain test/architecture
+      - run: flutter build windows --release
+      - name: Bundle C++ runtime
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $install = & $vswhere -latest -products * -property installationPath
+          $crt = Get-ChildItem -LiteralPath (Join-Path $install 'VC\Redist\MSVC') -Directory -Recurse |
+            Where-Object {
+              $_.Name -like 'Microsoft.VC*.CRT' -and
+              $_.FullName -match '[\\/]x64[\\/]' -and
+              $_.FullName -notmatch '[\\/]onecore[\\/]'
+            } | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $crt) { throw 'C++ runtime directory was not found.' }
+          Copy-Item -Path "$($crt.FullName)\*.dll" -Destination 'build\windows\x64\runner\Release'
+      - name: Package installer
+        shell: pwsh
+        run: |
+          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path -LiteralPath $compiler)) { choco install innosetup --no-progress -y }
+          $appVersion = ((Select-String -Path pubspec.yaml -Pattern '^version:').Line -split ':')[1].Trim() -split '\+' | Select-Object -First 1
+          & $compiler "/DAppVersion=$appVersion" windows\installer\baseet.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed.' }
+      - name: Rename installer
+        shell: pwsh
+        run: |
+          $version = ((Select-String -Path pubspec.yaml -Pattern '^version:').Line -split ':')[1].Trim() -split '\+' | Select-Object -First 1
+          $setup = Get-ChildItem -LiteralPath build\installer -Filter '*.exe' | Select-Object -First 1
+          Copy-Item $setup.FullName "build\installer\baseet-setup-$version.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: build/installer/baseet-setup-*.exe
+          if-no-files-found: error
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.2'
+          cache: true
+      - name: Set up release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::Release signing secrets are missing; refusing to publish a debug-signed APK."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+          cat > android/key.properties <<EOF
+          storeFile=upload-keystore.jks
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+      - run: flutter pub get
+      - run: flutter build apk --release
+      - name: Check the APK is signed with the release key
+        run: |
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
+          "$APKSIGNER" verify --print-certs "$APK" | head -5
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+  publish:
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-installer
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-apk
+          path: dist
+      - name: Rename the APK
+        run: mv dist/app-release.apk dist/baseet.apk
+      - name: Create the GitHub release with both files
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --title "بسيط $TAG" --notes "إصدار $TAG: شاشة دفع بالباقي، ورديات الكاشير، موظفين وصلاحيات، سجل تدقيق، وتقرير آخر اليوم."
+          gh release upload "$TAG" dist/*.exe dist/baseet.apk --clobber
