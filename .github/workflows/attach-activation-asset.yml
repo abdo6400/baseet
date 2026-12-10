@@ -21,9 +21,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh run download 48603354533 -n Baseet-Activation-APK -D out
+          gh run download 48603354533 --repo "$GITHUB_REPOSITORY" -n Baseet-Activation-APK -D out
           ls -la out
       - name: Upload it to the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload activation-v1.1.0 out/app-release.apk#baseet-activation.apk --clobber
+        run: gh release upload activation-v1.1.0 --repo "$GITHUB_REPOSITORY" out/app-release.apk#baseet-activation.apk --clobber
