@@ -6,6 +6,8 @@ import 'package:path/path.dart' as p;
 import 'package:baseet/core/database/app_database.dart';
 import 'package:baseet/core/error/exceptions.dart';
 import 'package:baseet/features/licensing/data/datasources/license_local_datasource.dart';
+import 'package:baseet/features/audit/data/datasources/audit_recorder.dart';
+import 'package:baseet/features/audit/domain/entities/audit_action.dart';
 
 import '../../domain/entities/backup_snapshot.dart';
 
@@ -67,10 +69,17 @@ class BackupDataSource {
   static const maxBytes = 32 * 1024 * 1024;
   final AppDatabase database;
   final Directory documents;
-  BackupDataSource(this.database, this.documents);
+
+  /// اختياري عشان الاختبارات والاستخدام القديم يفضل شغال.
+  final AuditRecorder? audit;
+
+  BackupDataSource(this.database, this.documents, [this.audit]);
   Never invalid() =>
       throw const ValidationException(message: 'simple.invalid_backup');
-  Future<BackupSnapshot> export() async {
+
+  /// [recordAudit] بيتقفل للنسخة اللي بتتحفظ تلقائيًا قبل الاسترجاع،
+  /// عشان السجل مايتزحمش بنسخ مش حد طلبها.
+  Future<BackupSnapshot> export({bool recordAudit = true}) async {
     final db = await database.database;
     final data = await db.transaction((txn) async {
       final rows = <String, dynamic>{};
@@ -86,6 +95,17 @@ class BackupDataSource {
         ))
             .map((row) => Map<String, Object?>.from(row))
             .toList();
+      }
+      if (recordAudit) {
+        await audit?.record(
+          txn,
+          action: AuditAction.backupExported,
+          entity: 'backup',
+          description:
+              'نسخة احتياطية: ${(rows['products'] as List).length} صنف، '
+              '${(rows['customers'] as List).length} عميل، '
+              '${(rows['orders'] as List).length} فاتورة',
+        );
       }
       return rows;
     });
@@ -228,7 +248,7 @@ class BackupDataSource {
     final db = await database.database;
     // Retain a recovery copy before replacing any local records.
     await documents.create(recursive: true);
-    final safety = await export();
+    final safety = await export(recordAudit: false);
     await File(p.join(documents.path, 'before-transfer.baseet'))
         .writeAsString(safety.contents, flush: true);
     final folder = Directory(
@@ -285,6 +305,15 @@ class BackupDataSource {
             await txn.insert(table, row);
           }
         }
+        // السطر بيتكتب بعد ما جداول الملف تتحط، عشان ما يتمسحش مع الجدول
+        // اللي جاي من النسخة نفسها.
+        await audit?.record(
+          txn,
+          action: AuditAction.backupRestored,
+          entity: 'backup',
+          description: 'استرجاع نسخة احتياطية بتاريخ '
+              '${verified.createdAt.toLocal().toString().substring(0, 16)}',
+        );
       });
     } catch (_) {
       // Only remove the unique attachment folder created by this operation.
