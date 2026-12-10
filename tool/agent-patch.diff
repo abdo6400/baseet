@@ -1,0 +1,4393 @@
+diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
+new file mode 100644
+index 0000000..48ed70f
+--- /dev/null
++++ b/.github/workflows/release.yml
+@@ -0,0 +1,129 @@
++name: Publish release
++
++# وسم v* بينشر إصدار واحد فيه نسختين: مثبّت ويندوز و APK أندرويد،
++# بنفس مفتاح التوقيع اللي في أسرار الريبو عشان التحديث يتركب فوق القديم.
++on:
++  push:
++    tags: ['v*']
++  workflow_dispatch:
++    inputs:
++      tag:
++        description: 'الوسم اللي هننشر عليه (مثال v1.3.0)'
++        required: true
++
++permissions:
++  contents: write
++
++jobs:
++  windows:
++    runs-on: windows-latest
++    timeout-minutes: 40
++    steps:
++      - uses: actions/checkout@v4
++      - uses: subosito/flutter-action@v2
++        with:
++          flutter-version: '3.50.2'
++          cache: true
++      - run: flutter pub get
++      - run: flutter analyze
++      - run: flutter test test/data test/domain test/architecture
++      - run: flutter build windows --release
++      - name: Bundle C++ runtime
++        shell: pwsh
++        run: |
++          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
++          $install = & $vswhere -latest -products * -property installationPath
++          $crt = Get-ChildItem -LiteralPath (Join-Path $install 'VC\Redist\MSVC') -Directory -Recurse |
++            Where-Object {
++              $_.Name -like 'Microsoft.VC*.CRT' -and
++              $_.FullName -match '[\\/]x64[\\/]' -and
++              $_.FullName -notmatch '[\\/]onecore[\\/]'
++            } | Sort-Object FullName -Descending | Select-Object -First 1
++          if (-not $crt) { throw 'C++ runtime directory was not found.' }
++          Copy-Item -Path "$($crt.FullName)\*.dll" -Destination 'build\windows\x64\runner\Release'
++      - name: Package installer
++        shell: pwsh
++        run: |
++          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
++          if (-not (Test-Path -LiteralPath $compiler)) { choco install innosetup --no-progress -y }
++          $appVersion = ((Select-String -Path pubspec.yaml -Pattern '^version:').Line -split ':')[1].Trim() -split '\+' | Select-Object -First 1
++          & $compiler "/DAppVersion=$appVersion" windows\installer\baseet.iss
++          if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed.' }
++      - name: Rename installer
++        shell: pwsh
++        run: |
++          $version = ((Select-String -Path pubspec.yaml -Pattern '^version:').Line -split ':')[1].Trim() -split '\+' | Select-Object -First 1
++          $setup = Get-ChildItem -LiteralPath build\installer -Filter '*.exe' | Select-Object -First 1
++          Copy-Item $setup.FullName "build\installer\baseet-setup-$version.exe"
++      - uses: actions/upload-artifact@v4
++        with:
++          name: windows-installer
++          path: build/installer/baseet-setup-*.exe
++          if-no-files-found: error
++
++  android:
++    runs-on: ubuntu-latest
++    timeout-minutes: 40
++    steps:
++      - uses: actions/checkout@v4
++      - uses: actions/setup-java@v4
++        with:
++          distribution: temurin
++          java-version: '17'
++      - uses: subosito/flutter-action@v2
++        with:
++          flutter-version: '3.50.2'
++          cache: true
++      - name: Set up release signing
++        env:
++          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
++          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
++          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
++          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
++        run: |
++          if [ -z "$KEYSTORE_BASE64" ]; then
++            echo "::error::Release signing secrets are missing; refusing to publish a debug-signed APK."
++            exit 1
++          fi
++          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
++          cat > android/key.properties <<EOF
++          storeFile=upload-keystore.jks
++          storePassword=$KEYSTORE_PASSWORD
++          keyAlias=$KEY_ALIAS
++          keyPassword=$KEY_PASSWORD
++          EOF
++      - run: flutter pub get
++      - run: flutter build apk --release
++      - name: Check the APK is signed with the release key
++        run: |
++          APK=build/app/outputs/flutter-apk/app-release.apk
++          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
++          "$APKSIGNER" verify --print-certs "$APK" | head -5
++      - uses: actions/upload-artifact@v4
++        with:
++          name: android-apk
++          path: build/app/outputs/flutter-apk/app-release.apk
++          if-no-files-found: error
++
++  publish:
++    needs: [windows, android]
++    runs-on: ubuntu-latest
++    steps:
++      - uses: actions/download-artifact@v4
++        with:
++          name: windows-installer
++          path: dist
++      - uses: actions/download-artifact@v4
++        with:
++          name: android-apk
++          path: dist
++      - name: Rename the APK
++        run: mv dist/app-release.apk dist/baseet.apk
++      - name: Create the GitHub release with both files
++        env:
++          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
++          TAG: ${{ github.event.inputs.tag || github.ref_name }}
++        run: |
++          gh release view "$TAG" >/dev/null 2>&1 || \
++            gh release create "$TAG" --title "بسيط $TAG" --notes "إصدار $TAG: شاشة دفع بالباقي، ورديات الكاشير، موظفين وصلاحيات، سجل تدقيق، وتقرير آخر اليوم."
++          gh release upload "$TAG" dist/*.exe dist/baseet.apk --clobber
+diff --git a/assets/translations/ar.json b/assets/translations/ar.json
+index 186ad28..f9cc7d9 100644
+--- a/assets/translations/ar.json
++++ b/assets/translations/ar.json
+@@ -228,7 +228,10 @@
+     "purchase_bad_cost": "سعر الشراء مش صح.",
+     "purchase_invalid_payment": "المبلغ المدفوع مش صح. الدفع كاش لازم يساوي الإجمالي.",
+     "supplier_payment_too_much": "المبلغ أكبر من اللي عليك للمورد.",
+-    "product_missing": "الصنف مش موجود."
++    "product_missing": "الصنف مش موجود.",
++    "shift_required": "لازم تفتح وردية الأول عشان تسجل بيع.",
++    "staff_required": "مفيش موظف محدد على الجهاز.",
++    "shift_closed": "الوردية اتقفلت. افتح وردية جديدة."
+   },
+   "simple": {
+     "purchases": "المشتريات",
+@@ -252,7 +255,7 @@
+     "settings": "الإعدادات",
+     "settings_hint": "اسم المحل واللغة وشكل التطبيق.",
+     "store_admin": "إدارة المتجر",
+-    "backup": "النسخ الاحتياطي",
++    "backup": "النسخ الاحتياطية",
+     "first_product": "ابدأ بإضافة أول منتج",
+     "first_product_hint": "اكتب اسم المنتج وسعر بيعه وكميته. بعدها تقدر تسجّل أول عملية بيع.",
+     "add_product": "إضافة منتج",
+@@ -312,7 +315,6 @@
+     "replace_warning": "البيانات القادمة هتحل محل بيانات الجهاز ده، ومش هتندمج معاها. أي تعديل موجود على الجهاز ده بس هيتم حذفه. هنحفظ نسخة للرجوع في مجلد بيانات التطبيق. احفظ نسخة منفصلة الأول لو محتاج تحتفظ بالنسختين.",
+     "replace_confirm": "استبدال البيانات",
+     "restored": "تم استقبال البيانات وتحديث القوائم.",
+-    "backup": "النسخ الاحتياطية",
+     "save_backup": "حفظ نسخة احتياطية",
+     "open_backup": "فتح نسخة احتياطية",
+     "backup_saved": "تم حفظ النسخة الاحتياطية.",
+@@ -392,7 +394,8 @@
+     "returns_total": "المرتجعات",
+     "net_sales": "صافي المبيعات",
+     "save_store": "حفظ بيانات المحل",
+-    "save_tax": "حفظ إعدادات الضريبة"
++    "save_tax": "حفظ إعدادات الضريبة",
++    "shifts": "الورديات"
+   },
+   "simple.theme_title": "ألوان التطبيق",
+   "simple.theme_hint": "اختار شكل التطبيق. التغيير بيتم على طول وبيتحفظ.",
+@@ -528,5 +531,176 @@
+     "left_days_two": "فاضل يومين",
+     "left_days_few": "فاضل {} أيام",
+     "left_days_many": "فاضل {} يوم"
+-  }
++  },
++  "staff": {
++    "title": "الموظفين والصلاحيات",
++    "add": "إضافة موظف",
++    "edit": "تعديل موظف",
++    "name": "الاسم",
++    "phone": "التليفون",
++    "role": "الدور",
++    "pin": "الرقم السري",
++    "pin_hint": "٤ لـ ٦ أرقام، اختياري",
++    "pin_keep_hint": "سيبه فاضي لو مش عايز تغيّره",
++    "permissions": "الصلاحيات",
++    "owner_all": "صاحب المحل له كل الصلاحيات",
++    "permission_count": "{0} صلاحية",
++    "active": "الموظف شغال",
++    "active_hint": "لو مقفول، مينفعش يدخل على الجهاز",
++    "has_pin": "له رقم سري",
++    "inactive": "موقوف",
++    "current": "على الجهاز",
++    "sign_in": "دخول",
++    "signed_in": "{0} بقى هو الموظف اللي على الجهاز",
++    "delete_title": "حذف موظف",
++    "delete_body": "تشيل {0} من الموظفين؟ عملياته القديمة تفضل في سجل التدقيق.",
++    "empty": "مفيش موظفين غير صاحب المحل",
++    "no_permission_title": "مش مسموح",
++    "no_permission_body": "«{0}» مش من ضمن صلاحيات {1}.",
++    "pin_title": "الرقم السري",
++    "pin_for": "اكتب الرقم السري بتاع {0}",
++    "pin_wrong": "الرقم السري غلط",
++    "error_name": "اكتب اسم الموظف",
++    "error_pin": "الرقم السري لازم يكون ٤ لـ ٦ أرقام",
++    "error_duplicate_name": "فيه موظف تاني بنفس الاسم",
++    "error_last_owner": "لازم يفضل صاحب محل واحد على الأقل",
++    "error_current_user": "مينفعش تحذف الموظف اللي على الجهاز",
++    "error_missing": "الموظف مش موجود",
++    "role_owner": "صاحب المحل",
++    "role_manager": "مدير",
++    "role_cashier": "كاشير",
++    "perm_sell": "يبيع",
++    "perm_price_override": "يعدّل سعر في السلة",
++    "perm_returns": "يعمل مرتجع",
++    "perm_purchases": "المشتريات والموردين",
++    "perm_inventory": "الأصناف والمخزون",
++    "perm_debts": "ديون العملاء",
++    "perm_reports": "التقارير",
++    "perm_shifts": "الورديات",
++    "perm_staff": "الموظفين والصلاحيات",
++    "perm_settings": "الإعدادات",
++    "perm_audit": "سجل التدقيق",
++    "perm_data_management": "مسح البيانات والنسخ الاحتياطي",
++    "title_hint": "كل واحد بيدخل برقمه السري، وصلاحياته بتحدد يقدر يعمل إيه."
++  },
++  "shift": {
++    "title": "الورديات",
++    "open": "فتح وردية",
++    "open_body": "الوردية هتفتح باسم {0}. اكتب رصيد الدرج اللي بتبدأ بيه.",
++    "opening_cash": "رصيد بداية الدرج",
++    "open_action": "افتح الوردية",
++    "close": "إقفال الوردية",
++    "close_action": "اقفل الوردية",
++    "counted_cash": "الجرد الفعلي",
++    "expected_cash": "المتوقع في الدرج",
++    "cash_sales": "مبيعات نقدية",
++    "card_sales": "مبيعات بطاقة",
++    "credit_sales": "آجل غير محصّل",
++    "down_payments": "دفعات مقدمة",
++    "debt_collected": "تحصيل ديون",
++    "cash_refunds": "نقد مرتجع",
++    "invoices": "فواتير",
++    "invoices_list": "فواتير الوردية",
++    "items": "الأصناف",
++    "sales_total": "إجمالي المبيعات",
++    "difference": "الفرق",
++    "no_difference": "الدرج مطابق",
++    "over": "زيادة في الدرج",
++    "short": "عجز في الدرج",
++    "notes": "ملاحظات الإقفال",
++    "staff": "الموظف",
++    "opened_at": "الفتح",
++    "closed_at": "الإقفال",
++    "time": "الوقت",
++    "history": "ورديات سابقة",
++    "no_history": "مفيش ورديات مقفولة لسه",
++    "none_open": "مفيش وردية مفتوحة",
++    "none_open_hint": "البيع بيتسجل على وردية. افتح وردية برصيد الدرج عشان تبدأ تبيع.",
++    "open_now": "مفتوحة دلوقتي",
++    "cash_in": "نقد داخل",
++    "details": "تفاصيل",
++    "opened_done": "الوردية اتفتحت",
++    "closed_done": "الوردية اتقفلت",
++    "detail_title": "تفاصيل الوردية",
++    "open_with": "الوردية مفتوحة",
++    "error_staff": "اختار الموظف الأول",
++    "error_amount": "اكتب مبلغ صحيح",
++    "error_already_open": "فيه وردية مفتوحة بالفعل",
++    "error_missing": "الوردية مش موجودة",
++    "error_closed": "الوردية مقفولة",
++    "error_counted": "اكتب الجرد الفعلي"
++  },
++  "audit": {
++    "title": "سجل التدقيق",
++    "range_all": "الكل",
++    "range_today": "النهاردة",
++    "range_week": "آخر ٧ أيام",
++    "range_month": "آخر ٣٠ يوم",
++    "all_staff": "كل الموظفين",
++    "empty": "مفيش عمليات مسجلة",
++    "empty_hint": "كل بيع ومرتجع وإقفال وردية بيتسجل هنا لوحده.",
++    "action_sale": "فاتورة بيع",
++    "action_sale_return": "مرتجع",
++    "action_invoice_void": "إلغاء فاتورة",
++    "action_debt_payment": "سند تحصيل",
++    "action_purchase": "فاتورة شراء",
++    "action_supplier_payment": "سداد مورد",
++    "action_customer_saved": "حفظ عميل",
++    "action_supplier_saved": "حفظ مورد",
++    "action_product_added": "صنف جديد",
++    "action_product_updated": "تعديل صنف",
++    "action_category_added": "قسم جديد",
++    "action_price_overridden": "تعديل سعر",
++    "action_shift_opened": "فتح وردية",
++    "action_shift_closed": "إقفال وردية",
++    "action_staff_saved": "حفظ موظف",
++    "action_staff_deleted": "حذف موظف",
++    "action_settings_updated": "تعديل إعدادات",
++    "action_data_cleared": "مسح البيانات",
++    "action_data_restored": "استرجاع بيانات تجريبية",
++    "action_backup_exported": "نسخة احتياطية",
++    "action_backup_restored": "استرجاع نسخة",
++    "action_csv_exported": "تصدير CSV"
++  },
++  "eod": {
++    "title": "تقرير آخر اليوم",
++    "today": "النهاردة",
++    "yesterday": "أمس",
++    "sales_section": "المبيعات",
++    "net_sales": "صافي المبيعات",
++    "invoices": "عدد الفواتير",
++    "average_invoice": "متوسط الفاتورة",
++    "net_profit": "الربح الصافي",
++    "tax": "الضريبة المحصّلة",
++    "payments_section": "التحصيل",
++    "returns_total": "المرتجعات",
++    "purchases_section": "المشتريات والديون",
++    "purchases_total": "مشتريات",
++    "supplier_payments": "سداد موردين",
++    "customer_debts": "ديون العملاء",
++    "drawer_section": "الدرج",
++    "counted_total": "إجمالي الجرد",
++    "shifts_section": "الورديات",
++    "staff_section": "مين باع إيه",
++    "top_products": "أكثر الأصناف مبيعًا",
++    "low_stock": "مخزون قرّب يخلص",
++    "no_low_stock": "المخزون كويس"
++  },
++  "csv": {
++    "export": "تصدير CSV",
++    "saved": "اتحفظ في {0}",
++    "cancelled": "التصدير اتلغى"
++  },
++  "sales": {
++    "invoice": "الفاتورة",
++    "method": "الدفع"
++  },
++  "checkout_before_tax": "الإجمالي قبل الضريبة",
++  "checkout_tax_line": "الضريبة ({0}%)",
++  "checkout_received_cash": "الفلوس المستلمة",
++  "checkout_change": "الباقي للعميل",
++  "checkout_remaining": "ناقص من الإجمالي",
++  "checkout_exact": "المبلغ بالظبط",
++  "checkout_pay_save": "دفع وحفظ",
++  "checkout_pay_print": "دفع وطباعة"
+ }
+diff --git a/assets/translations/en.json b/assets/translations/en.json
+index 7bfa7af..a806b05 100644
+--- a/assets/translations/en.json
++++ b/assets/translations/en.json
+@@ -228,7 +228,10 @@
+     "purchase_bad_cost": "Unit cost is not valid.",
+     "purchase_invalid_payment": "Paid amount is not valid. A cash purchase must be paid in full.",
+     "supplier_payment_too_much": "That is more than you owe this supplier.",
+-    "product_missing": "The product no longer exists."
++    "product_missing": "The product no longer exists.",
++    "shift_required": "Open a shift first to record a sale.",
++    "staff_required": "No staff member is set on this device.",
++    "shift_closed": "The shift is closed. Open a new one."
+   },
+   "simple": {
+     "purchases": "Purchases",
+@@ -252,7 +255,7 @@
+     "settings": "Settings",
+     "settings_hint": "Shop name, language and appearance.",
+     "store_admin": "Store management",
+-    "backup": "Backup",
++    "backup": "Backup files",
+     "first_product": "Start with your first product",
+     "first_product_hint": "Add a name, selling price and quantity. Then you can make your first sale.",
+     "add_product": "Add product",
+@@ -312,7 +315,6 @@
+     "replace_warning": "The incoming records replace this device’s records; they are not merged. Any changes made only on this device will be removed. A recovery copy is kept in the app’s data folder. Save a separate backup first if you need both copies.",
+     "replace_confirm": "Replace records",
+     "restored": "Records received. Your lists have been refreshed.",
+-    "backup": "Backup files",
+     "save_backup": "Save a backup file",
+     "open_backup": "Open a backup file",
+     "backup_saved": "Backup file saved.",
+@@ -392,7 +394,8 @@
+     "returns_total": "Returns",
+     "net_sales": "Net sales",
+     "save_store": "Save shop details",
+-    "save_tax": "Save tax settings"
++    "save_tax": "Save tax settings",
++    "shifts": "Shifts"
+   },
+   "simple.theme_title": "App colors",
+   "simple.theme_hint": "Pick how the app looks. Changes apply instantly and are saved.",
+@@ -528,5 +531,176 @@
+     "left_days_two": "2 days left",
+     "left_days_few": "{} days left",
+     "left_days_many": "{} days left"
+-  }
++  },
++  "staff": {
++    "title": "Staff & permissions",
++    "add": "Add staff",
++    "edit": "Edit staff",
++    "name": "Name",
++    "phone": "Phone",
++    "role": "Role",
++    "pin": "PIN",
++    "pin_hint": "4 to 6 digits, optional",
++    "pin_keep_hint": "Leave empty to keep the current PIN",
++    "permissions": "Permissions",
++    "owner_all": "The owner has every permission",
++    "permission_count": "{0} permissions",
++    "active": "Active",
++    "active_hint": "An inactive staff member cannot sign in",
++    "has_pin": "Has PIN",
++    "inactive": "Inactive",
++    "current": "On this device",
++    "sign_in": "Sign in",
++    "signed_in": "{0} is now signed in",
++    "delete_title": "Delete staff",
++    "delete_body": "Remove {0}? Their past operations stay in the audit log.",
++    "empty": "Only the owner is registered",
++    "no_permission_title": "Not allowed",
++    "no_permission_body": "{1} is not allowed to: {0}.",
++    "pin_title": "PIN",
++    "pin_for": "Enter the PIN for {0}",
++    "pin_wrong": "Wrong PIN",
++    "error_name": "Enter the staff name",
++    "error_pin": "The PIN must be 4 to 6 digits",
++    "error_duplicate_name": "Another staff member has the same name",
++    "error_last_owner": "At least one owner must remain",
++    "error_current_user": "You cannot delete the staff member on this device",
++    "error_missing": "Staff member not found",
++    "role_owner": "Owner",
++    "role_manager": "Manager",
++    "role_cashier": "Cashier",
++    "perm_sell": "Sell",
++    "perm_price_override": "Change a price in the cart",
++    "perm_returns": "Make returns",
++    "perm_purchases": "Purchases & suppliers",
++    "perm_inventory": "Products & stock",
++    "perm_debts": "Customer debts",
++    "perm_reports": "Reports",
++    "perm_shifts": "Shifts",
++    "perm_staff": "Staff & permissions",
++    "perm_settings": "Settings",
++    "perm_audit": "Audit log",
++    "perm_data_management": "Data & backup",
++    "title_hint": "Each person signs in with a PIN, and their permissions decide what they can do."
++  },
++  "shift": {
++    "title": "Shifts",
++    "open": "Open shift",
++    "open_body": "Opening a shift for {0}. Enter the cash in the drawer.",
++    "opening_cash": "Opening cash",
++    "open_action": "Open shift",
++    "close": "Close shift",
++    "close_action": "Close shift",
++    "counted_cash": "Counted cash",
++    "expected_cash": "Expected in drawer",
++    "cash_sales": "Cash sales",
++    "card_sales": "Card sales",
++    "credit_sales": "Unpaid credit",
++    "down_payments": "Down payments",
++    "debt_collected": "Debt collected",
++    "cash_refunds": "Cash refunds",
++    "invoices": "Invoices",
++    "invoices_list": "Shift invoices",
++    "items": "Items",
++    "sales_total": "Sales total",
++    "difference": "Difference",
++    "no_difference": "Drawer matches",
++    "over": "Over in drawer",
++    "short": "Short in drawer",
++    "notes": "Closing notes",
++    "staff": "Staff",
++    "opened_at": "Opened",
++    "closed_at": "Closed",
++    "time": "Time",
++    "history": "Past shifts",
++    "no_history": "No closed shifts yet",
++    "none_open": "No open shift",
++    "none_open_hint": "Sales belong to a shift. Open one with the drawer cash to start selling.",
++    "open_now": "Open now",
++    "cash_in": "Cash in",
++    "details": "Details",
++    "opened_done": "Shift opened",
++    "closed_done": "Shift closed",
++    "detail_title": "Shift details",
++    "open_with": "Shift open",
++    "error_staff": "Choose the staff member first",
++    "error_amount": "Enter a valid amount",
++    "error_already_open": "A shift is already open",
++    "error_missing": "Shift not found",
++    "error_closed": "The shift is already closed",
++    "error_counted": "Enter the counted cash"
++  },
++  "audit": {
++    "title": "Audit log",
++    "range_all": "All",
++    "range_today": "Today",
++    "range_week": "Last 7 days",
++    "range_month": "Last 30 days",
++    "all_staff": "All staff",
++    "empty": "No operations recorded",
++    "empty_hint": "Every sale, return and shift close lands here automatically.",
++    "action_sale": "Sale",
++    "action_sale_return": "Return",
++    "action_invoice_void": "Invoice voided",
++    "action_debt_payment": "Debt payment",
++    "action_purchase": "Purchase",
++    "action_supplier_payment": "Supplier payment",
++    "action_customer_saved": "Customer saved",
++    "action_supplier_saved": "Supplier saved",
++    "action_product_added": "Product added",
++    "action_product_updated": "Product updated",
++    "action_category_added": "Category added",
++    "action_price_overridden": "Price changed",
++    "action_shift_opened": "Shift opened",
++    "action_shift_closed": "Shift closed",
++    "action_staff_saved": "Staff saved",
++    "action_staff_deleted": "Staff deleted",
++    "action_settings_updated": "Settings updated",
++    "action_data_cleared": "Data cleared",
++    "action_data_restored": "Demo data restored",
++    "action_backup_exported": "Backup exported",
++    "action_backup_restored": "Backup restored",
++    "action_csv_exported": "CSV export"
++  },
++  "eod": {
++    "title": "End of day",
++    "today": "Today",
++    "yesterday": "Yesterday",
++    "sales_section": "Sales",
++    "net_sales": "Net sales",
++    "invoices": "Invoices",
++    "average_invoice": "Average invoice",
++    "net_profit": "Net profit",
++    "tax": "Tax collected",
++    "payments_section": "Collections",
++    "returns_total": "Returns",
++    "purchases_section": "Purchases & debts",
++    "purchases_total": "Purchases",
++    "supplier_payments": "Supplier payments",
++    "customer_debts": "Customer debts",
++    "drawer_section": "Cash drawer",
++    "counted_total": "Total counted",
++    "shifts_section": "Shifts",
++    "staff_section": "Who sold what",
++    "top_products": "Top products",
++    "low_stock": "Low stock",
++    "no_low_stock": "Stock levels are fine"
++  },
++  "csv": {
++    "export": "Export CSV",
++    "saved": "Saved to {0}",
++    "cancelled": "Export cancelled"
++  },
++  "sales": {
++    "invoice": "Invoice",
++    "method": "Payment"
++  },
++  "checkout_before_tax": "Total before tax",
++  "checkout_tax_line": "Tax ({0}%)",
++  "checkout_received_cash": "Cash received",
++  "checkout_change": "Change due",
++  "checkout_remaining": "Still due",
++  "checkout_exact": "Exact amount",
++  "checkout_pay_save": "Pay & save",
++  "checkout_pay_print": "Pay & print"
+ }
+diff --git a/lib/app/app.dart b/lib/app/app.dart
+index 9baf4cb..a1803dc 100644
+--- a/lib/app/app.dart
++++ b/lib/app/app.dart
+@@ -20,6 +20,8 @@ import 'package:baseet/features/pos/presentation/blocs/catalog/pos_catalog_bloc.
+ import 'package:baseet/features/reports/presentation/blocs/reports/reports_bloc.dart';
+ import 'package:baseet/features/notifications/presentation/cubits/notifications_cubit.dart';
+ import 'package:baseet/features/licensing/presentation/cubits/license_cubit.dart';
++import 'package:baseet/features/shifts/presentation/cubits/shifts_cubit.dart';
++import 'package:baseet/features/staff/presentation/cubits/staff_session_cubit.dart';
+ 
+ class BaseetApp extends StatelessWidget {
+   const BaseetApp({super.key});
+@@ -38,6 +40,11 @@ class BaseetApp extends StatelessWidget {
+         BlocProvider<NotificationsCubit>(
+             create: (_) => sl<NotificationsCubit>()..load()),
+         BlocProvider<LicenseCubit>(create: (_) => sl<LicenseCubit>()..load()),
++        // مين شغال على الجهاز، والوردية المفتوحة: الاتنين على مستوى البرنامج
++        // عشان الكاشير والتقارير يشوفوا نفس الحالة.
++        BlocProvider<StaffSessionCubit>(
++            create: (_) => sl<StaffSessionCubit>()..load()),
++        BlocProvider<ShiftsCubit>(create: (_) => sl<ShiftsCubit>()..load()),
+       ],
+       child: BlocBuilder<ThemeBloc, ThemeState>(
+         builder: (context, themeState) {
+diff --git a/lib/app/di/audit_locator.dart b/lib/app/di/audit_locator.dart
+new file mode 100644
+index 0000000..e42fc90
+--- /dev/null
++++ b/lib/app/di/audit_locator.dart
+@@ -0,0 +1,17 @@
++import 'package:get_it/get_it.dart';
++
++import 'package:baseet/features/audit/data/datasources/audit_local_datasource.dart';
++import 'package:baseet/features/audit/data/datasources/audit_recorder.dart';
++import 'package:baseet/features/audit/data/repositories/audit_repository_impl.dart';
++import 'package:baseet/features/audit/domain/repositories/audit_repository.dart';
++import 'package:baseet/features/audit/domain/usecases/get_audit_entries_usecase.dart';
++import 'package:baseet/features/audit/presentation/cubits/audit_cubit.dart';
++
++void initAuditLocator(GetIt sl) {
++  // السجل نفسه: بيتكتب من جوه معاملات العمليات التانية.
++  sl.registerLazySingleton(() => AuditRecorder(sl(), sl()));
++  sl.registerLazySingleton(() => AuditLocalDataSource(sl()));
++  sl.registerLazySingleton<AuditRepository>(() => AuditRepositoryImpl(sl()));
++  sl.registerLazySingleton(() => GetAuditEntriesUseCase(sl()));
++  sl.registerFactory(() => AuditCubit(sl()));
++}
+diff --git a/lib/app/di/business_locator.dart b/lib/app/di/business_locator.dart
+index 5727633..1b0fca3 100644
+--- a/lib/app/di/business_locator.dart
++++ b/lib/app/di/business_locator.dart
+@@ -17,7 +17,7 @@ import 'package:baseet/features/device_transfer/domain/repositories/transfer_rep
+ import 'package:baseet/features/device_transfer/presentation/cubits/transfer_cubit.dart';
+ 
+ Future<void> initBusinessLocator(GetIt sl) async {
+-  sl.registerLazySingleton(() => BusinessLocalDataSource(sl(), sl()));
++  sl.registerLazySingleton(() => BusinessLocalDataSource(sl(), sl(), sl()));
+   sl.registerLazySingleton<BusinessRepository>(
+       () => BusinessRepositoryImpl(sl()));
+   sl.registerLazySingleton(() => LoadBusinessUseCase(sl()));
+diff --git a/lib/app/di/debt_locator.dart b/lib/app/di/debt_locator.dart
+index 2dc7832..b2f2c68 100644
+--- a/lib/app/di/debt_locator.dart
++++ b/lib/app/di/debt_locator.dart
+@@ -15,7 +15,7 @@ import 'package:baseet/features/debt_ledger/presentation/blocs/payment_voucher/p
+ void initDebtLocator(GetIt sl) {
+   // Datasource
+   sl.registerLazySingleton<DebtLocalDataSource>(
+-      () => DebtLocalDataSourceImpl(database: sl(), context: sl()));
++      () => DebtLocalDataSourceImpl(database: sl(), context: sl(), audit: sl()));
+ 
+   // Repository
+   sl.registerLazySingleton<DebtRepository>(() => DebtRepositoryImpl(sl()));
+diff --git a/lib/app/di/global_locator.dart b/lib/app/di/global_locator.dart
+index 7f608d6..f5b9a9a 100644
+--- a/lib/app/di/global_locator.dart
++++ b/lib/app/di/global_locator.dart
+@@ -1,4 +1,5 @@
+ import 'package:get_it/get_it.dart';
++import 'package:baseet/core/services/actor_context.dart';
+ import 'package:baseet/core/services/operation_context.dart';
+ import 'package:shared_preferences/shared_preferences.dart';
+ import 'package:baseet/core/database/app_database.dart';
+@@ -14,6 +15,9 @@ Future<void> initGlobalLocator(GetIt sl) async {
+   sl.registerLazySingleton<OperationContext>(
+       () => const SystemOperationContext());
+ 
++  // مين بيعمل العمليات دلوقتي: بيتحدّث مع جلسة الموظف.
++  sl.registerLazySingleton<ActorContext>(() => MutableActorContext());
++
+   // SQLite Database
+   final appDb = AppDatabase();
+   await appDb.init(seedIfEmpty: const bool.fromEnvironment('DEMO_MODE'));
+diff --git a/lib/app/di/locator.dart b/lib/app/di/locator.dart
+index 3c828d8..f4b7a37 100644
+--- a/lib/app/di/locator.dart
++++ b/lib/app/di/locator.dart
+@@ -14,6 +14,9 @@ import 'package:baseet/app/di/notifications_locator.dart';
+ import 'package:baseet/app/di/purchases_locator.dart';
+ import 'package:baseet/app/di/returns_locator.dart';
+ import 'package:baseet/app/di/license_locator.dart';
++import 'package:baseet/app/di/audit_locator.dart';
++import 'package:baseet/app/di/staff_locator.dart';
++import 'package:baseet/app/di/shifts_locator.dart';
+ 
+ Future<void> initLocator() async {
+   final sl = GetIt.instance;
+@@ -22,6 +25,10 @@ Future<void> initLocator() async {
+   sl.registerLazySingleton<CatalogRepository>(
+       () => CatalogRepositoryImpl(sl()));
+   sl.registerLazySingleton(() => GetCategoriesUseCase(sl()));
++  // سجل التدقيق والموظفين والورديات الأول: الفاتورة والمرتجع بيكتبوا فيهم.
++  initAuditLocator(sl);
++  initStaffLocator(sl);
++  initShiftsLocator(sl);
+   initPosLocator(sl);
+   initDebtLocator(sl);
+   initInventoryLocator(sl);
+diff --git a/lib/app/di/pos_locator.dart b/lib/app/di/pos_locator.dart
+index c52c05f..f8bf185 100644
+--- a/lib/app/di/pos_locator.dart
++++ b/lib/app/di/pos_locator.dart
+@@ -13,8 +13,8 @@ import 'package:baseet/features/pos/presentation/blocs/checkout/checkout_bloc.da
+ 
+ void initPosLocator(GetIt sl) {
+   // Datasource
+-  sl.registerLazySingleton<PosLocalDataSource>(
+-      () => PosLocalDataSourceImpl(database: sl(), context: sl()));
++  sl.registerLazySingleton<PosLocalDataSource>(() =>
++      PosLocalDataSourceImpl(database: sl(), context: sl(), audit: sl()));
+ 
+   // Repository
+   sl.registerLazySingleton<PosRepository>(() => PosRepositoryImpl(sl()));
+diff --git a/lib/app/di/purchases_locator.dart b/lib/app/di/purchases_locator.dart
+index 3a4a36e..dd569cf 100644
+--- a/lib/app/di/purchases_locator.dart
++++ b/lib/app/di/purchases_locator.dart
+@@ -8,7 +8,7 @@ import 'package:baseet/features/purchases/presentation/cubits/purchases_cubit.da
+ import 'package:baseet/features/purchases/presentation/cubits/supplier_statement_cubit.dart';
+ 
+ void initPurchasesLocator(GetIt sl) {
+-  sl.registerLazySingleton(() => PurchasesLocalDataSource(sl(), sl()));
++  sl.registerLazySingleton(() => PurchasesLocalDataSource(sl(), sl(), sl()));
+   sl.registerLazySingleton<PurchasesRepository>(
+       () => PurchasesRepositoryImpl(sl()));
+   sl.registerLazySingleton(() => GetSuppliersUseCase(sl()));
+diff --git a/lib/app/di/reports_locator.dart b/lib/app/di/reports_locator.dart
+index 36b4243..fc956e0 100644
+--- a/lib/app/di/reports_locator.dart
++++ b/lib/app/di/reports_locator.dart
+@@ -4,13 +4,15 @@ import 'package:baseet/features/reports/data/repositories/reports_repository_imp
+ import 'package:baseet/features/reports/domain/repositories/reports_repository.dart';
+ import 'package:baseet/features/reports/domain/usecases/get_report_summary_usecase.dart';
+ import 'package:baseet/features/reports/domain/usecases/get_tax_summary_usecase.dart';
++import 'package:baseet/features/reports/domain/usecases/get_end_of_day_usecase.dart';
++import 'package:baseet/features/reports/presentation/cubits/end_of_day_cubit.dart';
+ import 'package:baseet/features/reports/presentation/cubits/tax_report_cubit.dart';
+ import 'package:baseet/features/reports/presentation/blocs/reports/reports_bloc.dart';
+ 
+ void initReportsLocator(GetIt sl) {
+   // Datasource
+-  sl.registerLazySingleton<ReportsLocalDataSource>(
+-      () => ReportsLocalDataSourceImpl(database: sl(), context: sl()));
++  sl.registerLazySingleton<ReportsLocalDataSource>(() =>
++      ReportsLocalDataSourceImpl(database: sl(), context: sl(), shifts: sl()));
+ 
+   // Repository
+   sl.registerLazySingleton<ReportsRepository>(
+@@ -19,6 +21,8 @@ void initReportsLocator(GetIt sl) {
+   // UseCases
+   sl.registerLazySingleton(() => GetReportSummaryUseCase(sl()));
+   sl.registerLazySingleton(() => GetTaxSummaryUseCase(sl()));
++  sl.registerLazySingleton(() => GetEndOfDayUseCase(sl()));
++  sl.registerFactory(() => EndOfDayCubit(getReport: sl()));
+   sl.registerFactory(() => TaxReportCubit(sl()));
+ 
+   // BLoCs
+diff --git a/lib/app/di/returns_locator.dart b/lib/app/di/returns_locator.dart
+index 258ef50..48dac9e 100644
+--- a/lib/app/di/returns_locator.dart
++++ b/lib/app/di/returns_locator.dart
+@@ -6,7 +6,7 @@ import 'package:baseet/features/returns/domain/usecases/create_return_usecase.da
+ import 'package:baseet/features/returns/presentation/cubits/returns_cubit.dart';
+ 
+ void initReturnsLocator(GetIt sl) {
+-  sl.registerLazySingleton(() => ReturnsLocalDataSource(sl(), sl()));
++  sl.registerLazySingleton(() => ReturnsLocalDataSource(sl(), sl(), sl()));
+   sl.registerLazySingleton<ReturnsRepository>(
+       () => ReturnsRepositoryImpl(sl()));
+   sl.registerLazySingleton(() => CreateReturnUseCase(sl()));
+diff --git a/lib/app/di/shifts_locator.dart b/lib/app/di/shifts_locator.dart
+new file mode 100644
+index 0000000..ad035d0
+--- /dev/null
++++ b/lib/app/di/shifts_locator.dart
+@@ -0,0 +1,31 @@
++import 'package:get_it/get_it.dart';
++
++import 'package:baseet/features/shifts/data/datasources/shift_local_datasource.dart';
++import 'package:baseet/features/shifts/data/repositories/shift_repository_impl.dart';
++import 'package:baseet/features/shifts/domain/repositories/shift_repository.dart';
++import 'package:baseet/features/shifts/domain/usecases/shift_usecases.dart';
++import 'package:baseet/features/shifts/presentation/cubits/shift_detail_cubit.dart';
++import 'package:baseet/features/shifts/presentation/cubits/shifts_cubit.dart';
++
++void initShiftsLocator(GetIt sl) {
++  sl.registerLazySingleton(() => ShiftLocalDataSource(sl(), sl(), sl()));
++  sl.registerLazySingleton<ShiftRepository>(() => ShiftRepositoryImpl(sl()));
++
++  sl.registerLazySingleton(() => GetCurrentShiftUseCase(sl()));
++  sl.registerLazySingleton(() => GetShiftsUseCase(sl()));
++  sl.registerLazySingleton(() => GetShiftTotalsUseCase(sl()));
++  sl.registerLazySingleton(() => GetShiftInvoicesUseCase(sl()));
++  sl.registerLazySingleton(() => OpenShiftUseCase(sl()));
++  sl.registerLazySingleton(() => CloseShiftUseCase(sl()));
++
++  // الوردية المفتوحة مشترك فيها بين الكاشير وشاشة الورديات.
++  sl.registerLazySingleton(() => ShiftsCubit(
++        getCurrent: sl(),
++        getShifts: sl(),
++        getTotals: sl(),
++        openShift: sl(),
++        closeShift: sl(),
++      ));
++  sl.registerFactory(
++      () => ShiftDetailCubit(getTotals: sl(), getInvoices: sl()));
++}
+diff --git a/lib/app/di/staff_locator.dart b/lib/app/di/staff_locator.dart
+new file mode 100644
+index 0000000..96185b3
+--- /dev/null
++++ b/lib/app/di/staff_locator.dart
+@@ -0,0 +1,32 @@
++import 'package:get_it/get_it.dart';
++
++import 'package:baseet/features/staff/data/datasources/staff_local_datasource.dart';
++import 'package:baseet/features/staff/data/repositories/staff_repository_impl.dart';
++import 'package:baseet/features/staff/domain/repositories/staff_repository.dart';
++import 'package:baseet/features/staff/domain/usecases/staff_usecases.dart';
++import 'package:baseet/features/staff/presentation/cubits/staff_cubit.dart';
++import 'package:baseet/features/staff/presentation/cubits/staff_session_cubit.dart';
++
++void initStaffLocator(GetIt sl) {
++  sl.registerLazySingleton(() => StaffLocalDataSource(sl(), sl(), sl()));
++  sl.registerLazySingleton<StaffRepository>(() => StaffRepositoryImpl(sl()));
++
++  sl.registerLazySingleton(() => GetStaffUseCase(sl()));
++  sl.registerLazySingleton(() => SaveStaffUseCase(sl()));
++  sl.registerLazySingleton(() => DeleteStaffUseCase(sl()));
++  sl.registerLazySingleton(() => VerifyStaffPinUseCase(sl()));
++  sl.registerLazySingleton(() => GetStaffSessionUseCase(sl()));
++  sl.registerLazySingleton(() => SetStaffSessionUseCase(sl()));
++
++  sl.registerFactory(() => StaffCubit(
++        getStaff: sl(),
++        saveStaff: sl(),
++        deleteStaff: sl(),
++      ));
++  // الجلسة واحدة على مستوى البرنامج: كل الشاشات بتقرا منها مين بيبيع.
++  sl.registerLazySingleton(() => StaffSessionCubit(
++        getSession: sl(),
++        setSession: sl(),
++        verifyPin: sl(),
++      ));
++}
+diff --git a/lib/app/router/app_routes.dart b/lib/app/router/app_routes.dart
+index ca55cff..a62d83d 100644
+--- a/lib/app/router/app_routes.dart
++++ b/lib/app/router/app_routes.dart
+@@ -40,7 +40,17 @@ abstract class AppRoutes {
+   static String supplierStatementPath(String id) =>
+       '/purchases/supplier/${Uri.encodeComponent(id)}';
+ 
++  // الورديات
++  static const String shifts = '/shifts';
++  static String shiftDetailPath(String id) =>
++      '/shifts/detail/${Uri.encodeComponent(id)}';
++
++  // الموظفين وسجل التدقيق
++  static const String staff = '/more/staff';
++  static const String audit = '/more/audit';
++
+   // Reports & Settings
++  static const String endOfDay = '/reports/end-of-day';
+   static const String taxReport = '/reports/tax-report';
+   static const String reports = '/reports';
+   static const String more = '/more';
+diff --git a/lib/app/router/route_config.dart b/lib/app/router/route_config.dart
+index 875f6af..24691fa 100644
+--- a/lib/app/router/route_config.dart
++++ b/lib/app/router/route_config.dart
+@@ -40,6 +40,16 @@ import 'package:baseet/features/reports/presentation/pages/reports_page.dart';
+ import 'package:baseet/features/reports/presentation/pages/tax_report_page.dart';
+ import 'package:baseet/features/reports/presentation/cubits/tax_report_cubit.dart';
+ import 'package:baseet/features/splash/presentation/pages/splash_page.dart';
++import 'package:baseet/features/audit/presentation/cubits/audit_cubit.dart';
++import 'package:baseet/features/audit/presentation/pages/audit_log_page.dart';
++import 'package:baseet/features/reports/presentation/cubits/end_of_day_cubit.dart';
++import 'package:baseet/features/reports/presentation/pages/end_of_day_page.dart';
++import 'package:baseet/features/shifts/domain/entities/shift.dart';
++import 'package:baseet/features/shifts/presentation/cubits/shift_detail_cubit.dart';
++import 'package:baseet/features/shifts/presentation/pages/shift_detail_page.dart';
++import 'package:baseet/features/shifts/presentation/pages/shifts_page.dart';
++import 'package:baseet/features/staff/presentation/cubits/staff_cubit.dart';
++import 'package:baseet/features/staff/presentation/pages/staff_page.dart';
+ import 'package:baseet/app/router/app_routes.dart';
+ import 'package:baseet/features/licensing/presentation/pages/activation_page.dart';
+ 
+@@ -194,6 +204,11 @@ class AppRouter {
+                       builder: (context, state) => BlocProvider(
+                           create: (_) => sl<TaxReportCubit>()..load(),
+                           child: const TaxReportPage())),
++                  GoRoute(
++                      path: 'end-of-day',
++                      builder: (context, state) => BlocProvider(
++                          create: (_) => sl<EndOfDayCubit>()..load(),
++                          child: const EndOfDayPage())),
+                 ],
+               ),
+             ],
+@@ -247,6 +262,41 @@ class AppRouter {
+                       builder: (context, state) => BlocProvider(
+                           create: (_) => sl<TransferCubit>(),
+                           child: const TransferPage())),
++                  GoRoute(
++                      path: 'staff',
++                      builder: (context, state) => BlocProvider(
++                          create: (_) => sl<StaffCubit>(),
++                          child: const StaffPage())),
++                  GoRoute(
++                      path: 'audit',
++                      builder: (context, state) => BlocProvider(
++                          create: (_) => sl<AuditCubit>(),
++                          // فلتر السجل بيختار الموظف من قائمة الموظفين.
++                          child: BlocProvider(
++                              create: (_) => sl<StaffCubit>()..load(),
++                              child: const AuditLogPage()))),
++                ],
++              ),
++            ],
++          ),
++          // Branch 7: الورديات
++          StatefulShellBranch(
++            routes: [
++              GoRoute(
++                path: AppRoutes.shifts,
++                builder: (context, state) => const ShiftsPage(),
++                routes: [
++                  GoRoute(
++                    path: 'detail/:id',
++                    parentNavigatorKey: ConstantsManager.rootNavigatorKey,
++                    builder: (context, state) {
++                      final shift = state.extra as Shift;
++                      return BlocProvider(
++                        create: (_) => sl<ShiftDetailCubit>(),
++                        child: ShiftDetailPage(shift: shift),
++                      );
++                    },
++                  ),
+                 ],
+               ),
+             ],
+diff --git a/lib/core/common/widgets/layout/main_layout_page.dart b/lib/core/common/widgets/layout/main_layout_page.dart
+index 4588a6d..c7d2cfd 100644
+--- a/lib/core/common/widgets/layout/main_layout_page.dart
++++ b/lib/core/common/widgets/layout/main_layout_page.dart
+@@ -17,7 +17,8 @@ class MainLayoutPage extends StatelessWidget {
+     'simple.products',
+     'simple.reports',
+     'simple.purchases',
+-    'simple.settings'
++    'simple.settings',
++    'simple.shifts'
+   ];
+   static const icons = [
+     Icons.home_outlined,
+@@ -26,12 +27,13 @@ class MainLayoutPage extends StatelessWidget {
+     Icons.inventory_2_outlined,
+     Icons.bar_chart_outlined,
+     Icons.receipt_long_outlined,
+-    Icons.settings_outlined
++    Icons.settings_outlined,
++    Icons.point_of_sale_outlined
+   ];
+ 
+   /// ترتيب الشريط الجانبي: جهات الشغل الأساسية الأول،
+   /// والحاجات الإدارية تحت.
+-  static const railMain = [0, 1, 3, 2, 5, 4];
++  static const railMain = [0, 1, 7, 3, 2, 5, 4];
+ 
+   void select(BuildContext context, int index) {
+     context.read<BusinessCubit>().load();
+diff --git a/lib/core/database/app_database.dart b/lib/core/database/app_database.dart
+index 7ec5445..124e987 100644
+--- a/lib/core/database/app_database.dart
++++ b/lib/core/database/app_database.dart
+@@ -24,7 +24,7 @@ class AppDatabase {
+ 
+     final db = await openDatabase(
+       path,
+-      version: 7,
++      version: 8,
+       onUpgrade: upgradeSchema,
+       onCreate: (db, version) async {
+         await createSchema(db);
+@@ -86,6 +86,42 @@ class AppDatabase {
+       await _addColumnIfMissing(
+           db, 'sales_returns', 'taxAmount', 'REAL NOT NULL DEFAULT 0');
+     }
++    // 8: الموظفين والصلاحيات، الورديات، وسجل التدقيق. والفاتورة بقت
++    // مربوطة بالوردية والموظف اللي باع، عشان «مين باع إيه» يبقى مسجّل.
++    if (oldVersion < 8) {
++      await db.execute(_staffTable);
++      await db.execute(_shiftsTable);
++      await db.execute(_auditTable);
++      await _addColumnIfMissing(db, 'orders', 'shiftId', 'TEXT');
++      await _addColumnIfMissing(db, 'orders', 'staffId', 'TEXT');
++      await _addColumnIfMissing(db, 'orders', 'staffName', 'TEXT');
++      await _addColumnIfMissing(db, 'sales_returns', 'shiftId', 'TEXT');
++      await _addColumnIfMissing(db, 'sales_returns', 'staffId', 'TEXT');
++      await _addColumnIfMissing(db, 'sales_returns', 'staffName', 'TEXT');
++      await _addColumnIfMissing(db, 'debt_transactions', 'shiftId', 'TEXT');
++      await _addColumnIfMissing(db, 'debt_transactions', 'staffId', 'TEXT');
++      await _addColumnIfMissing(db, 'debt_transactions', 'staffName', 'TEXT');
++      await _ensureOwnerStaff(db);
++    }
++  }
++
++  /// أول موظف: صاحب المحل، بكل الصلاحيات ومن غير رقم سري، عشان البرنامج
++  /// يشتغل من أول لحظة من غير ما حد يقف على شاشة قفل.
++  static Future<void> _ensureOwnerStaff(DatabaseExecutor db) async {
++    final rows = await db.rawQuery('SELECT COUNT(*) AS count FROM staff');
++    final count = (rows.first['count'] as num?)?.toInt() ?? 0;
++    if (count > 0) return;
++    await db.insert('staff', {
++      'id': 'staff_owner',
++      'name': 'المدير',
++      'role': 'owner',
++      'permissions': '',
++      'pinHash': null,
++      'pinSalt': null,
++      'isActive': 1,
++      'phone': null,
++      'createdAt': DateTime.now().toIso8601String(),
++    });
+   }
+ 
+   /// إشعارات التطبيق: كل إشعار ليه مفتاح فريد عشان ميتكررش.
+@@ -115,7 +151,10 @@ class AppDatabase {
+         cashRefund REAL NOT NULL DEFAULT 0,
+         debtReduction REAL NOT NULL DEFAULT 0,
+         reason TEXT,
+-        isVoid INTEGER NOT NULL DEFAULT 0
++        isVoid INTEGER NOT NULL DEFAULT 0,
++        shiftId TEXT,
++        staffId TEXT,
++        staffName TEXT
+       );
+ 
+       CREATE TABLE IF NOT EXISTS sales_return_items (
+@@ -144,6 +183,61 @@ class AppDatabase {
+       )
+     ''';
+ 
++  /// الموظفين: كل واحد له دور وصلاحيات، ورقم سري اختياري.
++  static const String _staffTable = '''
++      CREATE TABLE IF NOT EXISTS staff (
++        id TEXT PRIMARY KEY,
++        name TEXT NOT NULL,
++        role TEXT NOT NULL,
++        permissions TEXT NOT NULL DEFAULT '',
++        pinHash TEXT,
++        pinSalt TEXT,
++        isActive INTEGER NOT NULL DEFAULT 1,
++        phone TEXT,
++        createdAt TEXT NOT NULL
++      )
++    ''';
++
++  /// الورديات: كل وردية بتفتح برصيد نقدي، وبتتقفل بجرد فعلي، والفرق بينهم
++  /// بيتسجل. الفواتير بتتربط بالوردية عشان نعرف كل وردية باعت إيه.
++  static const String _shiftsTable = '''
++      CREATE TABLE IF NOT EXISTS shifts (
++        id TEXT PRIMARY KEY,
++        staffId TEXT NOT NULL,
++        staffName TEXT NOT NULL,
++        openedAt TEXT NOT NULL,
++        closedAt TEXT,
++        openingCash REAL NOT NULL DEFAULT 0,
++        countedCash REAL,
++        expectedCash REAL,
++        difference REAL,
++        status TEXT NOT NULL DEFAULT 'open',
++        closedByStaffId TEXT,
++        closedByName TEXT,
++        notes TEXT
++      )
++    ''';
++
++  /// سجل التدقيق: كل عملية بتحصل في البرنامج بتتسجل هنا بمين عملها وامتى.
++  /// السجل بيضيف بس، ومفيش تعديل أو حذف عليه من الواجهة.
++  static const String _auditTable = '''
++      CREATE TABLE IF NOT EXISTS audit_log (
++        id TEXT PRIMARY KEY,
++        at TEXT NOT NULL,
++        staffId TEXT,
++        staffName TEXT NOT NULL,
++        action TEXT NOT NULL,
++        entity TEXT NOT NULL,
++        entityId TEXT,
++        description TEXT NOT NULL,
++        amount REAL,
++        reference TEXT
++      );
++
++      CREATE INDEX IF NOT EXISTS idx_audit_at ON audit_log(at DESC);
++      CREATE INDEX IF NOT EXISTS idx_audit_action ON audit_log(action)
++    ''';
++
+   /// المشتريات والموردين: مورد، فاتورة شراء برأس وسطور، ودفعات الموردين.
+   static const String _purchasesTables = '''
+       CREATE TABLE IF NOT EXISTS suppliers (
+@@ -250,7 +344,9 @@ class AppDatabase {
+         date TEXT NOT NULL,
+         notes TEXT,
+         remainingBalance REAL NOT NULL,
+-        receiptPath TEXT
++        receiptPath TEXT,
++        shiftId TEXT,
++        staffId TEXT
+       )
+     ''');
+ 
+@@ -270,13 +366,19 @@ class AppDatabase {
+         receiptPath TEXT,
+         taxAmount REAL NOT NULL DEFAULT 0,
+         taxRate REAL NOT NULL DEFAULT 0,
+-        status TEXT NOT NULL DEFAULT 'completed'
++        status TEXT NOT NULL DEFAULT 'completed',
++        shiftId TEXT,
++        staffId TEXT,
++        staffName TEXT
+       )
+     ''');
+ 
+     await db.execute(_returnsTables);
+     await db.execute(_purchasesTables);
+     await db.execute(_stockMovementsTable);
++    await db.execute(_staffTable);
++    await db.execute(_shiftsTable);
++    await db.execute(_auditTable);
+ 
+     // 6. Order Items
+     await db.execute('''
+@@ -292,6 +394,9 @@ class AppDatabase {
+         customPrice REAL NOT NULL
+       )
+     ''');
++
++    // صاحب المحل بيتزرع مع أول إنشاء للجداول، فالبرنامج يشتغل من أول لحظة.
++    await _ensureOwnerStaff(db);
+   }
+ 
+   Future<void> _seedInitialData(DatabaseExecutor db) async {
+diff --git a/lib/core/services/actor_context.dart b/lib/core/services/actor_context.dart
+new file mode 100644
+index 0000000..573f461
+--- /dev/null
++++ b/lib/core/services/actor_context.dart
+@@ -0,0 +1,37 @@
++/// مين اللي بيعمل العملية دلوقتي: الموظف اللي فاتح البرنامج على الجهاز ده.
++///
++/// بيتسجل مع كل عملية في سجل التدقيق ومع كل فاتورة ووردية، عشان أي حركة
++/// يبقى معروف مين عملها. لو مفيش موظف محدد بعد (أول تشغيل)، بيبقى النظام.
++class Actor {
++  final String id;
++  final String name;
++  const Actor({required this.id, required this.name});
++
++  static const Actor system = Actor(id: 'system', name: 'النظام');
++
++  bool get isSystem => id == system.id;
++
++  @override
++  bool operator ==(Object other) =>
++      other is Actor && other.id == id && other.name == name;
++
++  @override
++  int get hashCode => Object.hash(id, name);
++}
++
++abstract class ActorContext {
++  Actor get actor;
++  void setActor(Actor actor);
++}
++
++class MutableActorContext implements ActorContext {
++  MutableActorContext([Actor initial = Actor.system]) : _actor = initial;
++
++  Actor _actor;
++
++  @override
++  Actor get actor => _actor;
++
++  @override
++  void setActor(Actor actor) => _actor = actor;
++}
+diff --git a/lib/core/services/csv_saver.dart b/lib/core/services/csv_saver.dart
+new file mode 100644
+index 0000000..2e6570e
+--- /dev/null
++++ b/lib/core/services/csv_saver.dart
+@@ -0,0 +1,29 @@
++import 'dart:convert';
++import 'dart:typed_data';
++
++import 'package:file_picker/file_picker.dart';
++
++/// حفظ ملف CSV في مكان يختاره المستخدم، بنفس طريقة حفظ النسخة الاحتياطية:
++/// نافذة حفظ على ويندوز، و«حفظ في» على أندرويد.
++///
++/// بيرجّع مسار الملف اللي اتكتب، أو null لو المستخدم قفل النافذة.
++class CsvSaver {
++  const CsvSaver();
++
++  Future<String?> save({required String fileName, required String content}) async {
++    final result = await FilePicker.saveFile(
++      fileName: fileName,
++      allowedExtensions: const ['csv'],
++      bytes: Uint8List.fromList(utf8.encode(content)),
++    );
++    if (result == null) return null;
++    return result.isScheme('file') ? result.toFilePath() : result.toString();
++  }
++
++  /// اسم ملف بالتاريخ عشان التصدير المتكرر ما يدوسش على اللي قبله.
++  static String datedName(String prefix, DateTime at) {
++    String two(int n) => n.toString().padLeft(2, '0');
++    return '$prefix-${at.year}${two(at.month)}${two(at.day)}'
++        '-${two(at.hour)}${two(at.minute)}.csv';
++  }
++}
+diff --git a/lib/core/services/shift_tagger.dart b/lib/core/services/shift_tagger.dart
+new file mode 100644
+index 0000000..ecd98d1
+--- /dev/null
++++ b/lib/core/services/shift_tagger.dart
+@@ -0,0 +1,52 @@
++import 'package:sqflite/sqflite.dart';
++
++/// بيلزق الوردية المفتوحة والموظف الشغال على مستند اتحفظ للتو.
++///
++/// المرتجعات وسندات القبض بتتحفظ من شاشات مش بتعرف حاجة عن الوردية،
++/// ولو المستند طلع من غير وردية الدرج بتاع الوردية هيطلع ناقص. الفانكشن دي
++/// بتقرا الوردية المفتوحة والموظف الحالي جوه نفس المعاملة وبتحطهم على السطر.
++Future<void> tagWithOpenShift(
++  DatabaseExecutor txn,
++  String table,
++  String id,
++) async {
++  final shifts = await txn.query('shifts',
++      columns: ['id', 'staffId', 'staffName'],
++      where: "status = 'open'",
++      orderBy: 'openedAt DESC',
++      limit: 1);
++  final shiftId = shifts.isEmpty ? null : shifts.single['id'] as String?;
++  String? staffId = shifts.isEmpty ? null : shifts.single['staffId'] as String?;
++  String? staffName =
++      shifts.isEmpty ? null : shifts.single['staffName'] as String?;
++
++  // الموظف اللي على الجهاز دلوقتي أدق من اللي فتح الوردية.
++  final session = await txn.query('store_settings',
++      where: 'key = ?', whereArgs: ['activeStaffId'], limit: 1);
++  final activeId = session.isEmpty ? null : session.single['value'] as String?;
++  if (activeId != null && activeId.isNotEmpty) {
++    final staffRows = await txn.query('staff',
++        columns: ['id', 'name'],
++        where: 'id = ? AND isActive = 1',
++        whereArgs: [activeId],
++        limit: 1);
++    if (staffRows.isNotEmpty) {
++      staffId = staffRows.single['id'] as String?;
++      staffName = staffRows.single['name'] as String?;
++    }
++  }
++
++  final values = <String, Object?>{
++    'shiftId': shiftId,
++    'staffId': staffId,
++    'staffName': staffName,
++  };
++  // بعض الجداول مفيهاش عمود اسم الموظف (سندات القبض مثلًا)، فبنكتب
++  // الأعمدة الموجودة بس بدل ما الاستعلام يقع.
++  final columns = (await txn.rawQuery('PRAGMA table_info($table)'))
++      .map((row) => row['name'] as String)
++      .toSet();
++  values.removeWhere((key, _) => !columns.contains(key));
++  if (values.isEmpty) return;
++  await txn.update(table, values, where: 'id = ?', whereArgs: [id]);
++}
+diff --git a/lib/core/utils/csv_builder.dart b/lib/core/utils/csv_builder.dart
+new file mode 100644
+index 0000000..66d5337
+--- /dev/null
++++ b/lib/core/utils/csv_builder.dart
+@@ -0,0 +1,40 @@
++/// بناء ملف CSV بسيط يتفتح في إكسل بالعربي من غير ما يتلخبط.
++///
++/// - بادئة BOM عشان إكسل يقرا الملف UTF-8 ويظهر العربي صح.
++/// - سطر جديد CRLF زي ما إكسل متوقع.
++/// - أي خانة فيها فاصلة أو سطر جديد أو علامة تنصيص بتتحط بين علامتي تنصيص،
++///   والعلامات اللي جواها بتتضاعف.
++class CsvBuilder {
++  const CsvBuilder._();
++
++  static const String byteOrderMark = '\uFEFF';
++
++  static String cell(Object? value) {
++    final text = value == null ? '' : '$value';
++    final needsQuotes = text.contains(',') ||
++        text.contains('"') ||
++        text.contains('\n') ||
++        text.contains('\r');
++    if (!needsQuotes) return text;
++    return '"${text.replaceAll('"', '""')}"';
++  }
++
++  static String row(List<Object?> values) =>
++      values.map(cell).join(',');
++
++  /// جدول كامل: أول سطر عناوين الأعمدة، وبعده السطور.
++  static String table(List<String> headers, List<List<Object?>> rows) {
++    final buffer = StringBuffer(byteOrderMark)
++      ..write(row(headers))
++      ..write('\r\n');
++    for (final line in rows) {
++      buffer
++        ..write(row(line))
++        ..write('\r\n');
++    }
++    return buffer.toString();
++  }
++
++  /// رقم للتصدير: من غير فواصل آلاف، وبالنقطة العشرية، عشان إكسل يقراه رقم.
++  static String number(num value) => value.toStringAsFixed(2);
++}
+diff --git a/lib/features/audit/data/datasources/audit_local_datasource.dart b/lib/features/audit/data/datasources/audit_local_datasource.dart
+new file mode 100644
+index 0000000..2ca0f27
+--- /dev/null
++++ b/lib/features/audit/data/datasources/audit_local_datasource.dart
+@@ -0,0 +1,39 @@
++import 'package:baseet/core/database/app_database.dart';
++import '../models/audit_entry_model.dart';
++import '../../domain/entities/audit_entry.dart';
++
++class AuditLocalDataSource {
++  final AppDatabase database;
++  AuditLocalDataSource(this.database);
++
++  Future<List<AuditEntry>> entries({
++    DateTime? from,
++    DateTime? to,
++    String? staffId,
++    int limit = 300,
++  }) async {
++    final db = await database.database;
++    final where = <String>[];
++    final args = <Object?>[];
++    if (from != null) {
++      where.add('at >= ?');
++      args.add(from.toIso8601String());
++    }
++    if (to != null) {
++      where.add('at < ?');
++      args.add(to.toIso8601String());
++    }
++    if (staffId != null && staffId.isNotEmpty) {
++      where.add('staffId = ?');
++      args.add(staffId);
++    }
++    final rows = await db.query(
++      'audit_log',
++      where: where.isEmpty ? null : where.join(' AND '),
++      whereArgs: args.isEmpty ? null : args,
++      orderBy: 'at DESC',
++      limit: limit.clamp(1, 2000),
++    );
++    return rows.map(AuditEntryModel.fromMap).toList();
++  }
++}
+diff --git a/lib/features/audit/data/datasources/audit_recorder.dart b/lib/features/audit/data/datasources/audit_recorder.dart
+new file mode 100644
+index 0000000..0f57900
+--- /dev/null
++++ b/lib/features/audit/data/datasources/audit_recorder.dart
+@@ -0,0 +1,39 @@
++import 'package:sqflite/sqflite.dart';
++
++import 'package:baseet/core/services/actor_context.dart';
++import 'package:baseet/core/services/operation_context.dart';
++import '../../domain/entities/audit_action.dart';
++
++/// بيسجل العملية في سجل التدقيق جوه نفس معاملة العملية نفسها،
++/// فمستحيل يحصل بيع من غير سطر في السجل، ومستحيل يتسجل سطر لبيع ما حصلش.
++class AuditRecorder {
++  final OperationContext clock;
++  final ActorContext actors;
++
++  AuditRecorder(this.clock, this.actors);
++
++  Future<void> record(
++    Transaction txn, {
++    required AuditAction action,
++    required String entity,
++    String? entityId,
++    required String description,
++    double? amount,
++    String? reference,
++    Actor? actor,
++  }) async {
++    final who = actor ?? actors.actor;
++    await txn.insert('audit_log', {
++      'id': clock.newId('audit'),
++      'at': clock.now().toIso8601String(),
++      'staffId': who.isSystem ? null : who.id,
++      'staffName': who.name,
++      'action': action.name,
++      'entity': entity,
++      'entityId': entityId,
++      'description': description,
++      'amount': amount,
++      'reference': reference,
++    });
++  }
++}
+diff --git a/lib/features/audit/data/models/audit_entry_model.dart b/lib/features/audit/data/models/audit_entry_model.dart
+new file mode 100644
+index 0000000..3edbd8a
+--- /dev/null
++++ b/lib/features/audit/data/models/audit_entry_model.dart
+@@ -0,0 +1,33 @@
++import '../../domain/entities/audit_action.dart';
++import '../../domain/entities/audit_entry.dart';
++
++class AuditEntryModel extends AuditEntry {
++  const AuditEntryModel({
++    required super.id,
++    required super.at,
++    super.staffId,
++    required super.staffName,
++    required super.action,
++    required super.entity,
++    super.entityId,
++    required super.description,
++    super.amount,
++    super.reference,
++  });
++
++  factory AuditEntryModel.fromMap(Map<String, Object?> map) {
++    return AuditEntryModel(
++      id: map['id'] as String,
++      at: DateTime.parse(map['at'] as String),
++      staffId: map['staffId'] as String?,
++      staffName: map['staffName'] as String? ?? '',
++      action: AuditAction.fromName(map['action'] as String?) ??
++          AuditAction.settingsUpdated,
++      entity: map['entity'] as String? ?? '',
++      entityId: map['entityId'] as String?,
++      description: map['description'] as String? ?? '',
++      amount: (map['amount'] as num?)?.toDouble(),
++      reference: map['reference'] as String?,
++    );
++  }
++}
+diff --git a/lib/features/audit/data/repositories/audit_repository_impl.dart b/lib/features/audit/data/repositories/audit_repository_impl.dart
+new file mode 100644
+index 0000000..35d0381
+--- /dev/null
++++ b/lib/features/audit/data/repositories/audit_repository_impl.dart
+@@ -0,0 +1,26 @@
++import 'package:dartz/dartz.dart';
++
++import 'package:baseet/core/error/failures.dart';
++import 'package:baseet/core/error/repository_call.dart';
++import '../datasources/audit_local_datasource.dart';
++import '../../domain/entities/audit_entry.dart';
++import '../../domain/repositories/audit_repository.dart';
++
++class AuditRepositoryImpl implements AuditRepository {
++  final AuditLocalDataSource local;
++  AuditRepositoryImpl(this.local);
++
++  @override
++  Future<Either<Failure, List<AuditEntry>>> entries({
++    DateTime? from,
++    DateTime? to,
++    String? staffId,
++    int limit = 300,
++  }) =>
++      repositoryCall(() => local.entries(
++            from: from,
++            to: to,
++            staffId: staffId,
++            limit: limit,
++          ));
++}
+diff --git a/lib/features/audit/domain/entities/audit_action.dart b/lib/features/audit/domain/entities/audit_action.dart
+new file mode 100644
+index 0000000..5b74fdc
+--- /dev/null
++++ b/lib/features/audit/domain/entities/audit_action.dart
+@@ -0,0 +1,42 @@
++/// أنواع العمليات اللي بتتسجل في سجل التدقيق.
++///
++/// كل عملية ليها مفتاح ترجمة للعرض، ومجموعة بتسهّل الفلترة: فلوس، مخزون،
++/// إدارة. السجل نفسه بيضيف بس — مفيش تعديل ولا حذف من الواجهة.
++enum AuditAction {
++  sale('audit.action_sale', AuditGroup.money),
++  saleReturn('audit.action_sale_return', AuditGroup.money),
++  invoiceVoid('audit.action_invoice_void', AuditGroup.money),
++  debtPayment('audit.action_debt_payment', AuditGroup.money),
++  purchase('audit.action_purchase', AuditGroup.money),
++  supplierPayment('audit.action_supplier_payment', AuditGroup.money),
++  customerSaved('audit.action_customer_saved', AuditGroup.money),
++  supplierSaved('audit.action_supplier_saved', AuditGroup.money),
++  productAdded('audit.action_product_added', AuditGroup.stock),
++  productUpdated('audit.action_product_updated', AuditGroup.stock),
++  categoryAdded('audit.action_category_added', AuditGroup.stock),
++  priceOverridden('audit.action_price_overridden', AuditGroup.money),
++  shiftOpened('audit.action_shift_opened', AuditGroup.people),
++  shiftClosed('audit.action_shift_closed', AuditGroup.people),
++  staffSaved('audit.action_staff_saved', AuditGroup.people),
++  staffDeleted('audit.action_staff_deleted', AuditGroup.people),
++  settingsUpdated('audit.action_settings_updated', AuditGroup.management),
++  dataCleared('audit.action_data_cleared', AuditGroup.management),
++  dataRestored('audit.action_data_restored', AuditGroup.management),
++  backupExported('audit.action_backup_exported', AuditGroup.management),
++  backupRestored('audit.action_backup_restored', AuditGroup.management),
++  csvExported('audit.action_csv_exported', AuditGroup.management);
++
++  const AuditAction(this.labelKey, this.group);
++
++  final String labelKey;
++  final AuditGroup group;
++
++  static AuditAction? fromName(String? name) {
++    for (final action in values) {
++      if (action.name == name) return action;
++    }
++    return null;
++  }
++}
++
++enum AuditGroup { money, stock, people, management }
+diff --git a/lib/features/audit/domain/entities/audit_entry.dart b/lib/features/audit/domain/entities/audit_entry.dart
+new file mode 100644
+index 0000000..cce9d1b
+--- /dev/null
++++ b/lib/features/audit/domain/entities/audit_entry.dart
+@@ -0,0 +1,46 @@
++import 'package:equatable/equatable.dart';
++
++import 'audit_action.dart';
++
++/// سطر واحد في سجل التدقيق: مين عمل إيه وامتى، وعلى أنهي مستند، وبكام.
++class AuditEntry extends Equatable {
++  final String id;
++  final DateTime at;
++  final String? staffId;
++  final String staffName;
++  final AuditAction action;
++  final String entity;
++  final String? entityId;
++
++  /// وصف بالعربي يتقري لوحده من غير ما تفتح المستند.
++  final String description;
++  final double? amount;
++  final String? reference;
++
++  const AuditEntry({
++    required this.id,
++    required this.at,
++    this.staffId,
++    required this.staffName,
++    required this.action,
++    required this.entity,
++    this.entityId,
++    required this.description,
++    this.amount,
++    this.reference,
++  });
++
++  @override
++  List<Object?> get props => [
++        id,
++        at,
++        staffId,
++        staffName,
++        action,
++        entity,
++        entityId,
++        description,
++        amount,
++        reference,
++      ];
++}
+diff --git a/lib/features/audit/domain/repositories/audit_repository.dart b/lib/features/audit/domain/repositories/audit_repository.dart
+new file mode 100644
+index 0000000..fb8fbc0
+--- /dev/null
++++ b/lib/features/audit/domain/repositories/audit_repository.dart
+@@ -0,0 +1,13 @@
++import 'package:dartz/dartz.dart';
++
++import 'package:baseet/core/error/failures.dart';
++import '../entities/audit_entry.dart';
++
++abstract class AuditRepository {
++  Future<Either<Failure, List<AuditEntry>>> entries({
++    DateTime? from,
++    DateTime? to,
++    String? staffId,
++    int limit = 300,
++  });
++}
+diff --git a/lib/features/audit/domain/usecases/get_audit_entries_usecase.dart b/lib/features/audit/domain/usecases/get_audit_entries_usecase.dart
+new file mode 100644
+index 0000000..be3e492
+--- /dev/null
++++ b/lib/features/audit/domain/usecases/get_audit_entries_usecase.dart
+@@ -0,0 +1,33 @@
++import 'package:dartz/dartz.dart';
++import 'package:equatable/equatable.dart';
++
++import 'package:baseet/core/error/failures.dart';
++import 'package:baseet/core/usecase/usecase.dart';
++import '../entities/audit_entry.dart';
++import '../repositories/audit_repository.dart';
++
++class AuditQuery extends Equatable {
++  final DateTime? from;
++  final DateTime? to;
++  final String? staffId;
++  final int limit;
++
++  const AuditQuery({this.from, this.to, this.staffId, this.limit = 300});
++
++  @override
++  List<Object?> get props => [from, to, staffId, limit];
++}
++
++class GetAuditEntriesUseCase extends ParamsUseCase<List<AuditEntry>, AuditQuery> {
++  final AuditRepository repository;
++  GetAuditEntriesUseCase(this.repository);
++
++  @override
++  Future<Either<Failure, List<AuditEntry>>> call(AuditQuery params) =>
++      repository.entries(
++        from: params.from,
++        to: params.to,
++        staffId: params.staffId,
++        limit: params.limit,
++      );
++}
+diff --git a/lib/features/audit/presentation/cubits/audit_cubit.dart b/lib/features/audit/presentation/cubits/audit_cubit.dart
+new file mode 100644
+index 0000000..93dd9d7
+--- /dev/null
++++ b/lib/features/audit/presentation/cubits/audit_cubit.dart
+@@ -0,0 +1,72 @@
++import 'package:equatable/equatable.dart';
++import 'package:flutter_bloc/flutter_bloc.dart';
++
++import '../../domain/entities/audit_entry.dart';
++import '../../domain/usecases/get_audit_entries_usecase.dart';
++
++enum AuditStatus { initial, loading, ready, error }
++
++class AuditState extends Equatable {
++  final AuditStatus status;
++  final List<AuditEntry> entries;
++  final DateTime? from;
++  final DateTime? to;
++  final String? staffId;
++  final String? error;
++
++  const AuditState({
++    this.status = AuditStatus.initial,
++    this.entries = const [],
++    this.from,
++    this.to,
++    this.staffId,
++    this.error,
++  });
++
++  AuditState copyWith({
++    AuditStatus? status,
++    List<AuditEntry>? entries,
++    DateTime? from,
++    DateTime? to,
++    String? staffId,
++    bool clearStaff = false,
++    String? error,
++    bool clearError = false,
++  }) {
++    return AuditState(
++      status: status ?? this.status,
++      entries: entries ?? this.entries,
++      from: from ?? this.from,
++      to: to ?? this.to,
++      staffId: clearStaff ? null : (staffId ?? this.staffId),
++      error: clearError ? null : (error ?? this.error),
++    );
++  }
++
++  @override
++  List<Object?> get props => [status, entries, from, to, staffId, error];
++}
++
++/// سجل التدقيق: قراءة بس. كل عملية في البرنامج بتسيب سطر هنا.
++class AuditCubit extends Cubit<AuditState> {
++  final GetAuditEntriesUseCase getEntries;
++  AuditCubit(this.getEntries) : super(const AuditState());
++
++  Future<void> load({DateTime? from, DateTime? to, String? staffId}) async {
++    emit(AuditState(
++      status: AuditStatus.loading,
++      entries: state.entries,
++      from: from,
++      to: to,
++      staffId: staffId,
++    ));
++    final result = await getEntries(
++        AuditQuery(from: from, to: to, staffId: staffId));
++    result.fold(
++      (failure) => emit(state.copyWith(
++          status: AuditStatus.error, error: failure.message)),
++      (entries) => emit(state.copyWith(
++          status: AuditStatus.ready, entries: entries, clearError: true)),
++    );
++  }
++}
+diff --git a/lib/features/audit/presentation/pages/audit_log_page.dart b/lib/features/audit/presentation/pages/audit_log_page.dart
+new file mode 100644
+index 0000000..1878450
+--- /dev/null
++++ b/lib/features/audit/presentation/pages/audit_log_page.dart
+@@ -0,0 +1,256 @@
++import 'package:material_ui/material_ui.dart';
++import 'package:flutter_bloc/flutter_bloc.dart';
++
++import 'package:baseet/core/common/widgets/app_states.dart';
++import 'package:baseet/core/extensions/translation_extension.dart';
++import 'package:baseet/core/services/csv_saver.dart';
++import 'package:baseet/core/theme/tokens/app_radius.dart';
++import 'package:baseet/core/theme/tokens/app_spacing.dart';
++import 'package:baseet/core/utils/csv_builder.dart';
++import 'package:baseet/core/utils/money.dart';
++import 'package:baseet/features/staff/presentation/cubits/staff_cubit.dart';
++import '../../domain/entities/audit_action.dart';
++import '../../domain/entities/audit_entry.dart';
++import '../cubits/audit_cubit.dart';
++
++/// سجل التدقيق: كل عملية اتعملت في البرنامج، مين عملها وامتى وبكام.
++class AuditLogPage extends StatefulWidget {
++  const AuditLogPage({super.key});
++
++  @override
++  State<AuditLogPage> createState() => _AuditLogPageState();
++}
++
++class _AuditLogPageState extends State<AuditLogPage> {
++  String? _staffFilter;
++  int _rangeDays = 7;
++
++  @override
++  void initState() {
++    super.initState();
++    context.read<StaffCubit>().load();
++    _reload();
++  }
++
++  DateTime? get _from => _rangeDays == 0
++      ? null
++      : DateTime.now().subtract(Duration(days: _rangeDays));
++
++  void _reload() {
++    context.read<AuditCubit>().load(from: _from, staffId: _staffFilter);
++  }
++
++  Future<void> _export(List<AuditEntry> entries) async {
++    final csv = CsvBuilder.table(
++      ['الوقت', 'الموظف', 'العملية', 'الوصف', 'المبلغ', 'المرجع'],
++      [
++        for (final entry in entries)
++          [
++            entry.at.toIso8601String(),
++            entry.staffName,
++            entry.action.name,
++            entry.description,
++            entry.amount == null ? '' : CsvBuilder.number(entry.amount!),
++            entry.reference ?? '',
++          ],
++      ],
++    );
++    final path = await const CsvSaver().save(
++      fileName: CsvSaver.datedName('audit', DateTime.now()),
++      content: csv,
++    );
++    if (!mounted) return;
++    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
++      content: Text(path == null
++          ? 'csv.cancelled'.lang
++          : 'csv.saved'.trArgs(args: [path])),
++    ));
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context);
++    return Scaffold(
++      appBar: AppBar(
++        title: Text('audit.title'.lang),
++        actions: [
++          BlocBuilder<AuditCubit, AuditState>(
++            builder: (context, state) => IconButton(
++              tooltip: 'csv.export'.lang,
++              onPressed:
++                  state.entries.isEmpty ? null : () => _export(state.entries),
++              icon: const Icon(Icons.file_download_outlined),
++            ),
++          ),
++          IconButton(
++            tooltip: 'simple.refresh'.lang,
++            onPressed: _reload,
++            icon: const Icon(Icons.refresh),
++          ),
++          const SizedBox(width: AppSpacing.s2),
++        ],
++      ),
++      body: Center(
++        child: ConstrainedBox(
++          constraints: const BoxConstraints(maxWidth: 1100),
++          child: Column(
++            children: [
++              Padding(
++                padding: const EdgeInsets.fromLTRB(
++                    AppSpacing.s4, AppSpacing.s3, AppSpacing.s4, AppSpacing.s2),
++                child: Wrap(
++                  spacing: AppSpacing.s2,
++                  runSpacing: AppSpacing.s2,
++                  crossAxisAlignment: WrapCrossAlignment.center,
++                  children: [
++                    for (final (days, key) in const [
++                      (0, 'audit.range_all'),
++                      (1, 'audit.range_today'),
++                      (7, 'audit.range_week'),
++                      (30, 'audit.range_month'),
++                    ])
++                      ChoiceChip(
++                        label: Text(key.lang),
++                        selected: _rangeDays == days,
++                        onSelected: (_) {
++                          setState(() => _rangeDays = days);
++                          _reload();
++                        },
++                      ),
++                    const SizedBox(width: AppSpacing.s3),
++                    BlocBuilder<StaffCubit, StaffState>(
++                      builder: (context, staffState) => DropdownButton<String?>(
++                        value: _staffFilter,
++                        hint: Text('audit.all_staff'.lang),
++                        items: [
++                          DropdownMenuItem<String?>(
++                            value: null,
++                            child: Text('audit.all_staff'.lang),
++                          ),
++                          for (final staff in staffState.staff)
++                            DropdownMenuItem<String?>(
++                              value: staff.id,
++                              child: Text(staff.name),
++                            ),
++                        ],
++                        onChanged: (value) {
++                          setState(() => _staffFilter = value);
++                          _reload();
++                        },
++                      ),
++                    ),
++                  ],
++                ),
++              ),
++              Expanded(
++                child: BlocBuilder<AuditCubit, AuditState>(
++                  builder: (context, state) {
++                    if (state.status == AuditStatus.loading &&
++                        state.entries.isEmpty) {
++                      return const Center(child: CircularProgressIndicator());
++                    }
++                    if (state.error != null) {
++                      return AppErrorState(
++                          message: state.error!.lang, onRetry: _reload);
++                    }
++                    if (state.entries.isEmpty) {
++                      return AppEmptyState(
++                        icon: Icons.history_toggle_off,
++                        title: 'audit.empty'.lang,
++                        subtitle: 'audit.empty_hint'.lang,
++                      );
++                    }
++                    return ListView.separated(
++                      padding: const EdgeInsets.fromLTRB(AppSpacing.s4,
++                          AppSpacing.s2, AppSpacing.s4, AppSpacing.s6),
++                      itemCount: state.entries.length,
++                      separatorBuilder: (_, __) =>
++                          const SizedBox(height: AppSpacing.s2),
++                      itemBuilder: (context, index) => _AuditRow(
++                        entry: state.entries[index],
++                        color: _tone(state.entries[index].action, theme),
++                      ),
++                    );
++                  },
++                ),
++              ),
++            ],
++          ),
++        ),
++      ),
++    );
++  }
++
++  Color _tone(AuditAction action, ThemeData theme) => switch (action.group) {
++        AuditGroup.money => theme.colorScheme.primary,
++        AuditGroup.stock => theme.colorScheme.tertiary,
++        AuditGroup.people => theme.colorScheme.secondary,
++        AuditGroup.management => theme.colorScheme.onSurfaceVariant,
++      };
++}
++
++class _AuditRow extends StatelessWidget {
++  const _AuditRow({required this.entry, required this.color});
++  final AuditEntry entry;
++  final Color color;
++
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context);
++    return Container(
++      padding: const EdgeInsets.symmetric(
++          horizontal: AppSpacing.s3, vertical: AppSpacing.s3),
++      decoration: BoxDecoration(
++        color: theme.colorScheme.surface,
++        borderRadius: BorderRadius.circular(AppRadius.md),
++        border: Border.all(color: theme.colorScheme.outlineVariant),
++      ),
++      child: Row(
++        crossAxisAlignment: CrossAxisAlignment.start,
++        children: [
++          Container(
++            width: 4,
++            height: 40,
++            margin: const EdgeInsetsDirectional.only(end: AppSpacing.s3),
++            decoration: BoxDecoration(
++              color: color,
++              borderRadius: BorderRadius.circular(AppRadius.sm),
++            ),
++          ),
++          Expanded(
++            child: Column(
++              crossAxisAlignment: CrossAxisAlignment.start,
++              children: [
++                // الأرقام في الوصف عربية زي باقي البرنامج.
++                Text(arabicNumber(entry.description),
++                    style: const TextStyle(
++                        fontSize: 13.5, fontWeight: FontWeight.w600)),
++                const SizedBox(height: 4),
++                Wrap(
++                  spacing: AppSpacing.s2,
++                  children: [
++                    Text(entry.action.labelKey.lang,
++                        style: theme.textTheme.bodySmall
++                            ?.copyWith(color: color)),
++                    Text('· ${entry.staffName}',
++                        style: theme.textTheme.bodySmall?.copyWith(
++                            color: theme.colorScheme.onSurfaceVariant)),
++                    Text(
++                        '· ${formatArabicDate(entry.at)} '
++                        '${formatArabicTime(entry.at)}',
++                        style: theme.textTheme.bodySmall?.copyWith(
++                            color: theme.colorScheme.onSurfaceVariant)),
++                  ],
++                ),
++              ],
++            ),
++          ),
++          if (entry.amount != null)
++            Text(entry.amount!.money,
++                style: const TextStyle(
++                    fontSize: 13, fontWeight: FontWeight.w700)),
++        ],
++      ),
++    );
++  }
++}
+diff --git a/lib/features/business/data/datasources/business_local_datasource.dart b/lib/features/business/data/datasources/business_local_datasource.dart
+index 20a6753..07b2fef 100644
+--- a/lib/features/business/data/datasources/business_local_datasource.dart
++++ b/lib/features/business/data/datasources/business_local_datasource.dart
+@@ -5,11 +5,16 @@ import 'package:baseet/features/catalog/data/models/product_model.dart';
+ import 'package:baseet/features/catalog/domain/entities/product_entity.dart';
+ import 'package:baseet/features/debt_ledger/data/models/customer_model.dart';
+ import '../../domain/entities/business_data.dart';
++import 'package:baseet/features/audit/data/datasources/audit_recorder.dart';
++import 'package:baseet/features/audit/domain/entities/audit_action.dart';
+ 
+ class BusinessLocalDataSource {
+   final AppDatabase database;
+   final OperationContext clock;
+-  BusinessLocalDataSource(this.database, this.clock);
++  BusinessLocalDataSource(this.database, this.clock, [this.audit]);
++
++  /// اختياري عشان الاختبارات والاستخدام القديم يفضل شغال.
++  final AuditRecorder? audit;
+   Future<BusinessData> load() async {
+     final db = await database.database;
+     return db.transaction((txn) async {
+@@ -92,9 +97,22 @@ class BusinessLocalDataSource {
+       if (matches.isEmpty) {
+         throw const ValidationException(message: 'simple.product_missing');
+       }
++      final before = (await txn.query('products',
++              where: 'id = ?', whereArgs: [product.id], limit: 1))
++          .single;
+       final values = ProductModel.fromEntity(product).toMap()..remove('id');
+       await txn
+           .update('products', values, where: 'id = ?', whereArgs: [product.id]);
++      await audit?.record(
++        txn,
++        action: AuditAction.productUpdated,
++        entity: 'product',
++        entityId: product.id,
++        description: 'تعديل صنف ${product.name}: السعر '
++            '${(before['sellPrice'] as num).toStringAsFixed(2)} ← '
++            '${product.sellPrice.toStringAsFixed(2)}، الكمية '
++            '${before['stockQuantity']} ← ${product.stockQuantity}',
++      );
+     });
+   }
+ 
+diff --git a/lib/features/business/presentation/pages/product_editor_page.dart b/lib/features/business/presentation/pages/product_editor_page.dart
+index 7e0b32b..2d5eba8 100644
+--- a/lib/features/business/presentation/pages/product_editor_page.dart
++++ b/lib/features/business/presentation/pages/product_editor_page.dart
+@@ -11,10 +11,15 @@ import 'package:baseet/app/presentation/refresh_business.dart';
+ import 'package:baseet/core/common/widgets/scanner/barcode_scanner_modal.dart';
+ import '../cubits/product_editor_cubit.dart';
+ import '../cubits/business_cubit.dart';
++import 'package:baseet/features/staff/presentation/staff_gate.dart';
++import 'package:baseet/features/staff/domain/entities/staff_permission.dart';
+ 
+ /// فتح محرّر المنتج: على الديسكتوب حوار فوق الليستة، وعلى الموبايل صفحة كاملة.
+ Future<void> openProductEditor(BuildContext context,
+     {String? productId}) async {
++  // إضافة وتعديل صنف صلاحية مخزون.
++  if (!await ensurePermission(context, StaffPermission.inventory)) return;
++  if (!context.mounted) return;
+   if (!AppBreakpoints.isDesktop(context)) {
+     await context.push(productId == null
+         ? AppRoutes.addProduct
+diff --git a/lib/features/business/presentation/pages/settings_page.dart b/lib/features/business/presentation/pages/settings_page.dart
+index 616a7c6..07dc794 100644
+--- a/lib/features/business/presentation/pages/settings_page.dart
++++ b/lib/features/business/presentation/pages/settings_page.dart
+@@ -163,6 +163,18 @@ class _SettingsPageState extends State<SettingsPage> {
+                             const PrinterSettingsSection(),
+                             const Divider(height: 40),
+                             const LicenseSettingsTile(),
++                            ListTile(
++                                contentPadding: EdgeInsets.zero,
++                                leading: const Icon(Icons.people_alt_outlined),
++                                title: Text('staff.title'.lang),
++                                subtitle: Text('staff.title_hint'.lang),
++                                onTap: () => context.push(AppRoutes.staff)),
++                            ListTile(
++                                contentPadding: EdgeInsets.zero,
++                                leading: const Icon(Icons.history),
++                                title: Text('audit.title'.lang),
++                                subtitle: Text('audit.empty_hint'.lang),
++                                onTap: () => context.push(AppRoutes.audit)),
+                             ListTile(
+                                 contentPadding: EdgeInsets.zero,
+                                 leading: const Icon(Icons.qr_code_2),
+diff --git a/lib/features/debt_ledger/data/datasources/debt_local_datasource.dart b/lib/features/debt_ledger/data/datasources/debt_local_datasource.dart
+index 0fac8ff..1282ba4 100644
+--- a/lib/features/debt_ledger/data/datasources/debt_local_datasource.dart
++++ b/lib/features/debt_ledger/data/datasources/debt_local_datasource.dart
+@@ -1,12 +1,15 @@
+ import 'package:baseet/features/debt_ledger/domain/entities/debt_policy.dart';
+ import 'package:baseet/core/error/exceptions.dart';
+ import 'package:baseet/core/services/operation_context.dart';
++import 'package:baseet/core/services/shift_tagger.dart';
+ import 'package:baseet/features/debt_ledger/domain/entities/debt_stats.dart';
+ import 'package:sqflite/sqflite.dart';
+ import 'package:baseet/core/database/app_database.dart';
+ import 'package:baseet/core/enums/enums.dart';
+ import 'package:baseet/features/debt_ledger/data/models/customer_model.dart';
+ import 'package:baseet/features/debt_ledger/data/models/debt_transaction_model.dart';
++import 'package:baseet/features/audit/data/datasources/audit_recorder.dart';
++import 'package:baseet/features/audit/domain/entities/audit_action.dart';
+ 
+ abstract class DebtLocalDataSource {
+   Future<List<CustomerModel>> getCustomers(
+@@ -29,8 +32,10 @@ class DebtLocalDataSourceImpl implements DebtLocalDataSource {
+   final AppDatabase appDatabase;
+   final OperationContext context;
+ 
++  final AuditRecorder? audit;
++
+   DebtLocalDataSourceImpl(
+-      {required AppDatabase database, required this.context})
++      {required AppDatabase database, required this.context, this.audit})
+       : appDatabase = database;
+ 
+   @override
+@@ -179,6 +184,19 @@ class DebtLocalDataSourceImpl implements DebtLocalDataSource {
+       );
+ 
+       await txn.insert('debt_transactions', createdTx!.toMap());
++      // سند القبض بيتحسب على الوردية المفتوحة، عشان تحصيل اليوم يبان في الدرج.
++      await tagWithOpenShift(txn, 'debt_transactions', txId);
++      await audit?.record(
++        txn,
++        action: AuditAction.debtPayment,
++        entity: 'customer',
++        entityId: customerId,
++        description: 'تحصيل من العميل ${cust.name} بمبلغ '
++            '${amount.toStringAsFixed(2)} والباقي عليه '
++            '${newDebt.toStringAsFixed(2)}',
++        amount: amount,
++        reference: txId,
++      );
+     });
+ 
+     return createdTx!;
+diff --git a/lib/features/debt_ledger/presentation/pages/customer_statement_page.dart b/lib/features/debt_ledger/presentation/pages/customer_statement_page.dart
+index 92edf6c..74e2e48 100644
+--- a/lib/features/debt_ledger/presentation/pages/customer_statement_page.dart
++++ b/lib/features/debt_ledger/presentation/pages/customer_statement_page.dart
+@@ -16,6 +16,8 @@ import 'package:baseet/features/debt_ledger/presentation/blocs/customer_statemen
+ import 'package:baseet/features/debt_ledger/presentation/blocs/customer_statement/customer_statement_event.dart';
+ import 'package:baseet/features/debt_ledger/presentation/blocs/customer_statement/customer_statement_state.dart';
+ import 'package:baseet/core/utils/money.dart';
++import 'package:baseet/features/staff/presentation/staff_gate.dart';
++import 'package:baseet/features/staff/domain/entities/staff_permission.dart';
+ 
+ class CustomerStatementPage extends StatefulWidget {
+   final String customerId;
+@@ -314,6 +316,11 @@ class _CustomerStatementPageState extends State<CustomerStatementPage> {
+                           ),
+                         ),
+                         onPressed: () async {
++                          if (!await ensurePermission(
++                              context, StaffPermission.debts)) {
++                            return;
++                          }
++                          if (!context.mounted) return;
+                           await context.push(AppRoutes.paymentVoucherPath(
+                               customerId: customer.id));
+                           if (context.mounted) {
+diff --git a/lib/features/debt_ledger/presentation/pages/debt_ledger_page.dart b/lib/features/debt_ledger/presentation/pages/debt_ledger_page.dart
+index bc65470..d9918ff 100644
+--- a/lib/features/debt_ledger/presentation/pages/debt_ledger_page.dart
++++ b/lib/features/debt_ledger/presentation/pages/debt_ledger_page.dart
+@@ -21,6 +21,8 @@ import 'package:baseet/features/debt_ledger/presentation/blocs/customers_list/cu
+ import 'package:baseet/features/debt_ledger/presentation/widgets/customer_ledger_card.dart';
+ import 'package:baseet/features/debt_ledger/presentation/widgets/debt_summary_carousel.dart';
+ import 'package:baseet/core/utils/money.dart';
++import 'package:baseet/features/staff/presentation/staff_gate.dart';
++import 'package:baseet/features/staff/domain/entities/staff_permission.dart';
+ 
+ /// العملاء والديون: بحث، ملخص، وبعدها قائمة العملاء.
+ /// على الديسكتوب جدول بأعمدة، وعلى الموبايل كروت فيها أزرار الكشف والتحصيل.
+@@ -174,9 +176,16 @@ class _DebtLedgerPageState extends State<DebtLedgerPage> {
+                                       onTap: () => context.push(
+                                           AppRoutes.customerStatementPath(
+                                               customer.id)),
+-                                      onVoucherTap: () => context.push(
+-                                          AppRoutes.paymentVoucherPath(
+-                                              customerId: customer.id)),
++                                      onVoucherTap: () async {
++                                        if (!await ensurePermission(context,
++                                            StaffPermission.debts)) {
++                                          return;
++                                        }
++                                        if (!context.mounted) return;
++                                        await context.push(
++                                            AppRoutes.paymentVoucherPath(
++                                                customerId: customer.id));
++                                      },
+                                     );
+                                   },
+                                 ),
+@@ -280,8 +289,15 @@ class _CustomersTable extends StatelessWidget {
+                   tooltip: 'سداد',
+                   iconSize: 18,
+                   visualDensity: VisualDensity.compact,
+-                  onPressed: () => context.push(
+-                      AppRoutes.paymentVoucherPath(customerId: customer.id)),
++                  onPressed: () async {
++                    if (!await ensurePermission(
++                        context, StaffPermission.debts)) {
++                      return;
++                    }
++                    if (!context.mounted) return;
++                    context.push(AppRoutes.paymentVoucherPath(
++                        customerId: customer.id));
++                  },
+                   icon: const Icon(Icons.payments_outlined),
+                 ),
+               ],
+diff --git a/lib/features/device_transfer/data/datasources/backup_datasource.dart b/lib/features/device_transfer/data/datasources/backup_datasource.dart
+index 8bedbbd..ed27c99 100644
+--- a/lib/features/device_transfer/data/datasources/backup_datasource.dart
++++ b/lib/features/device_transfer/data/datasources/backup_datasource.dart
+@@ -12,6 +12,29 @@ class BackupDataSource {
+   /// حركة المخزون، الموردين والمشتريات. أي جدول جديد لازم يتضاف هنا،
+   /// وإلا النسخة الاحتياطية تطلع ناقصة من غير ما حد ياخد باله.
+   static const tables = [
++    'categories',
++    'products',
++    'customers',
++    'orders',
++    'order_items',
++    'debt_transactions',
++    'sales_returns',
++    'sales_return_items',
++    'stock_movements',
++    'suppliers',
++    'purchases',
++    'purchase_items',
++    'supplier_payments',
++    'store_settings',
++    // الموظفين والورديات وسجل التدقيق: من غيرهم النسخة ترجع من غير
++    // مسؤول عن الفلوس ومن غير سجل يثبت مين عمل إيه.
++    'staff',
++    'shifts',
++    'audit_log'
++  ];
++
++  /// نسخة 3: نفس الجداول من غير الموظفين والورديات وسجل التدقيق.
++  static const version3Tables = [
+     'categories',
+     'products',
+     'customers',
+@@ -38,7 +61,7 @@ class BackupDataSource {
+     'debt_transactions',
+     'store_settings'
+   ];
+-  static const int version = 3;
++  static const int version = 4;
+   static const maxBytes = 32 * 1024 * 1024;
+   final AppDatabase database;
+   final Directory documents;
+@@ -94,7 +117,8 @@ class BackupDataSource {
+       final data = jsonDecode(contents) as Map<String, dynamic>;
+       // بنقبل نسخة 3 (كل الجداول) ونسخة 2 (القديمة، 7 جداول).
+       final expected = switch (data['version']) {
+-        3 => tables,
++        4 => tables,
++        3 => version3Tables,
+         2 => legacyTables,
+         _ => null,
+       };
+diff --git a/lib/features/pos/data/datasources/pos_local_datasource.dart b/lib/features/pos/data/datasources/pos_local_datasource.dart
+index 1d1278b..ba9d812 100644
+--- a/lib/features/pos/data/datasources/pos_local_datasource.dart
++++ b/lib/features/pos/data/datasources/pos_local_datasource.dart
+@@ -7,6 +7,8 @@ import 'package:baseet/core/enums/enums.dart';
+ import 'package:baseet/features/pos/data/models/order_model.dart';
+ import 'package:baseet/features/catalog/data/models/product_model.dart';
+ import 'package:baseet/features/inventory/data/datasources/stock_movement_recorder.dart';
++import 'package:baseet/features/audit/data/datasources/audit_recorder.dart';
++import 'package:baseet/features/audit/domain/entities/audit_action.dart';
+ 
+ abstract class PosLocalDataSource {
+   Future<List<ProductModel>> getCatalog(
+@@ -18,9 +20,13 @@ abstract class PosLocalDataSource {
+ class PosLocalDataSourceImpl implements PosLocalDataSource {
+   final AppDatabase appDatabase;
+   final OperationContext context;
++  final AuditRecorder audit;
+ 
+-  PosLocalDataSourceImpl({required AppDatabase database, required this.context})
+-      : appDatabase = database;
++  PosLocalDataSourceImpl({
++    required AppDatabase database,
++    required this.context,
++    required this.audit,
++  }) : appDatabase = database;
+ 
+   @override
+   Future<List<ProductModel>> getCatalog(
+@@ -61,6 +67,17 @@ class PosLocalDataSourceImpl implements PosLocalDataSource {
+     var invoiceNumber = order.invoiceNumber;
+ 
+     await db.transaction((txn) async {
++      // البيع لازم يكون جوه وردية مفتوحة: الوردية هي اللي بيتقفل عليها
++      // الدرج، ففاتورة من غير وردية معناها فلوس من غير مسؤول.
++      final shiftRows = await txn.query('shifts',
++          columns: ['id', 'status'],
++          where: 'id = ?',
++          whereArgs: [order.shiftId],
++          limit: 1);
++      if (shiftRows.isEmpty || shiftRows.single['status'] != 'open') {
++        throw const ValidationException(message: 'validation.shift_closed');
++      }
++
+       // رقم الفاتورة متسلسل (INV-0001, INV-0002...) وبيتحسب جوه نفس
+       // المعاملة عشان مفيش فاتورتين ياخدوا نفس الرقم.
+       invoiceNumber = await _nextInvoiceNumber(txn);
+@@ -113,6 +130,35 @@ class PosLocalDataSourceImpl implements PosLocalDataSource {
+         );
+       }
+ 
++      // 2.1 سجل التدقيق: كل فاتورة بتتسجل بمين باعها وبكام، وأي تعديل
++      // سعر في السلة بيتسجل لوحده عشان يبان في المراجعة.
++      final overridden = order.items.where(
++          (item) => (item.customPrice - item.product.sellPrice).abs() >= 0.005);
++      await audit.record(
++        txn,
++        action: AuditAction.sale,
++        entity: 'order',
++        entityId: order.id,
++        description:
++            'فاتورة بيع $invoiceNumber بمبلغ ${order.totalAmount.toStringAsFixed(2)} '
++            '(${_methodLabel(order.paymentMethod)})',
++        amount: order.totalAmount,
++        reference: invoiceNumber,
++      );
++      if (overridden.isNotEmpty) {
++        await audit.record(
++          txn,
++          action: AuditAction.priceOverridden,
++          entity: 'order',
++          entityId: order.id,
++          description:
++              'تعديل سعر في $invoiceNumber: ${overridden.map((item) => '${item.product.name} '
++                  '${item.product.sellPrice.toStringAsFixed(2)} ← '
++                  '${item.customPrice.toStringAsFixed(2)}').join('، ')}',
++          reference: invoiceNumber,
++        );
++      }
++
+       // 3. Update Customer Debt if paymentMethod == debt
+       if (order.paymentMethod == PaymentMethod.debt &&
+           order.customerId != null) {
+@@ -164,6 +210,9 @@ class PosLocalDataSourceImpl implements PosLocalDataSource {
+     return OrderModel(
+       id: order.id,
+       invoiceNumber: invoiceNumber,
++      shiftId: order.shiftId,
++      staffId: order.staffId,
++      staffName: order.staffName,
+       items: order.items,
+       totalAmount: order.totalAmount,
+       taxAmount: order.taxAmount,
+@@ -179,6 +228,13 @@ class PosLocalDataSourceImpl implements PosLocalDataSource {
+     );
+   }
+ 
++  /// اسم طريقة الدفع بالعربي لسطر سجل التدقيق.
++  String _methodLabel(PaymentMethod method) => switch (method) {
++        PaymentMethod.cash => 'نقدي',
++        PaymentMethod.card => 'بطاقة',
++        PaymentMethod.debt => 'آجل',
++      };
++
+   /// آخر رقم فاتورة + 1. بيقرأ من الأرقام الموجودة نفسها، فمفيش عدّاد يضيع.
+   Future<String> _nextInvoiceNumber(DatabaseExecutor txn) async {
+     final rows = await txn.rawQuery(
+diff --git a/lib/features/pos/data/models/order_model.dart b/lib/features/pos/data/models/order_model.dart
+index 390a8bd..132dea5 100644
+--- a/lib/features/pos/data/models/order_model.dart
++++ b/lib/features/pos/data/models/order_model.dart
+@@ -18,6 +18,9 @@ class OrderModel extends OrderEntity {
+     required super.createdAt,
+     super.notes,
+     super.receiptPath,
++    super.shiftId,
++    super.staffId,
++    super.staffName,
+   });
+ 
+   factory OrderModel.fromMap(
+@@ -40,6 +43,9 @@ class OrderModel extends OrderEntity {
+       createdAt: DateTime.parse(map['createdAt'] as String),
+       notes: map['notes'] as String?,
+       receiptPath: map['receiptPath'] as String?,
++      shiftId: map['shiftId'] as String?,
++      staffId: map['staffId'] as String?,
++      staffName: map['staffName'] as String?,
+     );
+   }
+ 
+@@ -58,6 +64,9 @@ class OrderModel extends OrderEntity {
+       'createdAt': createdAt.toIso8601String(),
+       'notes': notes,
+       'receiptPath': receiptPath,
++      'shiftId': shiftId,
++      'staffId': staffId,
++      'staffName': staffName,
+     };
+   }
+ 
+@@ -77,6 +86,9 @@ class OrderModel extends OrderEntity {
+       createdAt: entity.createdAt,
+       notes: entity.notes,
+       receiptPath: entity.receiptPath,
++      shiftId: entity.shiftId,
++      staffId: entity.staffId,
++      staffName: entity.staffName,
+     );
+   }
+ }
+diff --git a/lib/features/pos/domain/entities/order_entity.dart b/lib/features/pos/domain/entities/order_entity.dart
+index e0d78ee..043ce38 100644
+--- a/lib/features/pos/domain/entities/order_entity.dart
++++ b/lib/features/pos/domain/entities/order_entity.dart
+@@ -20,6 +20,11 @@ class OrderEntity extends Equatable {
+   final String? notes;
+   final String? receiptPath;
+ 
++  /// الوردية والموظف اللي باعوا الفاتورة. من غيرهم مفيش «مين باع إيه».
++  final String? shiftId;
++  final String? staffId;
++  final String? staffName;
++
+   const OrderEntity({
+     required this.id,
+     required this.invoiceNumber,
+@@ -35,6 +40,9 @@ class OrderEntity extends Equatable {
+     required this.createdAt,
+     this.notes,
+     this.receiptPath,
++    this.shiftId,
++    this.staffId,
++    this.staffName,
+   });
+ 
+   @override
+@@ -53,5 +61,8 @@ class OrderEntity extends Equatable {
+         createdAt,
+         notes,
+         receiptPath,
++        shiftId,
++        staffId,
++        staffName,
+       ];
+ }
+diff --git a/lib/features/pos/domain/usecases/process_checkout_usecase.dart b/lib/features/pos/domain/usecases/process_checkout_usecase.dart
+index 0a2c947..db04170 100644
+--- a/lib/features/pos/domain/usecases/process_checkout_usecase.dart
++++ b/lib/features/pos/domain/usecases/process_checkout_usecase.dart
+@@ -15,6 +15,12 @@ class ProcessCheckoutParams extends Equatable {
+   final PaymentMethod paymentMethod;
+   final double paidAmount;
+   final String? customerId, customerName, notes, receiptPath;
++
++  /// الوردية المفتوحة والموظف اللي بيبيع. البيع من غير وردية مرفوض،
++  /// عشان كل قرش في الدرج يبقى له وردية ومسؤول.
++  final String shiftId;
++  final String staffId;
++  final String staffName;
+   const ProcessCheckoutParams(
+       {required this.items,
+       required this.paymentMethod,
+@@ -22,7 +28,10 @@ class ProcessCheckoutParams extends Equatable {
+       this.customerId,
+       this.customerName,
+       this.notes,
+-      this.receiptPath});
++      this.receiptPath,
++      this.shiftId = '',
++      this.staffId = '',
++      this.staffName = ''});
+   @override
+   List<Object?> get props => [
+         items,
+@@ -31,7 +40,10 @@ class ProcessCheckoutParams extends Equatable {
+         customerId,
+         customerName,
+         notes,
+-        receiptPath
++        receiptPath,
++        shiftId,
++        staffId,
++        staffName
+       ];
+ }
+ 
+@@ -47,6 +59,8 @@ class ProcessCheckoutUseCase
+   @override
+   Future<Either<Failure, OrderEntity>> call(
+       ProcessCheckoutParams params) async {
++    // الوردية المفتوحة شرط في طبقة البيانات نفسها (الفاتورة لازم تلاقي
++    // وردية مفتوحة بنفس الرقم)، والواجهة بتمنع الدفع قبل كده أصلًا.
+     if (params.items.isEmpty ||
+         params.items.any((item) =>
+             item.quantity <= 0 ||
+@@ -94,6 +108,9 @@ class ProcessCheckoutUseCase
+         customerName: debt ? params.customerName : null,
+         createdAt: context.now(),
+         notes: params.notes,
+-        receiptPath: params.receiptPath));
++        receiptPath: params.receiptPath,
++        shiftId: params.shiftId,
++        staffId: params.staffId,
++        staffName: params.staffName));
+   }
+ }
+diff --git a/lib/features/pos/presentation/blocs/checkout/checkout_bloc.dart b/lib/features/pos/presentation/blocs/checkout/checkout_bloc.dart
+index 31248be..d667818 100644
+--- a/lib/features/pos/presentation/blocs/checkout/checkout_bloc.dart
++++ b/lib/features/pos/presentation/blocs/checkout/checkout_bloc.dart
+@@ -23,6 +23,10 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
+       emit(state.copyWith(paidAmount: event.amount));
+     });
+ 
++    on<SetReceivedCashEvent>((event, emit) {
++      emit(state.copyWith(receivedCash: event.amount));
++    });
++
+     on<SubmitCheckoutEvent>(_onSubmitCheckout);
+   }
+ 
+@@ -32,7 +36,8 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
+         state.status == CheckoutStatus.success) {
+       return;
+     }
+-    emit(state.copyWith(status: CheckoutStatus.submitting));
++    emit(state.copyWith(
++        status: CheckoutStatus.submitting, action: event.action));
+     final result = await processCheckoutUseCase(ProcessCheckoutParams(
+         items: event.items,
+         paymentMethod: state.paymentMethod,
+@@ -40,7 +45,10 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
+         customerId: state.customerId,
+         customerName: state.customerName,
+         notes: event.notes,
+-        receiptPath: event.receiptPath));
++        receiptPath: event.receiptPath,
++        shiftId: event.shiftId,
++        staffId: event.staffId,
++        staffName: event.staffName));
+ 
+     result.fold(
+       (failure) => emit(state.copyWith(
+diff --git a/lib/features/pos/presentation/blocs/checkout/checkout_event.dart b/lib/features/pos/presentation/blocs/checkout/checkout_event.dart
+index cf67cdd..701a109 100644
+--- a/lib/features/pos/presentation/blocs/checkout/checkout_event.dart
++++ b/lib/features/pos/presentation/blocs/checkout/checkout_event.dart
+@@ -2,6 +2,9 @@ import 'package:equatable/equatable.dart';
+ import 'package:baseet/core/enums/enums.dart';
+ import 'package:baseet/features/pos/domain/entities/cart_item_entity.dart';
+ 
++/// الأكشن اللي اختاره الكاشير بعد الدفع: يحفظ وخلاص، ولا يحفظ ويطبع.
++enum CheckoutAction { save, print }
++
+ abstract class CheckoutEvent extends Equatable {
+   const CheckoutEvent();
+ 
+@@ -40,19 +43,46 @@ class SetPaidAmountEvent extends CheckoutEvent {
+   List<Object?> get props => [amount];
+ }
+ 
++/// الفلوس اللي العميل مدّها، عشان الباقي يتحسب على طول.
++class SetReceivedCashEvent extends CheckoutEvent {
++  final double amount;
++
++  const SetReceivedCashEvent(this.amount);
++
++  @override
++  List<Object?> get props => [amount];
++}
++
+ class SubmitCheckoutEvent extends CheckoutEvent {
+   final List<CartItemEntity> items;
+   final double totalAmount;
+   final String? notes;
+   final String? receiptPath;
++  final CheckoutAction action;
++  final String shiftId;
++  final String staffId;
++  final String staffName;
+ 
+   const SubmitCheckoutEvent({
+     required this.items,
+     required this.totalAmount,
+     this.notes,
+     this.receiptPath,
++    this.action = CheckoutAction.print,
++    required this.shiftId,
++    required this.staffId,
++    required this.staffName,
+   });
+ 
+   @override
+-  List<Object?> get props => [items, totalAmount, notes, receiptPath];
++  List<Object?> get props => [
++        items,
++        totalAmount,
++        notes,
++        receiptPath,
++        action,
++        shiftId,
++        staffId,
++        staffName,
++      ];
+ }
+diff --git a/lib/features/pos/presentation/blocs/checkout/checkout_state.dart b/lib/features/pos/presentation/blocs/checkout/checkout_state.dart
+index 8876e43..500cc30 100644
+--- a/lib/features/pos/presentation/blocs/checkout/checkout_state.dart
++++ b/lib/features/pos/presentation/blocs/checkout/checkout_state.dart
+@@ -1,6 +1,7 @@
+ import 'package:equatable/equatable.dart';
+ import 'package:baseet/core/enums/enums.dart';
+ import 'package:baseet/features/pos/domain/entities/order_entity.dart';
++import 'package:baseet/features/pos/presentation/blocs/checkout/checkout_event.dart';
+ 
+ enum CheckoutStatus { initial, submitting, success, error }
+ 
+@@ -10,17 +11,25 @@ class CheckoutState extends Equatable {
+   final String? customerId;
+   final String? customerName;
+   final double paidAmount;
++
++  /// الفلوس اللي اتقبضت فعلاً من العميل في الدفع النقدي.
++  final double receivedCash;
+   final OrderEntity? completedOrder;
+   final String? errorMessage;
+ 
++  /// الكاشير دوس «دفع وطباعة» ولا «دفع وحفظ».
++  final CheckoutAction action;
++
+   const CheckoutState({
+     this.status = CheckoutStatus.initial,
+     this.paymentMethod = PaymentMethod.cash,
+     this.customerId,
+     this.customerName,
+     this.paidAmount = 0.0,
++    this.receivedCash = 0.0,
+     this.completedOrder,
+     this.errorMessage,
++    this.action = CheckoutAction.print,
+   });
+ 
+   CheckoutState copyWith({
+@@ -29,8 +38,10 @@ class CheckoutState extends Equatable {
+     String? customerId,
+     String? customerName,
+     double? paidAmount,
++    double? receivedCash,
+     OrderEntity? completedOrder,
+     String? errorMessage,
++    CheckoutAction? action,
+   }) {
+     return CheckoutState(
+       status: status ?? this.status,
+@@ -38,8 +49,10 @@ class CheckoutState extends Equatable {
+       customerId: customerId ?? this.customerId,
+       customerName: customerName ?? this.customerName,
+       paidAmount: paidAmount ?? this.paidAmount,
++      receivedCash: receivedCash ?? this.receivedCash,
+       completedOrder: completedOrder ?? this.completedOrder,
+       errorMessage: errorMessage,
++      action: action ?? this.action,
+     );
+   }
+ 
+@@ -50,7 +63,9 @@ class CheckoutState extends Equatable {
+         customerId,
+         customerName,
+         paidAmount,
++        receivedCash,
+         completedOrder,
+         errorMessage,
++        action,
+       ];
+ }
+diff --git a/lib/features/pos/presentation/pages/checkout_page.dart b/lib/features/pos/presentation/pages/checkout_page.dart
+index 5f0e72a..785ff3f 100644
+--- a/lib/features/pos/presentation/pages/checkout_page.dart
++++ b/lib/features/pos/presentation/pages/checkout_page.dart
+@@ -4,7 +4,9 @@ import 'package:baseet/features/licensing/presentation/cubits/license_cubit.dart
+ import 'package:material_ui/material_ui.dart';
+ import 'package:flutter_bloc/flutter_bloc.dart';
+ import 'package:go_router/go_router.dart';
++import 'package:baseet/core/common/breakpoints.dart';
+ import 'package:baseet/core/common/widgets/button/app_button.dart';
++import 'package:baseet/core/common/widgets/button/app_outlined_button.dart';
+ import 'package:baseet/core/common/widgets/form/app_text_field.dart';
+ import 'package:baseet/core/common/widgets/form/receipt_attachment_field.dart';
+ import 'package:baseet/core/common/widgets/icon/app_icon.dart';
+@@ -19,6 +21,7 @@ import 'package:baseet/app/di/global_locator.dart';
+ import 'package:baseet/core/services/tax_settings.dart';
+ import 'package:baseet/core/theme/tokens/app_tokens.dart';
+ import 'package:baseet/core/utils/app_icons.dart';
++import 'package:baseet/core/utils/money.dart';
+ import 'package:baseet/core/utils/strings_manager.dart';
+ import 'package:baseet/features/pos/presentation/blocs/cart/cart_bloc.dart';
+ import 'package:baseet/features/pos/presentation/blocs/cart/cart_event.dart';
+@@ -28,8 +31,15 @@ import 'package:baseet/features/pos/presentation/blocs/catalog/pos_catalog_event
+ import 'package:baseet/features/pos/presentation/blocs/checkout/checkout_bloc.dart';
+ import 'package:baseet/features/pos/presentation/blocs/checkout/checkout_event.dart';
+ import 'package:baseet/features/pos/presentation/blocs/checkout/checkout_state.dart';
+-import 'package:baseet/core/utils/money.dart';
++import 'package:baseet/features/pos/services/quick_cash_settings.dart';
++import 'package:baseet/features/shifts/presentation/cubits/shifts_cubit.dart';
++import 'package:baseet/features/shifts/presentation/widgets/open_shift_dialog.dart';
++import 'package:baseet/features/staff/domain/entities/staff_permission.dart';
++import 'package:baseet/features/staff/presentation/cubits/staff_session_cubit.dart';
++import 'package:baseet/features/staff/presentation/staff_gate.dart';
+ 
++/// شاشة الدفع: العميل بيدفع، الكاشير بيدوس الفئة اللي اداها، والباقي
++/// بيتحسب على طول. وبعدين يختار: يدفع ويحفظ، ولا يدفع ويطبع.
+ class CheckoutPage extends StatefulWidget {
+   const CheckoutPage({super.key});
+ 
+@@ -40,10 +50,12 @@ class CheckoutPage extends StatefulWidget {
+ class _CheckoutPageState extends State<CheckoutPage> {
+   final TextEditingController _notesController = TextEditingController();
+   final TextEditingController _paidAmountController = TextEditingController();
++  final TextEditingController _receivedController = TextEditingController();
+   String? _receiptPath;
+ 
+   /// الضريبة بتتقري مرة واحدة وقت فتح الشاشة.
+   TaxSettings _tax = const TaxSettings();
++  List<double> _quickCash = List.of(QuickCashSettings.defaults);
+ 
+   @override
+   void initState() {
+@@ -51,32 +63,33 @@ class _CheckoutPageState extends State<CheckoutPage> {
+     sl<TaxSettingsStore>().read().then((settings) {
+       if (mounted) setState(() => _tax = settings);
+     });
+-  }
+-
+-  /// سطر مبلغ صغير (قبل الضريبة / الضريبة).
+-  Widget _amountRow(String label, double value, TextStyle style) {
+-    return Padding(
+-      padding: const EdgeInsets.only(bottom: 4),
+-      child: Row(
+-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+-        children: [
+-          Text(label, style: style),
+-          Text(value.money, style: style),
+-        ],
+-      ),
+-    );
++    QuickCashSettings.load().then((values) {
++      if (mounted) setState(() => _quickCash = values);
++    });
+   }
+ 
+   @override
+   void dispose() {
+     _notesController.dispose();
+     _paidAmountController.dispose();
++    _receivedController.dispose();
+     super.dispose();
+   }
+ 
++  double _total(CartState cart) {
++    final tax = _tax.active ? _tax.taxFor(cart.totalPrice) : 0.0;
++    return Money.round(cart.totalPrice + tax);
++  }
++
++  void _setReceived(double value) {
++    _receivedController.text = value.toStringAsFixed(2);
++    context.read<CheckoutBloc>().add(SetReceivedCashEvent(value));
++  }
++
+   @override
+   Widget build(BuildContext context) {
+     final theme = Theme.of(context);
++    final wide = AppBreakpoints.isDesktop(context);
+ 
+     return BlocConsumer<CheckoutBloc, CheckoutState>(
+       listener: (context, state) {
+@@ -91,17 +104,18 @@ class _CheckoutPageState extends State<CheckoutPage> {
+             context.read<BusinessCubit>().load();
+             context.read<CartBloc>().add(ClearCartEvent());
+             context.read<PosCatalogBloc>().add(const LoadPosCatalogEvent());
++            // الوردية بتتحرك مع كل فاتورة، فبنحدّث أرقامها على طول.
++            context.read<ShiftsCubit>().refreshTotals();
+             final pageContext = context;
+-            // الفاتورة اللي اتسجلت للتو: بنعرضها في المعاينة بعد علامة
+-            // النجاح، فالكاشير يقدر يطبعها على طول أو يقفل.
+             final order = state.completedOrder;
++            final print = state.action == CheckoutAction.print;
+             final business = pageContext.read<BusinessCubit>().state.data;
+             showAppSuccessOverlay(
+               pageContext,
+               StringsManager.checkoutSuccess.lang,
+             ).then((_) async {
+               if (!pageContext.mounted) return;
+-              if (order != null) {
++              if (print && order != null) {
+                 await Navigator.of(pageContext).push(
+                   MaterialPageRoute<void>(
+                     builder: (_) => PrintPreviewPage(
+@@ -143,381 +157,579 @@ class _CheckoutPageState extends State<CheckoutPage> {
+                 );
+               }
+ 
+-              return SingleChildScrollView(
+-                padding: const EdgeInsets.all(16),
+-                child: Column(
+-                  crossAxisAlignment: CrossAxisAlignment.start,
+-                  children: [
+-                    // Order Summary Box
+-                    Text(
+-                      StringsManager.checkoutOrderSummary.lang,
+-                      style: const TextStyle(
+-                          fontSize: 15, fontWeight: FontWeight.w700),
+-                    ),
+-                    const SizedBox(height: 10),
+-                    Container(
+-                      decoration: BoxDecoration(
+-                        color: theme.colorScheme.surfaceContainerLowest,
+-                        borderRadius: BorderRadius.circular(AppRadius.lg),
+-                        border:
+-                            Border.all(color: theme.colorScheme.outlineVariant),
+-                      ),
+-                      child: ListView.separated(
+-                        shrinkWrap: true,
+-                        physics: const NeverScrollableScrollPhysics(),
+-                        itemCount: cartState.items.length,
+-                        separatorBuilder: (_, __) => Divider(
+-                          color: theme.colorScheme.outlineVariant
+-                              .withValues(alpha: 0.5),
+-                          height: 1,
+-                        ),
+-                        itemBuilder: (context, index) {
+-                          final item = cartState.items[index];
+-                          return Padding(
+-                            padding: const EdgeInsets.symmetric(
+-                                horizontal: 14, vertical: 10),
+-                            child: Row(
+-                              children: [
+-                                Expanded(
+-                                  child: Column(
+-                                    crossAxisAlignment:
+-                                        CrossAxisAlignment.start,
+-                                    children: [
+-                                      Text(
+-                                        item.product.name,
+-                                        style: const TextStyle(
+-                                          fontWeight: FontWeight.w700,
+-                                          fontSize: 13,
+-                                        ),
+-                                      ),
+-                                      const SizedBox(height: 2),
+-                                      Text(
+-                                        // السعر اللي هيتحاسب عليه فعلاً،
+-                                        // مش سعر الكتالوج لو اتغير في السلة.
+-                                        item.customPrice.price,
+-                                        style: TextStyle(
+-                                          fontSize: 12,
+-                                          color: theme
+-                                              .colorScheme.onSurfaceVariant,
+-                                        ),
+-                                      ),
+-                                    ],
+-                                  ),
+-                                ),
+-                                Row(
+-                                  children: [
+-                                    IconButton(
+-                                      icon: AppIcon(AppIcons.delete,
+-                                          size: 18,
+-                                          color: theme.colorScheme.error),
+-                                      onPressed: () {
+-                                        context
+-                                            .read<CartBloc>()
+-                                            .add(UpdateItemQuantityEvent(
+-                                              item.product.id,
+-                                              item.quantity - 1,
+-                                            ));
+-                                      },
+-                                    ),
+-                                    Text(
+-                                      '${item.quantity}',
+-                                      style: const TextStyle(
+-                                        fontSize: 14,
+-                                        fontWeight: FontWeight.w700,
+-                                      ),
+-                                    ),
+-                                    IconButton(
+-                                      icon: AppIcon(AppIcons.add,
+-                                          size: 18,
+-                                          color: theme.colorScheme.primary),
+-                                      onPressed: () {
+-                                        context
+-                                            .read<CartBloc>()
+-                                            .add(UpdateItemQuantityEvent(
+-                                              item.product.id,
+-                                              item.quantity + 1,
+-                                            ));
+-                                      },
+-                                    ),
+-                                  ],
+-                                ),
+-                                const SizedBox(width: 8),
+-                                Text(
+-                                  item.subtotal.money,
+-                                  style: TextStyle(
+-                                    fontWeight: FontWeight.w800,
+-                                    fontSize: 14,
+-                                    color: theme.colorScheme.primary,
+-                                  ),
+-                                ),
+-                              ],
+-                            ),
+-                          );
+-                        },
+-                      ),
+-                    ),
+-                    const SizedBox(height: 16),
++              final total = _total(cartState);
++              final shift = context.watch<ShiftsCubit>().state.current;
++              final staff = context.watch<StaffSessionCubit>().state.staff;
++              final allowed = canDo(context, StaffPermission.sell);
++              final canPay = shift != null && allowed;
+ 
+-                    // Total Row
+-                    Container(
+-                      padding: const EdgeInsets.all(14),
+-                      decoration: BoxDecoration(
+-                        color:
+-                            theme.colorScheme.primary.withValues(alpha: 0.08),
+-                        borderRadius: BorderRadius.circular(AppRadius.md),
+-                        border: Border.all(
+-                            color: theme.colorScheme.primary
+-                                .withValues(alpha: 0.2)),
+-                      ),
+-                      child: Column(
+-                        crossAxisAlignment: CrossAxisAlignment.stretch,
+-                        children: [
+-                          if (_tax.active) ...[
+-                            _amountRow(
+-                              'الإجمالي قبل الضريبة',
+-                              cartState.totalPrice,
+-                              TextStyle(
+-                                  fontSize: 13,
+-                                  color: theme.colorScheme.onSurfaceVariant),
+-                            ),
+-                            _amountRow(
+-                              'الضريبة (${_tax.ratePercent.toStringAsFixed(_tax.ratePercent % 1 == 0 ? 0 : 2)}%)',
+-                              _tax.taxFor(cartState.totalPrice),
+-                              TextStyle(
+-                                  fontSize: 13,
+-                                  color: theme.colorScheme.onSurfaceVariant),
+-                            ),
+-                            const SizedBox(height: 4),
+-                          ],
+-                          Row(
+-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
++              final received = checkoutState.receivedCash > 0
++                  ? checkoutState.receivedCash
++                  : total;
++              final change = Money.round(received - total);
++              final cashShort = checkoutState.paymentMethod == PaymentMethod.cash
++                  ? change < 0
++                  : false;
++              final debt = checkoutState.paymentMethod == PaymentMethod.debt;
++              final canSubmit = canPay &&
++                  !cashShort &&
++                  (!debt ||
++                      (checkoutState.customerId != null &&
++                          checkoutState.customerId!.isNotEmpty));
++
++              final summary = _OrderSummary(
++                cart: cartState,
++                tax: _tax,
++                total: total,
++              );
++              final payment = _PaymentPanel(
++                total: total,
++                received: received,
++                change: change,
++                quickCash: _quickCash,
++                receivedController: _receivedController,
++                paidAmountController: _paidAmountController,
++                notesController: _notesController,
++                receiptPath: _receiptPath,
++                onReceiptChanged: (path) =>
++                    setState(() => _receiptPath = path),
++                onQuickCash: _setReceived,
++                onReceivedChanged: (value) => context
++                    .read<CheckoutBloc>()
++                    .add(SetReceivedCashEvent(value)),
++                canSubmit: canSubmit,
++                shift: shift,
++                staffName: staff?.name,
++                allowed: allowed,
++                onOpenShift: () async {
++                  final opened = await showOpenShiftDialog(context);
++                  if (opened && context.mounted) {
++                    context.read<ShiftsCubit>().load();
++                  }
++                },
++                onSubmit: (action) {
++                  context.read<CheckoutBloc>().add(SubmitCheckoutEvent(
++                        items: cartState.items,
++                        totalAmount: total,
++                        notes: _notesController.text,
++                        receiptPath: _receiptPath,
++                        action: action,
++                        shiftId: shift?.id ?? '',
++                        staffId: staff?.id ?? '',
++                        staffName: staff?.name ?? '',
++                      ));
++                },
++              );
++
++              return Center(
++                child: ConstrainedBox(
++                  constraints: const BoxConstraints(maxWidth: 1200),
++                  child: wide
++                      ? Padding(
++                          padding: const EdgeInsets.all(AppSpacing.s4),
++                          child: Row(
++                            crossAxisAlignment: CrossAxisAlignment.start,
+                             children: [
+-                              Text(
+-                                StringsManager.posTotal.lang,
+-                                style: const TextStyle(
+-                                    fontSize: 16, fontWeight: FontWeight.w700),
+-                              ),
+-                              Text(
+-                                cartState.totalPrice.money,
+-                                style: TextStyle(
+-                                  fontSize: 20,
+-                                  fontWeight: FontWeight.w800,
+-                                  color: theme.colorScheme.primary,
+-                                ),
+-                              ),
++                              Expanded(child: summary),
++                              const SizedBox(width: AppSpacing.s4),
++                              SizedBox(width: 460, child: payment),
+                             ],
+                           ),
+-                        ],
+-                      ),
+-                    ),
+-                    const SizedBox(height: 20),
+-
+-                    // Payment Method
+-                    Text(
+-                      StringsManager.checkoutPaymentMethod.lang,
+-                      style: const TextStyle(
+-                          fontSize: 15, fontWeight: FontWeight.w700),
+-                    ),
+-                    const SizedBox(height: 10),
+-                    Row(
+-                      children: [
+-                        _buildPaymentMethodOption(
+-                          context,
+-                          title: StringsManager.checkoutCash.lang,
+-                          method: PaymentMethod.cash,
+-                          icon: AppIcons.payments,
+-                          selected:
+-                              checkoutState.paymentMethod == PaymentMethod.cash,
+-                        ),
+-                        const SizedBox(width: 8),
+-                        _buildPaymentMethodOption(
+-                          context,
+-                          title: StringsManager.checkoutDebt.lang,
+-                          method: PaymentMethod.debt,
+-                          icon: AppIcons.debts,
+-                          selected:
+-                              checkoutState.paymentMethod == PaymentMethod.debt,
+-                          isDebt: true,
+-                        ),
+-                        const SizedBox(width: 8),
+-                        _buildPaymentMethodOption(
+-                          context,
+-                          title: StringsManager.checkoutCard.lang,
+-                          method: PaymentMethod.card,
+-                          icon: AppIcons.wallet,
+-                          selected:
+-                              checkoutState.paymentMethod == PaymentMethod.card,
+-                        ),
+-                      ],
+-                    ),
+-                    const SizedBox(height: 16),
+-
+-                    // If Debt is selected, show Customer dropdown
+-                    if (checkoutState.paymentMethod == PaymentMethod.debt) ...[
+-                      Text(
+-                        StringsManager.checkoutCustomer.lang,
+-                        style: const TextStyle(
+-                            fontSize: 14, fontWeight: FontWeight.w600),
+-                      ),
+-                      const SizedBox(height: 6),
+-                      Container(
+-                        padding: const EdgeInsets.symmetric(horizontal: 14),
+-                        decoration: BoxDecoration(
+-                          color: theme.colorScheme.surfaceContainerLowest,
+-                          borderRadius: BorderRadius.circular(AppRadius.lg),
+-                          border: Border.all(
+-                              color: theme.colorScheme.outlineVariant),
+-                        ),
+-                        child: DropdownButtonHideUnderline(
+-                          child: DropdownButton<String>(
+-                            isExpanded: true,
+-                            hint: Text(
+-                                StringsManager.checkoutSelectCustomer.lang),
+-                            value: context
+-                                    .watch<ProcessLookupsCubit>()
+-                                    .state
+-                                    .customers
+-                                    .any(
+-                                        (c) => c.id == checkoutState.customerId)
+-                                ? checkoutState.customerId
+-                                : null,
+-                            items: context
+-                                .watch<ProcessLookupsCubit>()
+-                                .state
+-                                .customers
+-                                .map((c) {
+-                              return DropdownMenuItem<String>(
+-                                value: c.id,
+-                                child: Text(
+-                                    '${c.name} (${c.totalDebt.money} ${StringsManager.debtsDebtSuffix.lang})'),
+-                              );
+-                            }).toList(),
+-                            onChanged: (val) {
+-                              if (val != null) {
+-                                final cust = context
+-                                    .read<ProcessLookupsCubit>()
+-                                    .state
+-                                    .customers
+-                                    .firstWhere((c) => c.id == val);
+-                                context
+-                                    .read<CheckoutBloc>()
+-                                    .add(SelectCustomerForDebtEvent(
+-                                      customerId: cust.id,
+-                                      customerName: cust.name,
+-                                    ));
+-                              }
+-                            },
++                        )
++                      : SingleChildScrollView(
++                          padding: const EdgeInsets.all(AppSpacing.s4),
++                          child: Column(
++                            crossAxisAlignment: CrossAxisAlignment.stretch,
++                            children: [
++                              summary,
++                              const SizedBox(height: AppSpacing.s4),
++                              payment,
++                            ],
+                           ),
+                         ),
+-                      ),
+-                      const SizedBox(height: 14),
++                ),
++              );
++            },
++          ),
++        );
++      },
++    );
++  }
++}
+ 
+-                      // Partial payment input for debt
+-                      AppTextField(
+-                        controller: _paidAmountController,
+-                        label: StringsManager.checkoutReceivedAmount.lang,
+-                        hint: '0.0',
+-                        keyboardType: TextInputType.number,
+-                        onChanged: (val) {
+-                          final amount = double.tryParse(val) ?? 0.0;
+-                          context
+-                              .read<CheckoutBloc>()
+-                              .add(SetPaidAmountEvent(amount));
+-                        },
+-                      ),
+-                      const SizedBox(height: 14),
+-                    ],
++/// ملخص الفاتورة: السطور، وقبل الضريبة، والضريبة، والإجمالي.
++class _OrderSummary extends StatelessWidget {
++  const _OrderSummary({
++    required this.cart,
++    required this.tax,
++    required this.total,
++  });
+ 
+-                    // Notes Field
+-                    AppTextField(
+-                      controller: _notesController,
+-                      label: StringsManager.checkoutNotes.lang,
+-                      hint: StringsManager.checkoutNotesHint.lang,
+-                      maxLines: 2,
+-                    ),
+-                    const SizedBox(height: 16),
++  final CartState cart;
++  final TaxSettings tax;
++  final double total;
+ 
+-                    // Receipt Attachment Field
+-                    ReceiptAttachmentField(
+-                      receiptPath: _receiptPath,
+-                      onChanged: (path) => setState(() => _receiptPath = path),
+-                    ),
+-                    const SizedBox(height: 30),
++  Widget _amountRow(String label, double value, TextStyle style) {
++    return Padding(
++      padding: const EdgeInsets.only(bottom: 4),
++      child: Row(
++        mainAxisAlignment: MainAxisAlignment.spaceBetween,
++        children: [
++          Text(label, style: style),
++          Text(value.money, style: style),
++        ],
++      ),
++    );
++  }
+ 
+-                    // Confirm Button
+-                    AppButton(
+-                      text: StringsManager.checkoutConfirm.lang,
+-                      icon: AppIcons.check,
+-                      onPressed: () {
+-                        context.read<CheckoutBloc>().add(SubmitCheckoutEvent(
+-                              items: cartState.items,
+-                              totalAmount: cartState.totalPrice,
+-                              notes: _notesController.text,
+-                              receiptPath: _receiptPath,
+-                            ));
+-                      },
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context);
++    return Column(
++      crossAxisAlignment: CrossAxisAlignment.start,
++      children: [
++        Text(StringsManager.checkoutOrderSummary.lang,
++            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
++        const SizedBox(height: AppSpacing.s2),
++        Container(
++          decoration: BoxDecoration(
++            color: theme.colorScheme.surfaceContainerLowest,
++            borderRadius: BorderRadius.circular(AppRadius.lg),
++            border: Border.all(color: theme.colorScheme.outlineVariant),
++          ),
++          child: ListView.separated(
++            shrinkWrap: true,
++            physics: const NeverScrollableScrollPhysics(),
++            itemCount: cart.items.length,
++            separatorBuilder: (_, __) => Divider(
++              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
++              height: 1,
++            ),
++            itemBuilder: (context, index) {
++              final item = cart.items[index];
++              return Padding(
++                padding: const EdgeInsets.symmetric(
++                    horizontal: 14, vertical: 10),
++                child: Row(
++                  children: [
++                    Expanded(
++                      child: Column(
++                        crossAxisAlignment: CrossAxisAlignment.start,
++                        children: [
++                          Text(item.product.name,
++                              style: const TextStyle(
++                                  fontWeight: FontWeight.w700, fontSize: 13)),
++                          const SizedBox(height: 2),
++                          Text(
++                            // السعر اللي هيتحاسب عليه فعلاً، مش سعر الكتالوج
++                            // لو اتغير في السلة.
++                            item.customPrice.price,
++                            style: TextStyle(
++                                fontSize: 12,
++                                color: theme.colorScheme.onSurfaceVariant),
++                          ),
++                        ],
++                      ),
+                     ),
++                    Text('×${arabicNumber(item.quantity)}',
++                        style: TextStyle(
++                            fontSize: 13,
++                            color: theme.colorScheme.onSurfaceVariant)),
++                    const SizedBox(width: AppSpacing.s3),
++                    Text(item.subtotal.money,
++                        style: TextStyle(
++                          fontWeight: FontWeight.w800,
++                          fontSize: 14,
++                          color: theme.colorScheme.primary,
++                        )),
+                   ],
+                 ),
+               );
+             },
+           ),
+-        );
+-      },
++        ),
++        const SizedBox(height: AppSpacing.s3),
++        Container(
++          padding: const EdgeInsets.all(AppSpacing.s3),
++          decoration: BoxDecoration(
++            color: theme.colorScheme.primary.withValues(alpha: 0.08),
++            borderRadius: BorderRadius.circular(AppRadius.md),
++            border: Border.all(
++                color: theme.colorScheme.primary.withValues(alpha: 0.2)),
++          ),
++          child: Column(
++            crossAxisAlignment: CrossAxisAlignment.stretch,
++            children: [
++              if (tax.active) ...[
++                _amountRow(
++                  'checkout_before_tax'.lang,
++                  cart.totalPrice,
++                  TextStyle(
++                      fontSize: 13, color: theme.colorScheme.onSurfaceVariant),
++                ),
++                _amountRow(
++                  'checkout_tax_line'
++                      .trArgs(args: ['${tax.ratePercent}']),
++                  tax.taxFor(cart.totalPrice),
++                  TextStyle(
++                      fontSize: 13, color: theme.colorScheme.onSurfaceVariant),
++                ),
++                const SizedBox(height: 4),
++              ],
++              Row(
++                mainAxisAlignment: MainAxisAlignment.spaceBetween,
++                children: [
++                  Text(StringsManager.posTotal.lang,
++                      style: const TextStyle(
++                          fontSize: 16, fontWeight: FontWeight.w700)),
++                  Text(total.money,
++                      style: TextStyle(
++                        fontSize: 22,
++                        fontWeight: FontWeight.w800,
++                        color: theme.colorScheme.primary,
++                      )),
++                ],
++              ),
++            ],
++          ),
++        ),
++      ],
+     );
+   }
++}
+ 
+-  Widget _buildPaymentMethodOption(
+-    BuildContext context, {
+-    required String title,
+-    required PaymentMethod method,
+-    required dynamic icon,
+-    required bool selected,
+-    bool isDebt = false,
+-  }) {
++/// لوحة الدفع: طريقة الدفع، الفلوس المستلمة، الباقي، والزرارين.
++class _PaymentPanel extends StatelessWidget {
++  const _PaymentPanel({
++    required this.total,
++    required this.received,
++    required this.change,
++    required this.quickCash,
++    required this.receivedController,
++    required this.paidAmountController,
++    required this.notesController,
++    required this.receiptPath,
++    required this.onReceiptChanged,
++    required this.onQuickCash,
++    required this.onReceivedChanged,
++    required this.canSubmit,
++    required this.shift,
++    required this.staffName,
++    required this.allowed,
++    required this.onOpenShift,
++    required this.onSubmit,
++  });
++
++  final double total;
++  final double received;
++  final double change;
++  final List<double> quickCash;
++  final TextEditingController receivedController;
++  final TextEditingController paidAmountController;
++  final TextEditingController notesController;
++  final String? receiptPath;
++  final ValueChanged<String?> onReceiptChanged;
++  final ValueChanged<double> onQuickCash;
++  final ValueChanged<double> onReceivedChanged;
++  final bool canSubmit;
++  final dynamic shift;
++  final String? staffName;
++  final bool allowed;
++  final Future<void> Function() onOpenShift;
++  final void Function(CheckoutAction action) onSubmit;
++
++  @override
++  Widget build(BuildContext context) {
+     final theme = Theme.of(context);
+-    final activeColor =
+-        isDebt ? theme.colorScheme.secondary : theme.colorScheme.primary;
++    final scheme = theme.colorScheme;
++    final checkout = context.watch<CheckoutBloc>().state;
++    final method = checkout.paymentMethod;
++    final debt = method == PaymentMethod.debt;
+ 
++    return Container(
++      padding: const EdgeInsets.all(AppSpacing.s4),
++      decoration: BoxDecoration(
++        color: scheme.surface,
++        borderRadius: BorderRadius.circular(AppRadius.lg),
++        border: Border.all(color: scheme.outlineVariant),
++      ),
++      child: Column(
++        crossAxisAlignment: CrossAxisAlignment.stretch,
++        children: [
++          // الوردية والموظف: مين بيبيع دلوقتي.
++          Row(
++            children: [
++              Icon(Icons.badge_outlined, size: 18, color: scheme.primary),
++              const SizedBox(width: AppSpacing.s2),
++              Expanded(
++                child: Text(
++                  shift == null
++                      ? 'shift.none_open'.lang
++                      : '${'shift.open_with'.lang}: ${staffName ?? shift.staffName}',
++                  style: theme.textTheme.bodySmall?.copyWith(
++                    color: shift == null ? scheme.error : scheme.onSurface,
++                    fontWeight: FontWeight.w600,
++                  ),
++                ),
++              ),
++            ],
++          ),
++          if (shift == null) ...[
++            const SizedBox(height: AppSpacing.s2),
++            AppOutlinedButton(
++              text: 'shift.open_action'.lang,
++              icon: Icons.play_arrow_rounded,
++              onPressed: () => onOpenShift(),
++            ),
++          ],
++          if (!allowed) ...[
++            const SizedBox(height: AppSpacing.s2),
++            Text('staff.no_permission_body'
++                .trArgs(args: ['staff.perm_sell'.lang, staffName ?? '—']),
++                style: theme.textTheme.bodySmall
++                    ?.copyWith(color: scheme.error)),
++          ],
++          const SizedBox(height: AppSpacing.s3),
++          Text(StringsManager.checkoutPaymentMethod.lang,
++              style:
++                  const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
++          const SizedBox(height: AppSpacing.s2),
++          Row(
++            children: [
++              _methodChip(context, PaymentMethod.cash,
++                  StringsManager.checkoutCash.lang, AppIcons.payments),
++              const SizedBox(width: AppSpacing.s2),
++              _methodChip(context, PaymentMethod.card,
++                  StringsManager.checkoutCard.lang, AppIcons.wallet),
++              const SizedBox(width: AppSpacing.s2),
++              _methodChip(context, PaymentMethod.debt,
++                  StringsManager.checkoutDebt.lang, AppIcons.debts),
++            ],
++          ),
++          const SizedBox(height: AppSpacing.s4),
++          if (debt) ...[
++            Text(StringsManager.checkoutCustomer.lang,
++                style: const TextStyle(
++                    fontSize: 13, fontWeight: FontWeight.w600)),
++            const SizedBox(height: 6),
++            Container(
++              padding: const EdgeInsets.symmetric(horizontal: 14),
++              decoration: BoxDecoration(
++                color: scheme.surfaceContainerLowest,
++                borderRadius: BorderRadius.circular(AppRadius.lg),
++                border: Border.all(color: scheme.outlineVariant),
++              ),
++              child: DropdownButtonHideUnderline(
++                child: DropdownButton<String>(
++                  isExpanded: true,
++                  hint: Text(StringsManager.checkoutSelectCustomer.lang),
++                  value: context
++                          .watch<ProcessLookupsCubit>()
++                          .state
++                          .customers
++                          .any((c) => c.id == checkout.customerId)
++                      ? checkout.customerId
++                      : null,
++                  items: context.watch<ProcessLookupsCubit>().state.customers.map(
++                      (c) => DropdownMenuItem<String>(
++                            value: c.id,
++                            child: Text(
++                                '${c.name} (${c.totalDebt.money} ${StringsManager.debtsDebtSuffix.lang})'),
++                          )).toList(),
++                  onChanged: (val) {
++                    if (val == null) return;
++                    final customer = context
++                        .read<ProcessLookupsCubit>()
++                        .state
++                        .customers
++                        .firstWhere((c) => c.id == val);
++                    context.read<CheckoutBloc>().add(SelectCustomerForDebtEvent(
++                          customerId: customer.id,
++                          customerName: customer.name,
++                        ));
++                  },
++                ),
++              ),
++            ),
++            const SizedBox(height: AppSpacing.s3),
++            AppTextField(
++              controller: paidAmountController,
++              label: StringsManager.checkoutReceivedAmount.lang,
++              hint: '0',
++              keyboardType: const TextInputType.numberWithOptions(decimal: true),
++              onChanged: (val) => context
++                  .read<CheckoutBloc>()
++                  .add(SetPaidAmountEvent(double.tryParse(val) ?? 0)),
++            ),
++          ] else ...[
++            AppTextField(
++              controller: receivedController,
++              label: 'checkout_received_cash'.lang,
++              hint: total.toStringAsFixed(0),
++              keyboardType: const TextInputType.numberWithOptions(decimal: true),
++              onChanged: (val) =>
++                  onReceivedChanged(double.tryParse(val) ?? 0),
++            ),
++            const SizedBox(height: AppSpacing.s2),
++            Wrap(
++              spacing: AppSpacing.s2,
++              runSpacing: AppSpacing.s2,
++              children: [
++                for (final amount in quickCash)
++                  _cashChip(context, amount),
++                _exactChip(context),
++              ],
++            ),
++            const SizedBox(height: AppSpacing.s3),
++            Container(
++              padding: const EdgeInsets.symmetric(
++                  horizontal: AppSpacing.s3, vertical: AppSpacing.s3),
++              decoration: BoxDecoration(
++                color: (change < 0 ? scheme.error : scheme.primary)
++                    .withValues(alpha: 0.08),
++                borderRadius: BorderRadius.circular(AppRadius.md),
++              ),
++              child: Row(
++                children: [
++                  Expanded(
++                    child: Text(
++                      change < 0 ? 'checkout_remaining'.lang : 'checkout_change'.lang,
++                      style: const TextStyle(
++                          fontSize: 14, fontWeight: FontWeight.w700),
++                    ),
++                  ),
++                  Text(
++                    (change < 0 ? -change : change).money,
++                    style: TextStyle(
++                      fontSize: 22,
++                      fontWeight: FontWeight.w800,
++                      color: change < 0 ? scheme.error : scheme.primary,
++                    ),
++                  ),
++                ],
++              ),
++            ),
++          ],
++          const SizedBox(height: AppSpacing.s3),
++          AppTextField(
++            controller: notesController,
++            label: StringsManager.checkoutNotes.lang,
++            hint: StringsManager.checkoutNotesHint.lang,
++            maxLines: 2,
++          ),
++          const SizedBox(height: AppSpacing.s3),
++          ReceiptAttachmentField(
++            receiptPath: receiptPath,
++            onChanged: onReceiptChanged,
++          ),
++          const SizedBox(height: AppSpacing.s4),
++          Row(
++            children: [
++              Expanded(
++                child: AppOutlinedButton(
++                  text: 'checkout_pay_save'.lang,
++                  icon: Icons.save_outlined,
++                  height: 50,
++                  onPressed: canSubmit
++                      ? () => onSubmit(CheckoutAction.save)
++                      : null,
++                ),
++              ),
++              const SizedBox(width: AppSpacing.s3),
++              Expanded(
++                child: AppButton(
++                  text: 'checkout_pay_print'.lang,
++                  icon: Icons.print_outlined,
++                  onPressed:
++                      canSubmit ? () => onSubmit(CheckoutAction.print) : null,
++                ),
++              ),
++            ],
++          ),
++          if (checkout.status == CheckoutStatus.submitting) ...[
++            const SizedBox(height: AppSpacing.s2),
++            const LinearProgressIndicator(minHeight: 2),
++          ],
++        ],
++      ),
++    );
++  }
++
++  Widget _methodChip(
++      BuildContext context, PaymentMethod method, String label, dynamic icon) {
++    final theme = Theme.of(context);
++    final selected = context.watch<CheckoutBloc>().state.paymentMethod == method;
+     return Expanded(
+       child: GestureDetector(
+-        onTap: () {
+-          context.read<CheckoutBloc>().add(SetPaymentMethodEvent(method));
+-        },
++        onTap: () =>
++            context.read<CheckoutBloc>().add(SetPaymentMethodEvent(method)),
+         child: AnimatedContainer(
+-          duration: const Duration(milliseconds: 200),
+-          padding: const EdgeInsets.symmetric(vertical: 12),
++          duration: const Duration(milliseconds: 150),
++          padding: const EdgeInsets.symmetric(vertical: 10),
+           decoration: BoxDecoration(
+             color: selected
+-                ? activeColor.withValues(alpha: 0.1)
++                ? theme.colorScheme.primary.withValues(alpha: 0.10)
+                 : theme.colorScheme.surfaceContainerLowest,
+-            borderRadius: BorderRadius.circular(AppRadius.lg),
++            borderRadius: BorderRadius.circular(AppRadius.md),
+             border: Border.all(
+-              color: selected ? activeColor : theme.colorScheme.outlineVariant,
+-              width: selected ? 2.0 : 1.0,
++              color: selected
++                  ? theme.colorScheme.primary
++                  : theme.colorScheme.outlineVariant,
++              width: selected ? 2 : 1,
+             ),
+           ),
+           child: Column(
+             children: [
+               AppIcon(icon,
++                  size: 20,
+                   color: selected
+-                      ? activeColor
+-                      : theme.colorScheme.onSurfaceVariant,
+-                  size: 22),
++                      ? theme.colorScheme.primary
++                      : theme.colorScheme.onSurfaceVariant),
+               const SizedBox(height: 4),
+-              Text(
+-                title,
+-                style: TextStyle(
+-                  fontSize: 11,
+-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+-                  color: selected ? activeColor : theme.colorScheme.onSurface,
+-                ),
+-                textAlign: TextAlign.center,
+-              ),
++              Text(label,
++                  style: TextStyle(
++                    fontSize: 11,
++                    fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
++                    color: selected
++                        ? theme.colorScheme.primary
++                        : theme.colorScheme.onSurface,
++                  )),
+             ],
+           ),
+         ),
+       ),
+     );
+   }
++
++  Widget _cashChip(BuildContext context, double amount) {
++    final theme = Theme.of(context);
++    return OutlinedButton(
++      style: OutlinedButton.styleFrom(
++        minimumSize: const Size(72, 44),
++        side: BorderSide(color: theme.colorScheme.outlineVariant),
++        shape: RoundedRectangleBorder(
++            borderRadius: BorderRadius.circular(AppRadius.md)),
++      ),
++      onPressed: () => onQuickCash(amount),
++      child: Text(
++        arabicNumber(amount == amount.roundToDouble()
++            ? amount.toStringAsFixed(0)
++            : amount.toStringAsFixed(2)),
++        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
++      ),
++    );
++  }
++
++  Widget _exactChip(BuildContext context) {
++    return FilledButton.tonal(
++      style: FilledButton.styleFrom(
++        minimumSize: const Size(90, 44),
++        shape: RoundedRectangleBorder(
++            borderRadius: BorderRadius.circular(AppRadius.md)),
++      ),
++      onPressed: () => onQuickCash(total),
++      child: Text('checkout_exact'.lang,
++          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
++    );
++  }
+ }
+diff --git a/lib/features/pos/services/quick_cash_settings.dart b/lib/features/pos/services/quick_cash_settings.dart
+new file mode 100644
+index 0000000..f26fe79
+--- /dev/null
++++ b/lib/features/pos/services/quick_cash_settings.dart
+@@ -0,0 +1,45 @@
++import 'package:shared_preferences/shared_preferences.dart';
++
++/// أزرار الفلوس السريعة في شاشة الدفع: الكاشير بيدوس على الفئة اللي
++/// العميل مدّها، والباقي بيتحسب لوحده.
++///
++/// القيم الافتراضية هي الفئات اللي طلبها صاحب المحل، وصاحب المحل يقدر
++/// يغيّرها من الإعدادات لو فئات السوق عنده مختلفة.
++class QuickCashSettings {
++  const QuickCashSettings._();
++
++  static const String key = 'quick_cash_amounts';
++  static const List<double> defaults = [50, 100, 200, 500];
++
++  static Future<List<double>> load() async {
++    final prefs = await SharedPreferences.getInstance();
++    return parse(prefs.getString(key));
++  }
++
++  static Future<void> save(List<double> values) async {
++    final prefs = await SharedPreferences.getInstance();
++    await prefs.setString(key, encode(values));
++  }
++
++  static List<double> parse(String? stored) {
++    if (stored == null || stored.trim().isEmpty) return List.of(defaults);
++    final values = <double>[];
++    for (final part in stored.split(',')) {
++      final value = double.tryParse(part.trim());
++      if (value != null && value > 0 && value <= 1000000) {
++        values.add(value);
++      }
++    }
++    values.sort();
++    return values.isEmpty ? List.of(defaults) : values;
++  }
++
++  static String encode(List<double> values) {
++    final clean = values.where((v) => v > 0 && v <= 1000000).toList()..sort();
++    return clean
++        .map((v) => v == v.roundToDouble()
++            ? v.toStringAsFixed(0)
++            : v.toStringAsFixed(2))
++        .join(',');
++  }
++}
+diff --git a/lib/features/printing/presentation/print_preview_page.dart b/lib/features/printing/presentation/print_preview_page.dart
+index 4af032b..a880413 100644
+--- a/lib/features/printing/presentation/print_preview_page.dart
++++ b/lib/features/printing/presentation/print_preview_page.dart
+@@ -22,6 +22,8 @@ import 'package:baseet/features/returns/presentation/pages/return_page.dart';
+ import 'package:baseet/app/di/global_locator.dart';
+ import 'package:path_provider/path_provider.dart';
+ import 'package:printing/printing.dart';
++import 'package:baseet/features/staff/presentation/staff_gate.dart';
++import 'package:baseet/features/staff/domain/entities/staff_permission.dart';
+ 
+ /// معاينة الطباعة: الفاتورة زي ما هتطلع من الطابعة الحرارية بالظبط،
+ /// بنفس اللي بيتطبع (نفس الرسم اللي بيتحول لبايتات ESC/POS)، وقبله
+@@ -164,6 +166,9 @@ class _PrintPreviewPageState extends State<PrintPreviewPage> {
+ 
+   /// بيفتح شاشة المرتجع، وبعد ما ترجع بيحدّث بيانات المحل.
+   Future<void> _openReturn(BuildContext context) async {
++    // المرتجع بيحرك فلوس ومخزون، فمحتاج صلاحية مرتجعات.
++    if (!await ensurePermission(context, StaffPermission.returns)) return;
++    if (!context.mounted) return;
+     final saved = await Navigator.of(context).push(
+       MaterialPageRoute<Object?>(
+         builder: (_) => BlocProvider<ReturnsCubit>(
+diff --git a/lib/features/purchases/data/datasources/purchases_local_datasource.dart b/lib/features/purchases/data/datasources/purchases_local_datasource.dart
+index e4e4b3e..1263406 100644
+--- a/lib/features/purchases/data/datasources/purchases_local_datasource.dart
++++ b/lib/features/purchases/data/datasources/purchases_local_datasource.dart
+@@ -7,13 +7,18 @@ import '../../domain/entities/purchase.dart';
+ import 'package:baseet/features/inventory/data/datasources/stock_movement_recorder.dart';
+ import '../../domain/entities/supplier.dart';
+ import '../../domain/entities/supplier_statement.dart';
++import 'package:baseet/features/audit/data/datasources/audit_recorder.dart';
++import 'package:baseet/features/audit/domain/entities/audit_action.dart';
+ 
+ /// المشتريات والموردين: فاتورة الشراء بتزود المخزون، وبتحدّث تكلفة الصنف،
+ /// وبتسجّل اللي علينا للمورد لو مش دافعها كاش.
+ class PurchasesLocalDataSource {
+   final AppDatabase database;
+   final OperationContext clock;
+-  PurchasesLocalDataSource(this.database, this.clock);
++  PurchasesLocalDataSource(this.database, this.clock, [this.audit]);
++
++  /// اختياري عشان الاختبارات والاستخدام القديم يفضل شغال.
++  final AuditRecorder? audit;
+ 
+   Future<List<Supplier>> suppliers() async {
+     final db = await database.database;
+@@ -231,6 +236,17 @@ class PurchasesLocalDataSource {
+           [remaining, supplierId],
+         );
+       }
++      await audit?.record(
++        txn,
++        action: AuditAction.purchase,
++        entity: 'purchase',
++        entityId: purchaseId,
++        description: 'فاتورة شراء ${purchase.purchaseNumber} من '
++            '${purchase.supplierName} بمبلغ '
++            '${purchase.totalAmount.toStringAsFixed(2)}',
++        amount: purchase.totalAmount,
++        reference: purchase.purchaseNumber,
++      );
+       return purchase;
+     });
+   }
+@@ -262,13 +278,24 @@ class PurchasesLocalDataSource {
+         'UPDATE suppliers SET totalDebt = totalDebt - ? WHERE id = ?',
+         [value, supplierId],
+       );
++      final paymentId = clock.newId('spay');
+       await txn.insert('supplier_payments', {
+-        'id': clock.newId('spay'),
++        'id': paymentId,
+         'supplierId': supplierId,
+         'amount': value,
+         'date': clock.now().toIso8601String(),
+         'notes': _clean(notes),
+       });
++      await audit?.record(
++        txn,
++        action: AuditAction.supplierPayment,
++        entity: 'supplier',
++        entityId: supplierId,
++        description: 'سداد للمورد ${rows.single['name']} بمبلغ '
++            '${value.toStringAsFixed(2)}',
++        amount: value,
++        reference: paymentId,
++      );
+     });
+     return (await suppliers()).firstWhere((s) => s.id == supplierId);
+   }
+diff --git a/lib/features/purchases/presentation/pages/purchases_page.dart b/lib/features/purchases/presentation/pages/purchases_page.dart
+index 5d03112..f1db90c 100644
+--- a/lib/features/purchases/presentation/pages/purchases_page.dart
++++ b/lib/features/purchases/presentation/pages/purchases_page.dart
+@@ -14,6 +14,8 @@ import '../../domain/entities/supplier.dart';
+ import '../../domain/usecases/purchases_usecases.dart';
+ import '../cubits/purchases_cubit.dart';
+ import 'package:baseet/core/utils/money.dart';
++import 'package:baseet/features/staff/presentation/staff_gate.dart';
++import 'package:baseet/features/staff/domain/entities/staff_permission.dart';
+ 
+ /// المشتريات والموردين: اللي علينا لكل مورد، وفواتير الشراء اللي اتسجلت.
+ class PurchasesPage extends StatelessWidget {
+@@ -30,6 +32,11 @@ class PurchasesPage extends StatelessWidget {
+             onPressed: () async {
+               if (!await allowNewRecord(context)) return;
+               if (!context.mounted) return;
++              if (!await ensurePermission(
++                  context, StaffPermission.purchases)) {
++                return;
++              }
++              if (!context.mounted) return;
+               final created = await openPurchaseEditor(context);
+               if (created == true && context.mounted) {
+                 context.read<PurchasesCubit>().load();
+@@ -39,7 +46,14 @@ class PurchasesPage extends StatelessWidget {
+             label: Text('purchases.new_purchase'.lang),
+           ),
+           TextButton.icon(
+-            onPressed: () => _addSupplier(context),
++            onPressed: () async {
++              if (!await ensurePermission(
++                  context, StaffPermission.purchases)) {
++                return;
++              }
++              if (!context.mounted) return;
++              await _addSupplier(context);
++            },
+             icon: const Icon(Icons.person_add_alt, size: 18),
+             label: Text('purchases.new_supplier'.lang),
+           ),
+diff --git a/lib/features/reports/data/datasources/reports_local_datasource.dart b/lib/features/reports/data/datasources/reports_local_datasource.dart
+index 297f645..6c7488a 100644
+--- a/lib/features/reports/data/datasources/reports_local_datasource.dart
++++ b/lib/features/reports/data/datasources/reports_local_datasource.dart
+@@ -5,18 +5,26 @@ import 'package:baseet/core/database/app_database.dart';
+ import 'package:baseet/features/reports/data/models/report_summary_model.dart';
+ import 'package:baseet/features/reports/domain/entities/report_summary_entity.dart';
+ import 'package:baseet/features/reports/domain/entities/tax_summary.dart';
++import 'package:baseet/features/reports/domain/entities/end_of_day_report.dart';
++import 'package:baseet/features/shifts/data/datasources/shift_local_datasource.dart';
++import 'package:baseet/features/shifts/domain/entities/shift.dart';
++import 'package:baseet/features/shifts/data/models/shift_model.dart';
+ 
+ abstract class ReportsLocalDataSource {
+   Future<ReportSummaryModel> getReportSummary(ReportPeriod period);
+   Future<TaxSummary> getTaxSummary(ReportPeriod period);
++  Future<EndOfDayReport> endOfDay(DateTime day);
+ }
+ 
+ class ReportsLocalDataSourceImpl implements ReportsLocalDataSource {
+   final AppDatabase appDatabase;
+   final OperationContext context;
++  final ShiftLocalDataSource shifts;
+ 
+   ReportsLocalDataSourceImpl(
+-      {required AppDatabase database, required this.context})
++      {required AppDatabase database,
++      required this.context,
++      required this.shifts})
+       : appDatabase = database;
+ 
+   @override
+@@ -171,4 +179,157 @@ class ReportsLocalDataSourceImpl implements ReportsLocalDataSource {
+       topProducts: topProducts,
+     );
+   }
++
++  /// تقرير آخر اليوم: بيقرأ اليوم كله من المستندات نفسها، والورديات
++  /// بتتحسب بأرقامها هي (نفس حساب شاشة الوردية) عشان الرقمين يتطابقوا.
++  @override
++  Future<EndOfDayReport> endOfDay(DateTime day) async {
++    final db = await appDatabase.database;
++    final start = DateTime(day.year, day.month, day.day);
++    final end = DateTime(day.year, day.month, day.day + 1);
++    final startStr = start.toIso8601String();
++    final endStr = end.toIso8601String();
++
++    double value(List<Map<String, Object?>> rows, String key) =>
++        rows.isEmpty || rows.first[key] == null
++            ? 0
++            : (rows.first[key] as num).toDouble();
++
++    final sales = await db.rawQuery('''
++      SELECT COUNT(*) AS invoices,
++             COALESCE(SUM(totalAmount), 0) AS total,
++             COALESCE(SUM(taxAmount), 0) AS tax,
++             COALESCE(SUM(CASE WHEN paymentMethod = 'cash' THEN paidAmount ELSE 0 END), 0) AS cash,
++             COALESCE(SUM(CASE WHEN paymentMethod = 'card' THEN paidAmount ELSE 0 END), 0) AS card,
++             COALESCE(SUM(CASE WHEN paymentMethod = 'debt' THEN paidAmount ELSE 0 END), 0) AS down,
++             COALESCE(SUM(CASE WHEN paymentMethod = 'debt' THEN remainingAmount ELSE 0 END), 0) AS credit
++      FROM orders
++      WHERE COALESCE(status, '') <> 'void' AND createdAt >= ? AND createdAt < ?
++    ''', [startStr, endStr]);
++
++    final returns = await db.rawQuery('''
++      SELECT COUNT(*) AS count, COALESCE(SUM(totalAmount), 0) AS total,
++             COALESCE(SUM(cashRefund), 0) AS cash
++      FROM sales_returns
++      WHERE isVoid = 0 AND createdAt >= ? AND createdAt < ?
++    ''', [startStr, endStr]);
++
++    final profit = await db.rawQuery('''
++      SELECT COALESCE(SUM((i.customPrice - i.buyPrice) * i.quantity), 0) AS profit
++      FROM order_items i
++      INNER JOIN orders o ON o.id = i.orderId
++      WHERE COALESCE(o.status, '') <> 'void'
++        AND o.createdAt >= ? AND o.createdAt < ?
++    ''', [startStr, endStr]);
++
++    final returnedProfit = await db.rawQuery('''
++      SELECT COALESCE(SUM((ri.unitPrice - oi.buyPrice) * ri.quantity), 0) AS profit
++      FROM sales_return_items ri
++      INNER JOIN sales_returns r ON r.id = ri.returnId
++      INNER JOIN order_items oi ON oi.orderId = r.orderId AND oi.productId = ri.productId
++      WHERE r.isVoid = 0 AND r.createdAt >= ? AND r.createdAt < ?
++    ''', [startStr, endStr]);
++
++    final collections = await db.rawQuery('''
++      SELECT COALESCE(SUM(amount), 0) AS collected
++      FROM debt_transactions
++      WHERE type = 'paymentVoucher' AND date >= ? AND date < ?
++    ''', [startStr, endStr]);
++
++    final purchases = await db.rawQuery('''
++      SELECT COALESCE(SUM(totalAmount), 0) AS total, COALESCE(SUM(paidAmount), 0) AS paid
++      FROM purchases
++      WHERE createdAt >= ? AND createdAt < ?
++    ''', [startStr, endStr]);
++
++    final supplierPayments = await db.rawQuery('''
++      SELECT COALESCE(SUM(amount), 0) AS paid
++      FROM supplier_payments
++      WHERE date >= ? AND date < ?
++    ''', [startStr, endStr]);
++
++    final debts = await db.rawQuery(
++        'SELECT COALESCE(SUM(totalDebt), 0) AS total FROM customers');
++
++    final shiftRows = await db.query(
++      'shifts',
++      where: 'openedAt < ? AND (closedAt IS NULL OR closedAt >= ?)',
++      whereArgs: [endStr, startStr],
++      orderBy: 'openedAt',
++    );
++    final shiftRowsOut = <ShiftDayRow>[];
++    for (final row in shiftRows) {
++      final shift = ShiftModel.fromMap(row);
++      final totals = await shifts.totals(shift.id);
++      shiftRowsOut.add(ShiftDayRow(shift: shift, totals: totals));
++    }
++
++    final staffRows = await db.rawQuery('''
++      SELECT COALESCE(staffId, '') AS staffId,
++             COALESCE(staffName, '—') AS staffName,
++             COUNT(*) AS invoices,
++             COALESCE(SUM(totalAmount), 0) AS total
++      FROM orders
++      WHERE COALESCE(status, '') <> 'void' AND createdAt >= ? AND createdAt < ?
++      GROUP BY staffId, staffName
++      ORDER BY total DESC
++    ''', [startStr, endStr]);
++
++    final topRows = await db.rawQuery('''
++      SELECT i.productName AS productName,
++             SUM(i.quantity) AS soldQuantity,
++             SUM(i.customPrice * i.quantity) AS totalRevenue
++      FROM order_items i
++      INNER JOIN orders o ON o.id = i.orderId
++      WHERE COALESCE(o.status, '') <> 'void'
++        AND o.createdAt >= ? AND o.createdAt < ?
++      GROUP BY i.productName
++      ORDER BY soldQuantity DESC
++      LIMIT 8
++    ''', [startStr, endStr]);
++
++    final lowStockRows = await db.rawQuery('''
++      SELECT name, stockQuantity, minStockLimit
++      FROM products
++      WHERE stockQuantity <= minStockLimit
++      ORDER BY stockQuantity
++      LIMIT 20
++    ''');
++
++    return EndOfDayReport(
++      day: start,
++      invoiceCount: value(sales, 'invoices').toInt(),
++      returnCount: value(returns, 'count').toInt(),
++      salesTotal: Money.round(value(sales, 'total')),
++      taxCollected: Money.round(value(sales, 'tax')),
++      cashSales: Money.round(value(sales, 'cash')),
++      cardSales: Money.round(value(sales, 'card')),
++      downPayments: Money.round(value(sales, 'down')),
++      creditSales: Money.round(value(sales, 'credit')),
++      returnsTotal: Money.round(value(returns, 'total')),
++      cashRefunds: Money.round(value(returns, 'cash')),
++      netProfit: Money.round(value(profit, 'profit') - value(returnedProfit, 'profit')),
++      debtCollected: Money.round(value(collections, 'collected')),
++      purchasesTotal: Money.round(value(purchases, 'total')),
++      supplierPayments: Money.round(value(supplierPayments, 'paid')),
++      totalDebt: Money.round(value(debts, 'total')),
++      shifts: shiftRowsOut,
++      staff: staffRows
++          .map((row) => StaffDayRow(
++                staffId: row['staffId'] as String? ?? '',
++                staffName: row['staffName'] as String? ?? '—',
++                invoiceCount: (row['invoices'] as num?)?.toInt() ?? 0,
++                salesTotal: Money.round((row['total'] as num?)?.toDouble() ?? 0),
++              ))
++          .toList(),
++      topProducts: topRows.map(TopProductStatModel.fromMap).toList(),
++      lowStock: lowStockRows
++          .map((row) => LowStockItem(
++                productName: row['name'] as String,
++                quantity: (row['stockQuantity'] as num).toInt(),
++                minQuantity: (row['minStockLimit'] as num).toInt(),
++              ))
++          .toList(),
++    );
++  }
+ }
+diff --git a/lib/features/reports/data/repositories/reports_repository_impl.dart b/lib/features/reports/data/repositories/reports_repository_impl.dart
+index 9c267f2..fd623f4 100644
+--- a/lib/features/reports/data/repositories/reports_repository_impl.dart
++++ b/lib/features/reports/data/repositories/reports_repository_impl.dart
+@@ -1,3 +1,4 @@
++import 'package:baseet/features/reports/domain/entities/end_of_day_report.dart';
+ import 'package:baseet/features/reports/domain/entities/report_period.dart';
+ import 'package:baseet/core/error/repository_call.dart';
+ import 'package:dartz/dartz.dart';
+@@ -22,4 +23,9 @@ class ReportsRepositoryImpl implements ReportsRepository {
+   Future<Either<Failure, TaxSummary>> getTaxSummary(ReportPeriod period) {
+     return repositoryCall(() => localDataSource.getTaxSummary(period));
+   }
++
++  @override
++  Future<Either<Failure, EndOfDayReport>> endOfDay(DateTime day) {
++    return repositoryCall(() => localDataSource.endOfDay(day));
++  }
+ }
+diff --git a/lib/features/reports/domain/entities/end_of_day_report.dart b/lib/features/reports/domain/entities/end_of_day_report.dart
+new file mode 100644
+index 0000000..921a5fb
+--- /dev/null
++++ b/lib/features/reports/domain/entities/end_of_day_report.dart
+@@ -0,0 +1,119 @@
++import 'package:equatable/equatable.dart';
++
++import 'package:baseet/features/shifts/domain/entities/shift.dart';
++import 'report_summary_entity.dart';
++
++/// مين باع إيه في اليوم: صف لكل موظف.
++class StaffDayRow extends Equatable {
++  final String staffId;
++  final String staffName;
++  final int invoiceCount;
++  final double salesTotal;
++
++  const StaffDayRow({
++    required this.staffId,
++    required this.staffName,
++    required this.invoiceCount,
++    required this.salesTotal,
++  });
++
++  @override
++  List<Object?> get props => [staffId, staffName, invoiceCount, salesTotal];
++}
++
++class LowStockItem extends Equatable {
++  final String productName;
++  final int quantity;
++  final int minQuantity;
++
++  const LowStockItem({
++    required this.productName,
++    required this.quantity,
++    required this.minQuantity,
++  });
++
++  @override
++  List<Object?> get props => [productName, quantity, minQuantity];
++}
++
++/// تقرير آخر اليوم: كل اللي حصل في يوم واحد في شاشة واحدة.
++///
++/// الأرقام كلها من المستندات نفسها (فواتير، مرتجعات، سندات، مشتريات)،
++/// والورديات بجردها وفرقها، عشان صاحب المحل يقفل اليوم وهو متأكد.
++class EndOfDayReport extends Equatable {
++  final DateTime day;
++  final int invoiceCount;
++  final int returnCount;
++  final double salesTotal;
++  final double cashSales;
++  final double cardSales;
++  final double creditSales;
++  final double downPayments;
++  final double returnsTotal;
++  final double cashRefunds;
++  final double taxCollected;
++  final double netProfit;
++  final double debtCollected;
++  final double purchasesTotal;
++  final double supplierPayments;
++  final double totalDebt;
++  final List<ShiftDayRow> shifts;
++  final List<StaffDayRow> staff;
++  final List<TopProductStat> topProducts;
++  final List<LowStockItem> lowStock;
++
++  const EndOfDayReport({
++    required this.day,
++    this.invoiceCount = 0,
++    this.returnCount = 0,
++    this.salesTotal = 0,
++    this.cashSales = 0,
++    this.cardSales = 0,
++    this.creditSales = 0,
++    this.downPayments = 0,
++    this.returnsTotal = 0,
++    this.cashRefunds = 0,
++    this.taxCollected = 0,
++    this.netProfit = 0,
++    this.debtCollected = 0,
++    this.purchasesTotal = 0,
++    this.supplierPayments = 0,
++    this.totalDebt = 0,
++    this.shifts = const [],
++    this.staff = const [],
++    this.topProducts = const [],
++    this.lowStock = const [],
++  });
++
++  double get netSales => salesTotal - returnsTotal;
++
++  /// النقد اللي المفروض يكون في الدرج من حركة اليوم (من غير رصيد بداية الوردية).
++  double get cashMovement => cashSales + downPayments + debtCollected - cashRefunds;
++
++  double get averageInvoice =>
++      invoiceCount == 0 ? 0 : salesTotal / invoiceCount;
++
++  @override
++  List<Object?> get props => [
++        day,
++        invoiceCount,
++        returnCount,
++        salesTotal,
++        cashSales,
++        cardSales,
++        creditSales,
++        downPayments,
++        returnsTotal,
++        cashRefunds,
++        taxCollected,
++        netProfit,
++        debtCollected,
++        purchasesTotal,
++        supplierPayments,
++        totalDebt,
++        shifts,
++        staff,
++        topProducts,
++        lowStock,
++      ];
++}
+diff --git a/lib/features/reports/domain/repositories/reports_repository.dart b/lib/features/reports/domain/repositories/reports_repository.dart
+index 850ff61..bc5a7e0 100644
+--- a/lib/features/reports/domain/repositories/reports_repository.dart
++++ b/lib/features/reports/domain/repositories/reports_repository.dart
+@@ -1,3 +1,4 @@
++import 'package:baseet/features/reports/domain/entities/end_of_day_report.dart';
+ import 'package:baseet/features/reports/domain/entities/report_period.dart';
+ import 'package:dartz/dartz.dart';
+ import 'package:baseet/core/error/failures.dart';
+@@ -9,4 +10,7 @@ abstract class ReportsRepository {
+       ReportPeriod period);
+ 
+   Future<Either<Failure, TaxSummary>> getTaxSummary(ReportPeriod period);
++
++  /// تقرير يوم كامل: المبيعات بطرق الدفع، المرتجعات، الورديات، والموظفين.
++  Future<Either<Failure, EndOfDayReport>> endOfDay(DateTime day);
+ }
+diff --git a/lib/features/reports/domain/usecases/get_end_of_day_usecase.dart b/lib/features/reports/domain/usecases/get_end_of_day_usecase.dart
+new file mode 100644
+index 0000000..ff1a4ec
+--- /dev/null
++++ b/lib/features/reports/domain/usecases/get_end_of_day_usecase.dart
+@@ -0,0 +1,24 @@
++import 'package:dartz/dartz.dart';
++import 'package:equatable/equatable.dart';
++
++import 'package:baseet/core/error/failures.dart';
++import 'package:baseet/core/usecase/usecase.dart';
++import '../entities/end_of_day_report.dart';
++import '../repositories/reports_repository.dart';
++
++class EndOfDayParams extends Equatable {
++  final DateTime day;
++  const EndOfDayParams(this.day);
++
++  @override
++  List<Object?> get props => [day];
++}
++
++class GetEndOfDayUseCase extends ParamsUseCase<EndOfDayReport, EndOfDayParams> {
++  final ReportsRepository repository;
++  GetEndOfDayUseCase(this.repository);
++
++  @override
++  Future<Either<Failure, EndOfDayReport>> call(EndOfDayParams params) =>
++      repository.endOfDay(params.day);
++}
+diff --git a/lib/features/reports/presentation/cubits/end_of_day_cubit.dart b/lib/features/reports/presentation/cubits/end_of_day_cubit.dart
+new file mode 100644
+index 0000000..077018e
+--- /dev/null
++++ b/lib/features/reports/presentation/cubits/end_of_day_cubit.dart
+@@ -0,0 +1,59 @@
++import 'package:equatable/equatable.dart';
++import 'package:flutter_bloc/flutter_bloc.dart';
++
++import '../../domain/entities/end_of_day_report.dart';
++import '../../domain/usecases/get_end_of_day_usecase.dart';
++
++enum EndOfDayStatus { initial, loading, ready, error }
++
++class EndOfDayState extends Equatable {
++  final EndOfDayStatus status;
++  final DateTime day;
++  final EndOfDayReport? report;
++  final String? error;
++
++  const EndOfDayState({
++    this.status = EndOfDayStatus.initial,
++    required this.day,
++    this.report,
++    this.error,
++  });
++
++  EndOfDayState copyWith({
++    EndOfDayStatus? status,
++    DateTime? day,
++    EndOfDayReport? report,
++    String? error,
++  }) {
++    return EndOfDayState(
++      status: status ?? this.status,
++      day: day ?? this.day,
++      report: report ?? this.report,
++      error: error,
++    );
++  }
++
++  @override
++  List<Object?> get props => [status, day, report, error];
++}
++
++/// تقرير آخر اليوم: يوم واحد، كل الأرقام، والورديات.
++class EndOfDayCubit extends Cubit<EndOfDayState> {
++  final GetEndOfDayUseCase getReport;
++
++  EndOfDayCubit({required this.getReport, DateTime? day})
++      : super(EndOfDayState(day: day ?? DateTime.now()));
++
++  Future<void> load([DateTime? day]) async {
++    final target = day ?? state.day;
++    emit(state.copyWith(
++        status: EndOfDayStatus.loading, day: target, error: null));
++    final result = await getReport(EndOfDayParams(target));
++    result.fold(
++      (failure) => emit(state.copyWith(
++          status: EndOfDayStatus.error, error: failure.message)),
++      (report) =>
++          emit(state.copyWith(status: EndOfDayStatus.ready, report: report)),
++    );
++  }
++}
+diff --git a/lib/features/reports/presentation/pages/end_of_day_page.dart b/lib/features/reports/presentation/pages/end_of_day_page.dart
+new file mode 100644
+index 0000000..a381335
+--- /dev/null
++++ b/lib/features/reports/presentation/pages/end_of_day_page.dart
+@@ -0,0 +1,531 @@
++import 'package:material_ui/material_ui.dart';
++import 'package:flutter_bloc/flutter_bloc.dart';
++
++import 'package:baseet/core/common/breakpoints.dart';
++import 'package:baseet/core/common/widgets/app_data_table.dart';
++import 'package:baseet/core/common/widgets/app_states.dart';
++import 'package:baseet/core/extensions/translation_extension.dart';
++import 'package:baseet/core/services/csv_saver.dart';
++import 'package:baseet/core/theme/tokens/app_radius.dart';
++import 'package:baseet/core/theme/tokens/app_spacing.dart';
++import 'package:baseet/core/utils/csv_builder.dart';
++import 'package:baseet/core/utils/money.dart';
++import '../../domain/entities/end_of_day_report.dart';
++import '../cubits/end_of_day_cubit.dart';
++
++/// تقرير آخر اليوم في شاشة واحدة: المبيعات بطرق الدفع، المرتجعات،
++/// المشتريات، الدرج، الورديات، ومين باع إيه.
++class EndOfDayPage extends StatefulWidget {
++  const EndOfDayPage({super.key});
++
++  @override
++  State<EndOfDayPage> createState() => _EndOfDayPageState();
++}
++
++class _EndOfDayPageState extends State<EndOfDayPage> {
++  @override
++  void initState() {
++    super.initState();
++    context.read<EndOfDayCubit>().load();
++  }
++
++  Future<void> _export(EndOfDayReport report) async {
++    final rows = <List<Object?>>[
++      ['صافي المبيعات', CsvBuilder.number(report.netSales)],
++      ['إجمالي المبيعات', CsvBuilder.number(report.salesTotal)],
++      ['عدد الفواتير', report.invoiceCount],
++      ['متوسط الفاتورة', CsvBuilder.number(report.averageInvoice)],
++      ['مبيعات نقدية', CsvBuilder.number(report.cashSales)],
++      ['مبيعات بطاقة', CsvBuilder.number(report.cardSales)],
++      ['دفعات مقدمة على الآجل', CsvBuilder.number(report.downPayments)],
++      ['آجل غير محصّل', CsvBuilder.number(report.creditSales)],
++      ['تحصيل ديون', CsvBuilder.number(report.debtCollected)],
++      ['مرتجعات', CsvBuilder.number(report.returnsTotal)],
++      ['نقد مرتجع', CsvBuilder.number(report.cashRefunds)],
++      ['ضريبة محصّلة', CsvBuilder.number(report.taxCollected)],
++      ['ربح صافي', CsvBuilder.number(report.netProfit)],
++      ['مشتريات', CsvBuilder.number(report.purchasesTotal)],
++      ['سداد موردين', CsvBuilder.number(report.supplierPayments)],
++      ['إجمالي ديون العملاء', CsvBuilder.number(report.totalDebt)],
++      [],
++      ['الوردية', 'الموظف', 'من', 'إلى', 'فواتير', 'مبيعات', 'متوقع', 'جرد', 'فرق'],
++    
