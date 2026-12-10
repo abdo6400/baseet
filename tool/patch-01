@@ -1,0 +1,4921 @@
+  for (final row in report.shifts)
++        [
++          row.shift.id,
++          row.shift.staffName,
++          row.shift.openedAt.toIso8601String(),
++          row.shift.closedAt?.toIso8601String() ?? 'مفتوحة',
++          row.totals.invoiceCount,
++          CsvBuilder.number(row.totals.salesTotal),
++          CsvBuilder.number(row.totals.expectedCash(row.shift.openingCash)),
++          row.shift.countedCash == null
++              ? ''
++              : CsvBuilder.number(row.shift.countedCash!),
++          row.shift.difference == null
++              ? ''
++              : CsvBuilder.number(row.shift.difference!),
++        ],
++      [],
++      ['الموظف', 'فواتير', 'مبيعات'],
++      for (final staff in report.staff)
++        [staff.staffName, staff.invoiceCount, CsvBuilder.number(staff.salesTotal)],
++      [],
++      ['الصنف', 'الكمية المبيعة', 'الإيراد'],
++      for (final product in report.topProducts)
++        [
++          product.productName,
++          product.soldQuantity,
++          CsvBuilder.number(product.totalRevenue),
++        ],
++    ];
++
++    final path = await const CsvSaver().save(
++      fileName: CsvSaver.datedName(
++          'end-of-day-${report.day.toIso8601String().substring(0, 10)}',
++          DateTime.now()),
++      content: CsvBuilder.table(['البند', 'القيمة'], rows),
++    );
++    if (!mounted) return;
++    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
++      content: Text(path == null
++          ? 'csv.cancelled'.lang
++          : 'csv.saved'.trArgs(args: [path])),
++    ));
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context);
++    final wide = AppBreakpoints.isDesktop(context);
++
++    return Scaffold(
++      appBar: AppBar(
++        title: Text('eod.title'.lang),
++        actions: [
++          BlocBuilder<EndOfDayCubit, EndOfDayState>(
++            builder: (context, state) => IconButton(
++              tooltip: 'csv.export'.lang,
++              onPressed: state.report == null
++                  ? null
++                  : () => _export(state.report!),
++              icon: const Icon(Icons.file_download_outlined),
++            ),
++          ),
++          IconButton(
++            tooltip: 'simple.refresh'.lang,
++            onPressed: () => context.read<EndOfDayCubit>().load(),
++            icon: const Icon(Icons.refresh),
++          ),
++          const SizedBox(width: AppSpacing.s2),
++        ],
++      ),
++      body: BlocBuilder<EndOfDayCubit, EndOfDayState>(
++        builder: (context, state) {
++          if (state.status == EndOfDayStatus.loading && state.report == null) {
++            return const Center(child: CircularProgressIndicator());
++          }
++          if (state.error != null) {
++            return AppErrorState(
++                message: state.error!.lang,
++                onRetry: () => context.read<EndOfDayCubit>().load());
++          }
++          final report = state.report;
++          if (report == null) return const SizedBox.shrink();
++
++          final expectedTotal = report.shifts.fold<double>(
++              0, (sum, row) => sum + row.totals.expectedCash(row.shift.openingCash));
++          final countedRows =
++              report.shifts.where((row) => row.shift.countedCash != null);
++          final countedTotal = countedRows.fold<double>(
++              0, (sum, row) => sum + (row.shift.countedCash ?? 0));
++          final differenceTotal = countedRows.fold<double>(
++              0, (sum, row) => sum + (row.shift.difference ?? 0));
++
++          return Center(
++            child: ConstrainedBox(
++              constraints: const BoxConstraints(maxWidth: 1200),
++              child: ListView(
++                padding: const EdgeInsets.all(AppSpacing.s4),
++                children: [
++                  Row(
++                    children: [
++                      ChoiceChip(
++                        label: Text('eod.today'.lang),
++                        selected: _isSameDay(report.day, DateTime.now()),
++                        onSelected: (_) =>
++                            context.read<EndOfDayCubit>().load(DateTime.now()),
++                      ),
++                      const SizedBox(width: AppSpacing.s2),
++                      ChoiceChip(
++                        label: Text('eod.yesterday'.lang),
++                        selected: _isSameDay(
++                            report.day,
++                            DateTime.now()
++                                .subtract(const Duration(days: 1))),
++                        onSelected: (_) => context
++                            .read<EndOfDayCubit>()
++                            .load(DateTime.now()
++                                .subtract(const Duration(days: 1))),
++                      ),
++                      const Spacer(),
++                      Text(formatArabicDate(report.day),
++                          style: theme.textTheme.titleSmall
++                              ?.copyWith(fontWeight: FontWeight.w700)),
++                    ],
++                  ),
++                  const SizedBox(height: AppSpacing.s4),
++                  _Section(
++                    title: 'eod.sales_section'.lang,
++                    children: [
++                      _Stat('eod.net_sales'.lang, report.netSales.money,
++                          strong: true),
++                      _Stat('eod.invoices'.lang,
++                          arabicNumber(report.invoiceCount)),
++                      _Stat('eod.average_invoice'.lang,
++                          report.averageInvoice.money),
++                      _Stat('eod.net_profit'.lang, report.netProfit.money),
++                      _Stat('eod.tax'.lang, report.taxCollected.money),
++                    ],
++                  ),
++                  const SizedBox(height: AppSpacing.s3),
++                  _Section(
++                    title: 'eod.payments_section'.lang,
++                    children: [
++                      _Stat('shift.cash_sales'.lang, report.cashSales.money),
++                      _Stat('shift.card_sales'.lang, report.cardSales.money),
++                      _Stat('shift.down_payments'.lang,
++                          report.downPayments.money),
++                      _Stat('shift.credit_sales'.lang,
++                          report.creditSales.money),
++                      _Stat('shift.debt_collected'.lang,
++                          report.debtCollected.money),
++                      _Stat('shift.cash_refunds'.lang,
++                          report.cashRefunds.money),
++                      _Stat('eod.returns_total'.lang,
++                          report.returnsTotal.money),
++                    ],
++                  ),
++                  const SizedBox(height: AppSpacing.s3),
++                  _Section(
++                    title: 'eod.purchases_section'.lang,
++                    children: [
++                      _Stat('eod.purchases_total'.lang,
++                          report.purchasesTotal.money),
++                      _Stat('eod.supplier_payments'.lang,
++                          report.supplierPayments.money),
++                      _Stat('eod.customer_debts'.lang, report.totalDebt.money),
++                    ],
++                  ),
++                  const SizedBox(height: AppSpacing.s3),
++                  _Section(
++                    title: 'eod.drawer_section'.lang,
++                    children: [
++                      _Stat('shift.expected_cash'.lang, expectedTotal.money),
++                      _Stat('eod.counted_total'.lang, countedTotal.money),
++                      _Stat(
++                        'shift.difference'.lang,
++                        differenceTotal.money,
++                        alarm: differenceTotal != 0,
++                      ),
++                    ],
++                  ),
++                  const SizedBox(height: AppSpacing.s4),
++                  Text('eod.shifts_section'.lang,
++                      style: theme.textTheme.titleSmall
++                          ?.copyWith(fontWeight: FontWeight.w700)),
++                  const SizedBox(height: AppSpacing.s2),
++                  if (report.shifts.isEmpty)
++                    SizedBox(
++                      height: 160,
++                      child: AppEmptyState(
++                          icon: Icons.point_of_sale_outlined,
++                          title: 'shift.no_history'.lang),
++                    )
++                  else if (wide)
++                    AppDataTable(
++                      fillHeight: false,
++                      columns: [
++                        AppTableColumn(label: 'shift.staff'.lang, flex: 2),
++                        AppTableColumn(label: 'shift.time'.lang, flex: 3),
++                        AppTableColumn(
++                            label: 'shift.invoices'.lang,
++                            flex: 1,
++                            align: TextAlign.center),
++                        AppTableColumn(
++                            label: 'shift.sales_total'.lang,
++                            flex: 2,
++                            align: TextAlign.end),
++                        AppTableColumn(
++                            label: 'shift.expected_cash'.lang,
++                            flex: 2,
++                            align: TextAlign.end),
++                        AppTableColumn(
++                            label: 'shift.counted_cash'.lang,
++                            flex: 2,
++                            align: TextAlign.end),
++                        AppTableColumn(
++                            label: 'shift.difference'.lang,
++                            flex: 2,
++                            align: TextAlign.end),
++                      ],
++                      rows: [
++                        for (final row in report.shifts)
++                          [
++                            Text(row.shift.staffName),
++                            Text(
++                                '${formatArabicTime(row.shift.openedAt)}'
++                                '${row.shift.closedAt == null ? '' : ' ← ${formatArabicTime(row.shift.closedAt!)}'}'),
++                            Text(arabicNumber(row.totals.invoiceCount),
++                                textAlign: TextAlign.center),
++                            Text(row.totals.salesTotal.money,
++                                textAlign: TextAlign.end),
++                            Text(
++                                row.totals
++                                    .expectedCash(row.shift.openingCash)
++                                    .money,
++                                textAlign: TextAlign.end),
++                            Text(
++                                row.shift.countedCash == null
++                                    ? '—'
++                                    : row.shift.countedCash!.money,
++                                textAlign: TextAlign.end),
++                            Text(
++                                row.shift.difference == null
++                                    ? '—'
++                                    : row.shift.difference!.money,
++                                textAlign: TextAlign.end),
++                          ],
++                      ],
++                    )
++                  else
++                    Column(
++                      children: [
++                        for (final row in report.shifts)
++                          ListTile(
++                            contentPadding: EdgeInsets.zero,
++                            title: Text(row.shift.staffName),
++                            subtitle: Text(
++                                '${formatArabicTime(row.shift.openedAt)} · '
++                                '${arabicNumber(row.totals.invoiceCount)} فاتورة'),
++                            trailing: Text(row.totals.salesTotal.money),
++                          ),
++                      ],
++                    ),
++                  const SizedBox(height: AppSpacing.s4),
++                  Text('eod.staff_section'.lang,
++                      style: theme.textTheme.titleSmall
++                          ?.copyWith(fontWeight: FontWeight.w700)),
++                  const SizedBox(height: AppSpacing.s2),
++                  if (report.staff.isEmpty)
++                    SizedBox(
++                      height: 140,
++                      child: AppEmptyState(
++                          icon: Icons.people_outline,
++                          title: 'audit.empty'.lang),
++                    )
++                  else
++                    AppDataTable(
++                      fillHeight: false,
++                      columns: [
++                        AppTableColumn(label: 'shift.staff'.lang, flex: 3),
++                        AppTableColumn(
++                            label: 'shift.invoices'.lang,
++                            flex: 2,
++                            align: TextAlign.center),
++                        AppTableColumn(
++                            label: 'shift.sales_total'.lang,
++                            flex: 2,
++                            align: TextAlign.end),
++                      ],
++                      rows: [
++                        for (final staff in report.staff)
++                          [
++                            Text(staff.staffName),
++                            Text(arabicNumber(staff.invoiceCount),
++                                textAlign: TextAlign.center),
++                            Text(staff.salesTotal.money,
++                                textAlign: TextAlign.end),
++                          ],
++                      ],
++                    ),
++                  const SizedBox(height: AppSpacing.s4),
++                  if (wide)
++                    Row(
++                      crossAxisAlignment: CrossAxisAlignment.start,
++                      children: [
++                        Expanded(
++                            child: _TopProducts(report: report)),
++                        const SizedBox(width: AppSpacing.s4),
++                        Expanded(child: _LowStock(report: report)),
++                      ],
++                    )
++                  else ...[
++                    _TopProducts(report: report),
++                    const SizedBox(height: AppSpacing.s4),
++                    _LowStock(report: report),
++                  ],
++                  const SizedBox(height: AppSpacing.s6),
++                ],
++              ),
++            ),
++          );
++        },
++      ),
++    );
++  }
++
++  bool _isSameDay(DateTime a, DateTime b) =>
++      a.year == b.year && a.month == b.month && a.day == b.day;
++}
++
++class _Section extends StatelessWidget {
++  const _Section({required this.title, required this.children});
++  final String title;
++  final List<Widget> children;
++
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context);
++    return Container(
++      padding: const EdgeInsets.all(AppSpacing.s4),
++      decoration: BoxDecoration(
++        color: theme.colorScheme.surface,
++        borderRadius: BorderRadius.circular(AppRadius.lg),
++        border: Border.all(color: theme.colorScheme.outlineVariant),
++      ),
++      child: Column(
++        crossAxisAlignment: CrossAxisAlignment.start,
++        children: [
++          Text(title,
++              style: theme.textTheme.titleSmall
++                  ?.copyWith(fontWeight: FontWeight.w700)),
++          const SizedBox(height: AppSpacing.s3),
++          Wrap(
++            spacing: AppSpacing.s4,
++            runSpacing: AppSpacing.s3,
++            children: children,
++          ),
++        ],
++      ),
++    );
++  }
++}
++
++class _Stat extends StatelessWidget {
++  const _Stat(this.label, this.value, {this.strong = false, this.alarm = false});
++  final String label;
++  final String value;
++  final bool strong;
++  final bool alarm;
++
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context);
++    return SizedBox(
++      width: 170,
++      child: Column(
++        crossAxisAlignment: CrossAxisAlignment.start,
++        children: [
++          Text(label,
++              style: theme.textTheme.bodySmall
++                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
++          const SizedBox(height: 2),
++          Text(
++            value,
++            style: TextStyle(
++              fontSize: strong ? 22 : 16,
++              fontWeight: FontWeight.w800,
++              color: alarm
++                  ? theme.colorScheme.error
++                  : (strong ? theme.colorScheme.primary : null),
++            ),
++          ),
++        ],
++      ),
++    );
++  }
++}
++
++class _TopProducts extends StatelessWidget {
++  const _TopProducts({required this.report});
++  final EndOfDayReport report;
++
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context);
++    return Container(
++      padding: const EdgeInsets.all(AppSpacing.s4),
++      decoration: BoxDecoration(
++        color: theme.colorScheme.surface,
++        borderRadius: BorderRadius.circular(AppRadius.lg),
++        border: Border.all(color: theme.colorScheme.outlineVariant),
++      ),
++      child: Column(
++        crossAxisAlignment: CrossAxisAlignment.start,
++        children: [
++          Text('eod.top_products'.lang,
++              style: theme.textTheme.titleSmall
++                  ?.copyWith(fontWeight: FontWeight.w700)),
++          const SizedBox(height: AppSpacing.s2),
++          if (report.topProducts.isEmpty)
++            Text('common_empty'.lang, style: theme.textTheme.bodySmall),
++          for (final product in report.topProducts)
++            Padding(
++              padding: const EdgeInsets.symmetric(vertical: 4),
++              child: Row(
++                children: [
++                  Expanded(child: Text(product.productName)),
++                  Text('×${arabicNumber(product.soldQuantity)}'),
++                  const SizedBox(width: AppSpacing.s3),
++                  Text(product.totalRevenue.money,
++                      style: const TextStyle(fontWeight: FontWeight.w700)),
++                ],
++              ),
++            ),
++        ],
++      ),
++    );
++  }
++}
++
++class _LowStock extends StatelessWidget {
++  const _LowStock({required this.report});
++  final EndOfDayReport report;
++
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context);
++    return Container(
++      padding: const EdgeInsets.all(AppSpacing.s4),
++      decoration: BoxDecoration(
++        color: theme.colorScheme.surface,
++        borderRadius: BorderRadius.circular(AppRadius.lg),
++        border: Border.all(color: theme.colorScheme.outlineVariant),
++      ),
++      child: Column(
++        crossAxisAlignment: CrossAxisAlignment.start,
++        children: [
++          Text('eod.low_stock'.lang,
++              style: theme.textTheme.titleSmall
++                  ?.copyWith(fontWeight: FontWeight.w700)),
++          const SizedBox(height: AppSpacing.s2),
++          if (report.lowStock.isEmpty)
++            Text('eod.no_low_stock'.lang, style: theme.textTheme.bodySmall),
++          for (final item in report.lowStock)
++            Padding(
++              padding: const EdgeInsets.symmetric(vertical: 4),
++              child: Row(
++                children: [
++                  Expanded(child: Text(item.productName)),
++                  Text(
++                    '${arabicNumber(item.quantity)} / ${arabicNumber(item.minQuantity)}',
++                    style: TextStyle(color: theme.colorScheme.error),
++                  ),
++                ],
++              ),
++            ),
++        ],
++      ),
++    );
++  }
++}
+diff --git a/lib/features/reports/presentation/pages/reports_page.dart b/lib/features/reports/presentation/pages/reports_page.dart
+index 3827d8d..bc4d7bb 100644
+--- a/lib/features/reports/presentation/pages/reports_page.dart
++++ b/lib/features/reports/presentation/pages/reports_page.dart
+@@ -43,6 +43,11 @@ class _ReportsPageState extends State<ReportsPage> {
+         automaticallyImplyLeading: false,
+         title: Text('simple.reports'.lang),
+         actions: [
++          IconButton(
++            tooltip: 'eod.title'.lang,
++            onPressed: () => context.push(AppRoutes.endOfDay),
++            icon: const Icon(Icons.today_outlined),
++          ),
+           IconButton(
+             tooltip: 'tax.report_title'.lang,
+             onPressed: () => context.push(AppRoutes.taxReport),
+diff --git a/lib/features/returns/data/datasources/returns_local_datasource.dart b/lib/features/returns/data/datasources/returns_local_datasource.dart
+index c0bcef6..0202f2c 100644
+--- a/lib/features/returns/data/datasources/returns_local_datasource.dart
++++ b/lib/features/returns/data/datasources/returns_local_datasource.dart
+@@ -4,15 +4,21 @@ import 'package:baseet/core/utils/money.dart';
+ import 'package:baseet/core/enums/enums.dart';
+ import 'package:baseet/core/error/exceptions.dart';
+ import 'package:baseet/core/services/operation_context.dart';
++import 'package:baseet/core/services/shift_tagger.dart';
+ import 'package:baseet/features/inventory/data/datasources/stock_movement_recorder.dart';
+ import '../../domain/entities/sales_return.dart';
++import 'package:baseet/features/audit/data/datasources/audit_recorder.dart';
++import 'package:baseet/features/audit/domain/entities/audit_action.dart';
+ 
+ /// المرتجعات والإلغاء: بترجّع الكميات للمخزون، وبتظبط مديونية العميل،
+ /// وبتقفل الفاتورة الأصلية لو رجع كل اللي فيها.
+ class ReturnsLocalDataSource {
+   final AppDatabase database;
+   final OperationContext clock;
+-  ReturnsLocalDataSource(this.database, this.clock);
++  ReturnsLocalDataSource(this.database, this.clock, [this.audit]);
++
++  /// اختياري عشان الاختبارات والاستخدام القديم يفضل شغال.
++  final AuditRecorder? audit;
+ 
+   Future<SalesReturn> createReturn({
+     required String orderId,
+@@ -102,6 +108,19 @@ class ReturnsLocalDataSource {
+         'isVoid': isVoid ? 1 : 0,
+       });
+ 
++      // المرتجع بيتحسب على الوردية المفتوحة، عشان الدرج يطلع صح.
++      await tagWithOpenShift(txn, 'sales_returns', returnId);
++      await audit?.record(
++        txn,
++        action: AuditAction.saleReturn,
++        entity: 'sales_return',
++        entityId: returnId,
++        description: 'مرتجع $returnNumber على فاتورة '
++            '${order['invoiceNumber']} بمبلغ ${total.toStringAsFixed(2)}',
++        amount: total,
++        reference: returnNumber,
++      );
++
+       for (final line in lines) {
+         await txn.insert('sales_return_items', {
+           'id': clock.newId('rti'),
+diff --git a/lib/features/shifts/data/datasources/shift_local_datasource.dart b/lib/features/shifts/data/datasources/shift_local_datasource.dart
+new file mode 100644
+index 0000000..a6ec256
+--- /dev/null
++++ b/lib/features/shifts/data/datasources/shift_local_datasource.dart
+@@ -0,0 +1,226 @@
++import 'package:sqflite/sqflite.dart';
++
++import 'package:baseet/core/database/app_database.dart';
++import 'package:baseet/core/error/exceptions.dart';
++import 'package:baseet/core/services/operation_context.dart';
++import 'package:baseet/core/utils/money.dart';
++import 'package:baseet/features/audit/data/datasources/audit_recorder.dart';
++import 'package:baseet/features/audit/domain/entities/audit_action.dart';
++import '../models/shift_model.dart';
++import '../../domain/entities/shift.dart';
++
++/// الورديات: وردية واحدة مفتوحة على الجهاز في أي وقت.
++///
++/// كل فاتورة ومرتجع وسند قبض بيتسجل عليه رقم الوردية، فحساب الوردية بيطلع
++/// من المستندات نفسها مش من تقدير.
++class ShiftLocalDataSource {
++  final AppDatabase database;
++  final OperationContext clock;
++  final AuditRecorder audit;
++
++  ShiftLocalDataSource(this.database, this.clock, this.audit);
++
++  Future<Shift?> current() async {
++    final db = await database.database;
++    final rows = await db.query('shifts',
++        where: "status = 'open'", orderBy: 'openedAt DESC', limit: 1);
++    if (rows.isEmpty) return null;
++    return ShiftModel.fromMap(rows.single);
++  }
++
++  Future<Shift> open({
++    required String staffId,
++    required String staffName,
++    required double openingCash,
++  }) async {
++    final db = await database.database;
++    return db.transaction((txn) async {
++      final existing = await txn.query('shifts',
++          where: "status = 'open'", limit: 1);
++      if (existing.isNotEmpty) {
++        throw const ValidationException(message: 'shift.error_already_open');
++      }
++      final shift = ShiftModel(
++        id: clock.newId('shift'),
++        staffId: staffId,
++        staffName: staffName,
++        openedAt: clock.now(),
++        openingCash: Money.round(openingCash),
++      );
++      await txn.insert('shifts', {
++        'id': shift.id,
++        'staffId': shift.staffId,
++        'staffName': shift.staffName,
++        'openedAt': shift.openedAt.toIso8601String(),
++        'openingCash': shift.openingCash,
++        'status': 'open',
++      });
++      await audit.record(
++        txn,
++        action: AuditAction.shiftOpened,
++        entity: 'shift',
++        entityId: shift.id,
++        description: 'فتح وردية برصيد بداية ${shift.openingCash.toStringAsFixed(2)}',
++        amount: shift.openingCash,
++        reference: staffName,
++      );
++      return shift;
++    });
++  }
++
++  Future<Shift> close({
++    required String shiftId,
++    required double countedCash,
++    required String closedById,
++    required String closedByName,
++    String? notes,
++  }) async {
++    final db = await database.database;
++    return db.transaction((txn) async {
++      final rows = await txn.query('shifts',
++          where: 'id = ?', whereArgs: [shiftId], limit: 1);
++      if (rows.isEmpty) {
++        throw const ValidationException(message: 'shift.error_missing');
++      }
++      final shift = ShiftModel.fromMap(rows.single);
++      if (!shift.isOpen) {
++        throw const ValidationException(message: 'shift.error_closed');
++      }
++      final totals = await _totalsIn(txn, shift);
++      final expected = totals.expectedCash(shift.openingCash);
++      final counted = Money.round(countedCash);
++      final difference = Money.round(counted - expected);
++      final closedAt = clock.now();
++
++      await txn.update(
++        'shifts',
++        {
++          'closedAt': closedAt.toIso8601String(),
++          'countedCash': counted,
++          'expectedCash': expected,
++          'difference': difference,
++          'status': 'closed',
++          'closedByStaffId': closedById,
++          'closedByName': closedByName,
++          'notes': notes,
++        },
++        where: 'id = ?',
++        whereArgs: [shiftId],
++      );
++
++      await audit.record(
++        txn,
++        action: AuditAction.shiftClosed,
++        entity: 'shift',
++        entityId: shiftId,
++        description:
++            'إقفال وردية ${shift.staffName}: متوقع ${expected.toStringAsFixed(2)} '
++            'وجرد ${counted.toStringAsFixed(2)} وفرق ${difference.toStringAsFixed(2)}',
++        amount: difference,
++        reference: closedByName,
++      );
++
++      return ShiftModel(
++        id: shift.id,
++        staffId: shift.staffId,
++        staffName: shift.staffName,
++        openedAt: shift.openedAt,
++        closedAt: closedAt,
++        openingCash: shift.openingCash,
++        countedCash: counted,
++        expectedCash: expected,
++        difference: difference,
++        status: ShiftStatus.closed,
++        closedByName: closedByName,
++        notes: notes,
++      );
++    });
++  }
++
++  Future<List<Shift>> list({int limit = 60}) async {
++    final db = await database.database;
++    final rows = await db.query('shifts',
++        orderBy: 'openedAt DESC', limit: limit.clamp(1, 500));
++    return rows.map(ShiftModel.fromMap).toList();
++  }
++
++  Future<ShiftTotals> totals(String shiftId) async {
++    final db = await database.database;
++    final rows =
++        await db.query('shifts', where: 'id = ?', whereArgs: [shiftId], limit: 1);
++    if (rows.isEmpty) {
++      throw const ValidationException(message: 'shift.error_missing');
++    }
++    return _totalsIn(db, ShiftModel.fromMap(rows.single));
++  }
++
++  Future<ShiftTotals> _totalsIn(DatabaseExecutor db, Shift shift) async {
++    double value(List<Map<String, Object?>> rows, String key) =>
++        rows.isEmpty || rows.first[key] == null
++            ? 0
++            : (rows.first[key] as num).toDouble();
++
++    final sales = await db.rawQuery('''
++      SELECT COUNT(*) AS invoices,
++             COALESCE(SUM(totalAmount), 0) AS total,
++             COALESCE(SUM(taxAmount), 0) AS tax,
++             COALESCE(SUM(CASE WHEN paymentMethod = 'cash' THEN paidAmount ELSE 0 END), 0) AS cash,
++             COALESCE(SUM(CASE WHEN paymentMethod = 'card' THEN paidAmount ELSE 0 END), 0) AS card,
++             COALESCE(SUM(CASE WHEN paymentMethod = 'debt' THEN paidAmount ELSE 0 END), 0) AS down,
++             COALESCE(SUM(CASE WHEN paymentMethod = 'debt' THEN remainingAmount ELSE 0 END), 0) AS credit
++      FROM orders
++      WHERE shiftId = ? AND COALESCE(status, '') <> 'void'
++    ''', [shift.id]);
++
++    final returns = await db.rawQuery('''
++      SELECT COUNT(*) AS count, COALESCE(SUM(cashRefund), 0) AS refunds
++      FROM sales_returns
++      WHERE shiftId = ? AND isVoid = 0
++    ''', [shift.id]);
++
++    final collections = await db.rawQuery('''
++      SELECT COALESCE(SUM(amount), 0) AS collected
++      FROM debt_transactions
++      WHERE shiftId = ? AND type = 'paymentVoucher'
++    ''', [shift.id]);
++
++    return ShiftTotals(
++      invoiceCount: value(sales, 'invoices').toInt(),
++      returnCount: value(returns, 'count').toInt(),
++      salesTotal: Money.round(value(sales, 'total')),
++      taxCollected: Money.round(value(sales, 'tax')),
++      cashSales: Money.round(value(sales, 'cash')),
++      cardSales: Money.round(value(sales, 'card')),
++      downPayments: Money.round(value(sales, 'down')),
++      creditSales: Money.round(value(sales, 'credit')),
++      cashRefunds: Money.round(value(returns, 'refunds')),
++      debtCollected: Money.round(value(collections, 'collected')),
++    );
++  }
++
++  Future<List<ShiftInvoice>> invoices(String shiftId) async {
++    final db = await database.database;
++    final rows = await db.rawQuery('''
++      SELECT o.id, o.invoiceNumber, o.createdAt, o.totalAmount, o.paymentMethod,
++             o.customerName,
++             (SELECT COUNT(*) FROM order_items i WHERE i.orderId = o.id) AS itemCount,
++             (SELECT GROUP_CONCAT(i.productName || ' ×' || i.quantity, '، ')
++                FROM order_items i WHERE i.orderId = o.id) AS itemsSummary
++      FROM orders o
++      WHERE o.shiftId = ? AND COALESCE(o.status, '') <> 'void'
++      ORDER BY o.createdAt DESC
++    ''', [shiftId]);
++    return rows
++        .map((row) => ShiftInvoice(
++              id: row['id'] as String,
++              number: row['invoiceNumber'] as String,
++              at: DateTime.parse(row['createdAt'] as String),
++              total: (row['totalAmount'] as num).toDouble(),
++              paymentMethod: row['paymentMethod'] as String? ?? 'cash',
++              customerName: row['customerName'] as String?,
++              itemCount: (row['itemCount'] as num?)?.toInt() ?? 0,
++              itemsSummary: row['itemsSummary'] as String? ?? '',
++            ))
++        .toList();
++  }
++}
+diff --git a/lib/features/shifts/data/models/shift_model.dart b/lib/features/shifts/data/models/shift_model.dart
+new file mode 100644
+index 0000000..c20f12a
+--- /dev/null
++++ b/lib/features/shifts/data/models/shift_model.dart
+@@ -0,0 +1,39 @@
++import '../../domain/entities/shift.dart';
++
++class ShiftModel extends Shift {
++  const ShiftModel({
++    required super.id,
++    required super.staffId,
++    required super.staffName,
++    required super.openedAt,
++    super.closedAt,
++    super.openingCash,
++    super.countedCash,
++    super.expectedCash,
++    super.difference,
++    super.status,
++    super.closedByName,
++    super.notes,
++  });
++
++  factory ShiftModel.fromMap(Map<String, Object?> map) {
++    return ShiftModel(
++      id: map['id'] as String,
++      staffId: map['staffId'] as String,
++      staffName: map['staffName'] as String,
++      openedAt: DateTime.parse(map['openedAt'] as String),
++      closedAt: map['closedAt'] == null
++          ? null
++          : DateTime.parse(map['closedAt'] as String),
++      openingCash: ((map['openingCash'] as num?) ?? 0).toDouble(),
++      countedCash: (map['countedCash'] as num?)?.toDouble(),
++      expectedCash: (map['expectedCash'] as num?)?.toDouble(),
++      difference: (map['difference'] as num?)?.toDouble(),
++      status: (map['status'] as String?) == 'closed'
++          ? ShiftStatus.closed
++          : ShiftStatus.open,
++      closedByName: map['closedByName'] as String?,
++      notes: map['notes'] as String?,
++    );
++  }
++}
+diff --git a/lib/features/shifts/data/repositories/shift_repository_impl.dart b/lib/features/shifts/data/repositories/shift_repository_impl.dart
+new file mode 100644
+index 0000000..f89ce40
+--- /dev/null
++++ b/lib/features/shifts/data/repositories/shift_repository_impl.dart
+@@ -0,0 +1,55 @@
++import 'package:dartz/dartz.dart';
++
++import 'package:baseet/core/error/failures.dart';
++import 'package:baseet/core/error/repository_call.dart';
++import '../datasources/shift_local_datasource.dart';
++import '../../domain/entities/shift.dart';
++import '../../domain/repositories/shift_repository.dart';
++
++class ShiftRepositoryImpl implements ShiftRepository {
++  final ShiftLocalDataSource local;
++  ShiftRepositoryImpl(this.local);
++
++  @override
++  Future<Either<Failure, Shift?>> current() => repositoryCall(local.current);
++
++  @override
++  Future<Either<Failure, Shift>> open({
++    required String staffId,
++    required String staffName,
++    required double openingCash,
++  }) =>
++      repositoryCall(() => local.open(
++            staffId: staffId,
++            staffName: staffName,
++            openingCash: openingCash,
++          ));
++
++  @override
++  Future<Either<Failure, Shift>> close({
++    required String shiftId,
++    required double countedCash,
++    required String closedById,
++    required String closedByName,
++    String? notes,
++  }) =>
++      repositoryCall(() => local.close(
++            shiftId: shiftId,
++            countedCash: countedCash,
++            closedById: closedById,
++            closedByName: closedByName,
++            notes: notes,
++          ));
++
++  @override
++  Future<Either<Failure, List<Shift>>> list({int limit = 60}) =>
++      repositoryCall(() => local.list(limit: limit));
++
++  @override
++  Future<Either<Failure, ShiftTotals>> totals(String shiftId) =>
++      repositoryCall(() => local.totals(shiftId));
++
++  @override
++  Future<Either<Failure, List<ShiftInvoice>>> invoices(String shiftId) =>
++      repositoryCall(() => local.invoices(shiftId));
++}
+diff --git a/lib/features/shifts/domain/entities/shift.dart b/lib/features/shifts/domain/entities/shift.dart
+new file mode 100644
+index 0000000..b36f5a4
+--- /dev/null
++++ b/lib/features/shifts/domain/entities/shift.dart
+@@ -0,0 +1,156 @@
++import 'package:equatable/equatable.dart';
++
++import 'package:baseet/core/utils/money.dart';
++
++enum ShiftStatus { open, closed }
++
++/// وردية كاشير: بتفتح برصيد نقدي في الدرج، وبتتقفل بجرد فعلي.
++/// الفرق بين المتوقع والجرد بيتسجل، وده أهم رقم في إقفال الوردية.
++class Shift extends Equatable {
++  final String id;
++  final String staffId;
++  final String staffName;
++  final DateTime openedAt;
++  final DateTime? closedAt;
++  final double openingCash;
++  final double? countedCash;
++  final double? expectedCash;
++  final double? difference;
++  final ShiftStatus status;
++  final String? closedByName;
++  final String? notes;
++
++  const Shift({
++    required this.id,
++    required this.staffId,
++    required this.staffName,
++    required this.openedAt,
++    this.closedAt,
++    this.openingCash = 0,
++    this.countedCash,
++    this.expectedCash,
++    this.difference,
++    this.status = ShiftStatus.open,
++    this.closedByName,
++    this.notes,
++  });
++
++  bool get isOpen => status == ShiftStatus.open;
++
++  Duration get length => (closedAt ?? DateTime.now()).difference(openedAt);
++
++  @override
++  List<Object?> get props => [
++        id,
++        staffId,
++        staffName,
++        openedAt,
++        closedAt,
++        openingCash,
++        countedCash,
++        expectedCash,
++        difference,
++        status,
++        closedByName,
++        notes,
++      ];
++}
++
++/// حساب الوردية: كل حركة نقدية ليها سطر هنا، ومنهم بيتحسب المتوقع في الدرج.
++class ShiftTotals extends Equatable {
++  final int invoiceCount;
++  final int returnCount;
++  final double salesTotal;
++  final double cashSales;
++  final double cardSales;
++  final double creditSales;
++  final double downPayments;
++  final double cashRefunds;
++  final double debtCollected;
++  final double taxCollected;
++
++  const ShiftTotals({
++    this.invoiceCount = 0,
++    this.returnCount = 0,
++    this.salesTotal = 0,
++    this.cashSales = 0,
++    this.cardSales = 0,
++    this.creditSales = 0,
++    this.downPayments = 0,
++    this.cashRefunds = 0,
++    this.debtCollected = 0,
++    this.taxCollected = 0,
++  });
++
++  /// النقد اللي دخل الدرج فعلاً من غير رصيد البداية.
++  double get cashIn => Money.round(cashSales + downPayments + debtCollected);
++
++  /// النقد اللي خرج من الدرج.
++  double get cashOut => Money.round(cashRefunds);
++
++  /// المتوقع في الدرج = رصيد البداية + الداخل - الخارج.
++  double expectedCash(double openingCash) =>
++      Money.round(openingCash + cashIn - cashOut);
++
++  static const empty = ShiftTotals();
++
++  @override
++  List<Object?> get props => [
++        invoiceCount,
++        returnCount,
++        salesTotal,
++        cashSales,
++        cardSales,
++        creditSales,
++        downPayments,
++        cashRefunds,
++        debtCollected,
++        taxCollected,
++      ];
++}
++
++/// فاتورة جوه وردية: بتظهر في تفاصيل الوردية عشان تعرف الوردية باعت إيه.
++class ShiftInvoice extends Equatable {
++  final String id;
++  final String number;
++  final DateTime at;
++  final double total;
++  final String paymentMethod;
++  final String? customerName;
++  final int itemCount;
++  final String itemsSummary;
++
++  const ShiftInvoice({
++    required this.id,
++    required this.number,
++    required this.at,
++    required this.total,
++    required this.paymentMethod,
++    this.customerName,
++    this.itemCount = 0,
++    this.itemsSummary = '',
++  });
++
++  @override
++  List<Object?> get props => [
++        id,
++        number,
++        at,
++        total,
++        paymentMethod,
++        customerName,
++        itemCount,
++        itemsSummary,
++      ];
++}
++
++/// صف في تقرير آخر اليوم: وردية واحدة بكل أرقامها.
++class ShiftDayRow extends Equatable {
++  final Shift shift;
++  final ShiftTotals totals;
++
++  const ShiftDayRow({required this.shift, required this.totals});
++
++  @override
++  List<Object?> get props => [shift, totals];
++}
+diff --git a/lib/features/shifts/domain/repositories/shift_repository.dart b/lib/features/shifts/domain/repositories/shift_repository.dart
+new file mode 100644
+index 0000000..1326428
+--- /dev/null
++++ b/lib/features/shifts/domain/repositories/shift_repository.dart
+@@ -0,0 +1,29 @@
++import 'package:dartz/dartz.dart';
++
++import 'package:baseet/core/error/failures.dart';
++import '../entities/shift.dart';
++
++abstract class ShiftRepository {
++  /// الوردية المفتوحة دلوقتي على الجهاز، لو فيه.
++  Future<Either<Failure, Shift?>> current();
++
++  Future<Either<Failure, Shift>> open({
++    required String staffId,
++    required String staffName,
++    required double openingCash,
++  });
++
++  Future<Either<Failure, Shift>> close({
++    required String shiftId,
++    required double countedCash,
++    required String closedById,
++    required String closedByName,
++    String? notes,
++  });
++
++  Future<Either<Failure, List<Shift>>> list({int limit});
++
++  Future<Either<Failure, ShiftTotals>> totals(String shiftId);
++
++  Future<Either<Failure, List<ShiftInvoice>>> invoices(String shiftId);
++}
+diff --git a/lib/features/shifts/domain/usecases/shift_usecases.dart b/lib/features/shifts/domain/usecases/shift_usecases.dart
+new file mode 100644
+index 0000000..2f4b711
+--- /dev/null
++++ b/lib/features/shifts/domain/usecases/shift_usecases.dart
+@@ -0,0 +1,121 @@
++import 'package:dartz/dartz.dart';
++import 'package:equatable/equatable.dart';
++
++import 'package:baseet/core/error/failures.dart';
++import 'package:baseet/core/usecase/usecase.dart';
++import '../entities/shift.dart';
++import '../repositories/shift_repository.dart';
++
++class OpenShiftParams extends Equatable {
++  final String staffId;
++  final String staffName;
++  final double openingCash;
++
++  const OpenShiftParams({
++    required this.staffId,
++    required this.staffName,
++    required this.openingCash,
++  });
++
++  @override
++  List<Object?> get props => [staffId, staffName, openingCash];
++}
++
++class CloseShiftParams extends Equatable {
++  final String shiftId;
++  final double countedCash;
++  final String closedById;
++  final String closedByName;
++  final String? notes;
++
++  const CloseShiftParams({
++    required this.shiftId,
++    required this.countedCash,
++    required this.closedById,
++    required this.closedByName,
++    this.notes,
++  });
++
++  @override
++  List<Object?> get props =>
++      [shiftId, countedCash, closedById, closedByName, notes];
++}
++
++class GetCurrentShiftUseCase extends NoParamsUseCase<Shift?> {
++  final ShiftRepository repository;
++  GetCurrentShiftUseCase(this.repository);
++
++  @override
++  Future<Either<Failure, Shift?>> call() => repository.current();
++}
++
++class GetShiftsUseCase extends ParamsUseCase<List<Shift>, int> {
++  final ShiftRepository repository;
++  GetShiftsUseCase(this.repository);
++
++  @override
++  Future<Either<Failure, List<Shift>>> call(int params) =>
++      repository.list(limit: params);
++}
++
++class GetShiftTotalsUseCase extends ParamsUseCase<ShiftTotals, String> {
++  final ShiftRepository repository;
++  GetShiftTotalsUseCase(this.repository);
++
++  @override
++  Future<Either<Failure, ShiftTotals>> call(String params) =>
++      repository.totals(params);
++}
++
++class GetShiftInvoicesUseCase
++    extends ParamsUseCase<List<ShiftInvoice>, String> {
++  final ShiftRepository repository;
++  GetShiftInvoicesUseCase(this.repository);
++
++  @override
++  Future<Either<Failure, List<ShiftInvoice>>> call(String params) =>
++      repository.invoices(params);
++}
++
++class OpenShiftUseCase extends ParamsUseCase<Shift, OpenShiftParams> {
++  final ShiftRepository repository;
++  OpenShiftUseCase(this.repository);
++
++  @override
++  Future<Either<Failure, Shift>> call(OpenShiftParams params) async {
++    if (params.staffId.isEmpty) {
++      return const Left(ValidationFailure(message: 'shift.error_staff'));
++    }
++    if (!params.openingCash.isFinite ||
++        params.openingCash < 0 ||
++        params.openingCash > 100000000) {
++      return const Left(ValidationFailure(message: 'shift.error_amount'));
++    }
++    return repository.open(
++      staffId: params.staffId,
++      staffName: params.staffName,
++      openingCash: params.openingCash,
++    );
++  }
++}
++
++class CloseShiftUseCase extends ParamsUseCase<Shift, CloseShiftParams> {
++  final ShiftRepository repository;
++  CloseShiftUseCase(this.repository);
++
++  @override
++  Future<Either<Failure, Shift>> call(CloseShiftParams params) async {
++    if (!params.countedCash.isFinite ||
++        params.countedCash < 0 ||
++        params.countedCash > 100000000) {
++      return const Left(ValidationFailure(message: 'shift.error_amount'));
++    }
++    return repository.close(
++      shiftId: params.shiftId,
++      countedCash: params.countedCash,
++      closedById: params.closedById,
++      closedByName: params.closedByName,
++      notes: params.notes,
++    );
++  }
++}
+diff --git a/lib/features/shifts/presentation/cubits/shift_detail_cubit.dart b/lib/features/shifts/presentation/cubits/shift_detail_cubit.dart
+new file mode 100644
+index 0000000..5ac3ec9
+--- /dev/null
++++ b/lib/features/shifts/presentation/cubits/shift_detail_cubit.dart
+@@ -0,0 +1,45 @@
++import 'package:equatable/equatable.dart';
++import 'package:flutter_bloc/flutter_bloc.dart';
++
++import '../../domain/entities/shift.dart';
++import '../../domain/usecases/shift_usecases.dart';
++
++class ShiftDetailState extends Equatable {
++  final bool loading;
++  final ShiftTotals totals;
++  final List<ShiftInvoice> invoices;
++  final String? error;
++
++  const ShiftDetailState({
++    this.loading = false,
++    this.totals = ShiftTotals.empty,
++    this.invoices = const [],
++    this.error,
++  });
++
++  @override
++  List<Object?> get props => [loading, totals, invoices, error];
++}
++
++/// تفاصيل وردية واحدة: أرقامها والفواتير اللي اتباعت فيها.
++class ShiftDetailCubit extends Cubit<ShiftDetailState> {
++  final GetShiftTotalsUseCase getTotals;
++  final GetShiftInvoicesUseCase getInvoices;
++
++  ShiftDetailCubit({required this.getTotals, required this.getInvoices})
++      : super(const ShiftDetailState());
++
++  Future<void> load(String shiftId) async {
++    emit(const ShiftDetailState(loading: true));
++    final totalsResult = await getTotals(shiftId);
++    final invoicesResult = await getInvoices(shiftId);
++    totalsResult.fold(
++      (failure) => emit(ShiftDetailState(error: failure.message)),
++      (totals) => emit(ShiftDetailState(
++        totals: totals,
++        invoices:
++            invoicesResult.fold((_) => const <ShiftInvoice>[], (list) => list),
++      )),
++    );
++  }
++}
+diff --git a/lib/features/shifts/presentation/cubits/shifts_cubit.dart b/lib/features/shifts/presentation/cubits/shifts_cubit.dart
+new file mode 100644
+index 0000000..3f84917
+--- /dev/null
++++ b/lib/features/shifts/presentation/cubits/shifts_cubit.dart
+@@ -0,0 +1,150 @@
++import 'package:equatable/equatable.dart';
++import 'package:flutter_bloc/flutter_bloc.dart';
++
++import '../../domain/entities/shift.dart';
++import '../../domain/usecases/shift_usecases.dart';
++
++enum ShiftsStatus { initial, loading, ready, saving, error }
++
++class ShiftsState extends Equatable {
++  final ShiftsStatus status;
++  final Shift? current;
++  final ShiftTotals currentTotals;
++  final List<Shift> history;
++  final String? error;
++
++  const ShiftsState({
++    this.status = ShiftsStatus.initial,
++    this.current,
++    this.currentTotals = ShiftTotals.empty,
++    this.history = const [],
++    this.error,
++  });
++
++  bool get hasOpenShift => current?.isOpen ?? false;
++
++  ShiftsState copyWith({
++    ShiftsStatus? status,
++    Shift? current,
++    bool clearCurrent = false,
++    ShiftTotals? currentTotals,
++    List<Shift>? history,
++    String? error,
++    bool clearError = false,
++  }) {
++    return ShiftsState(
++      status: status ?? this.status,
++      current: clearCurrent ? null : (current ?? this.current),
++      currentTotals: currentTotals ?? this.currentTotals,
++      history: history ?? this.history,
++      error: clearError ? null : (error ?? this.error),
++    );
++  }
++
++  @override
++  List<Object?> get props => [status, current, currentTotals, history, error];
++}
++
++/// وردية واحدة مفتوحة على الجهاز. الكاشير بيفتحها برصيد الدرج، وبيقفلها
++/// بجرد فعلي، والفرق بيتسجل.
++class ShiftsCubit extends Cubit<ShiftsState> {
++  final GetCurrentShiftUseCase getCurrent;
++  final GetShiftsUseCase getShifts;
++  final GetShiftTotalsUseCase getTotals;
++  final OpenShiftUseCase openShift;
++  final CloseShiftUseCase closeShift;
++
++  ShiftsCubit({
++    required this.getCurrent,
++    required this.getShifts,
++    required this.getTotals,
++    required this.openShift,
++    required this.closeShift,
++  }) : super(const ShiftsState());
++
++  Future<void> load() async {
++    emit(state.copyWith(status: ShiftsStatus.loading, clearError: true));
++    final currentResult = await getCurrent();
++    final historyResult = await getShifts(40);
++
++    Shift? current;
++    ShiftTotals totals = ShiftTotals.empty;
++    var error = currentResult.fold((failure) => failure.message, (shift) {
++      current = shift;
++      return null;
++    });
++    if (current != null) {
++      final totalsResult = await getTotals(current!.id);
++      totalsResult.fold((_) {}, (value) => totals = value);
++    }
++
++    emit(ShiftsState(
++      status: error == null ? ShiftsStatus.ready : ShiftsStatus.error,
++      current: current,
++      currentTotals: totals,
++      history: historyResult.fold((failure) => const <Shift>[], (list) => list),
++      error: error,
++    ));
++  }
++
++  Future<bool> open({
++    required String staffId,
++    required String staffName,
++    required double openingCash,
++  }) async {
++    emit(state.copyWith(status: ShiftsStatus.saving, clearError: true));
++    final result = await openShift(OpenShiftParams(
++      staffId: staffId,
++      staffName: staffName,
++      openingCash: openingCash,
++    ));
++    if (result.isLeft()) {
++      result.fold(
++          (failure) => emit(state.copyWith(
++              status: ShiftsStatus.error, error: failure.message)),
++          (_) {});
++      return false;
++    }
++    await load();
++    return true;
++  }
++
++  Future<Shift?> closeCurrent({
++    required double countedCash,
++    required String closedById,
++    required String closedByName,
++    String? notes,
++  }) async {
++    final shift = state.current;
++    if (shift == null) return null;
++    emit(state.copyWith(status: ShiftsStatus.saving, clearError: true));
++    final result = await closeShift(CloseShiftParams(
++      shiftId: shift.id,
++      countedCash: countedCash,
++      closedById: closedById,
++      closedByName: closedByName,
++      notes: notes,
++    ));
++    Shift? closed;
++    if (result.isLeft()) {
++      result.fold(
++          (failure) => emit(state.copyWith(
++              status: ShiftsStatus.error, error: failure.message)),
++          (_) {});
++      return null;
++    }
++    result.fold((_) {}, (value) => closed = value);
++    await load();
++    return closed;
++  }
++
++  /// بعد أي بيع أو مرتجع أو سند قبض، أرقام الوردية بتتغير.
++  Future<void> refreshTotals() async {
++    final shift = state.current;
++    if (shift == null) return;
++    final result = await getTotals(shift.id);
++    result.fold((_) {}, (totals) {
++      emit(state.copyWith(currentTotals: totals));
++    });
++  }
++}
+diff --git a/lib/features/shifts/presentation/pages/shift_detail_page.dart b/lib/features/shifts/presentation/pages/shift_detail_page.dart
+new file mode 100644
+index 0000000..cdd0199
+--- /dev/null
++++ b/lib/features/shifts/presentation/pages/shift_detail_page.dart
+@@ -0,0 +1,225 @@
++import 'package:material_ui/material_ui.dart';
++import 'package:flutter_bloc/flutter_bloc.dart';
++
++import 'package:baseet/core/common/breakpoints.dart';
++import 'package:baseet/core/common/widgets/app_data_table.dart';
++import 'package:baseet/core/common/widgets/app_states.dart';
++import 'package:baseet/core/extensions/translation_extension.dart';
++import 'package:baseet/core/theme/tokens/app_radius.dart';
++import 'package:baseet/core/theme/tokens/app_spacing.dart';
++import 'package:baseet/core/utils/money.dart';
++import 'package:baseet/core/utils/strings_manager.dart';
++import '../../domain/entities/shift.dart';
++import '../cubits/shift_detail_cubit.dart';
++
++/// تفاصيل الوردية: الدرج، المبيعات، والفاتورة فاتورة.
++class ShiftDetailPage extends StatefulWidget {
++  const ShiftDetailPage({super.key, required this.shift});
++  final Shift shift;
++
++  @override
++  State<ShiftDetailPage> createState() => _ShiftDetailPageState();
++}
++
++class _ShiftDetailPageState extends State<ShiftDetailPage> {
++  @override
++  void initState() {
++    super.initState();
++    context.read<ShiftDetailCubit>().load(widget.shift.id);
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context);
++    final wide = AppBreakpoints.isDesktop(context);
++    final shift = widget.shift;
++
++    return Scaffold(
++      appBar: AppBar(
++        title: Text('shift.detail_title'.lang),
++        actions: [
++          IconButton(
++            tooltip: 'simple.refresh'.lang,
++            onPressed: () =>
++                context.read<ShiftDetailCubit>().load(widget.shift.id),
++            icon: const Icon(Icons.refresh),
++          ),
++          const SizedBox(width: AppSpacing.s2),
++        ],
++      ),
++      body: BlocBuilder<ShiftDetailCubit, ShiftDetailState>(
++        builder: (context, state) {
++          if (state.loading) {
++            return const Center(child: CircularProgressIndicator());
++          }
++          if (state.error != null) {
++            return AppErrorState(
++              message: state.error!.lang,
++              onRetry: () =>
++                  context.read<ShiftDetailCubit>().load(widget.shift.id),
++            );
++          }
++          final totals = state.totals;
++          final expected = totals.expectedCash(shift.openingCash);
++
++          return Center(
++            child: ConstrainedBox(
++              constraints: const BoxConstraints(maxWidth: 1100),
++              child: ListView(
++                padding: const EdgeInsets.all(AppSpacing.s4),
++                children: [
++                  Container(
++                    padding: const EdgeInsets.all(AppSpacing.s4),
++                    decoration: BoxDecoration(
++                      color: theme.colorScheme.surface,
++                      borderRadius: BorderRadius.circular(AppRadius.lg),
++                      border:
++                          Border.all(color: theme.colorScheme.outlineVariant),
++                    ),
++                    child: Column(
++                      crossAxisAlignment: CrossAxisAlignment.start,
++                      children: [
++                        Text(shift.staffName,
++                            style: theme.textTheme.titleMedium
++                                ?.copyWith(fontWeight: FontWeight.w800)),
++                        const SizedBox(height: 4),
++                        Text(
++                          '${formatArabicDate(shift.openedAt)} · '
++                          '${formatArabicTime(shift.openedAt)}'
++                          '${shift.closedAt == null ? '' : ' ← ${formatArabicTime(shift.closedAt!)}'}',
++                          style: theme.textTheme.bodySmall?.copyWith(
++                              color: theme.colorScheme.onSurfaceVariant),
++                        ),
++                      ],
++                    ),
++                  ),
++                  const SizedBox(height: AppSpacing.s3),
++                  Wrap(
++                    spacing: AppSpacing.s3,
++                    runSpacing: AppSpacing.s3,
++                    children: [
++                      _Tile('shift.invoices'.lang,
++                          arabicNumber(totals.invoiceCount)),
++                      _Tile('shift.sales_total'.lang, totals.salesTotal.money),
++                      _Tile('shift.cash_sales'.lang, totals.cashSales.money),
++                      _Tile('shift.card_sales'.lang, totals.cardSales.money),
++                      _Tile('shift.credit_sales'.lang, totals.creditSales.money),
++                      _Tile('shift.debt_collected'.lang,
++                          totals.debtCollected.money),
++                      _Tile('shift.cash_refunds'.lang, totals.cashRefunds.money),
++                      _Tile('shift.expected_cash'.lang, expected.money),
++                      if (shift.countedCash != null)
++                        _Tile('shift.counted_cash'.lang,
++                            shift.countedCash!.money),
++                      if (shift.difference != null)
++                        _Tile('shift.difference'.lang, shift.difference!.money),
++                    ],
++                  ),
++                  const SizedBox(height: AppSpacing.s4),
++                  Text('shift.invoices_list'.lang,
++                      style: theme.textTheme.titleSmall
++                          ?.copyWith(fontWeight: FontWeight.w700)),
++                  const SizedBox(height: AppSpacing.s2),
++                  if (state.invoices.isEmpty)
++                    SizedBox(
++                      height: 200,
++                      child: AppEmptyState(
++                        icon: Icons.receipt_long_outlined,
++                        title: StringsManager.commonEmpty.lang,
++                      ),
++                    )
++                  else if (wide)
++                    AppDataTable(
++                      fillHeight: false,
++                      columns: [
++                        AppTableColumn(
++                            label: 'sales.invoice'.lang, flex: 2),
++                        AppTableColumn(label: 'shift.items'.lang, flex: 5),
++                        AppTableColumn(
++                            label: 'sales.method'.lang,
++                            flex: 2,
++                            align: TextAlign.center),
++                        AppTableColumn(
++                            label: 'pos_total'.lang,
++                            flex: 2,
++                            align: TextAlign.end),
++                        AppTableColumn(
++                            label: 'shift.time'.lang,
++                            flex: 2,
++                            align: TextAlign.end),
++                      ],
++                      rows: [
++                        for (final invoice in state.invoices)
++                          [
++                            Text(invoice.number),
++                            Text(invoice.itemsSummary,
++                                maxLines: 2,
++                                overflow: TextOverflow.ellipsis),
++                            Text(_methodLabel(invoice.paymentMethod)),
++                            Text(invoice.total.money,
++                                textAlign: TextAlign.end),
++                            Text(formatArabicTime(invoice.at),
++                                textAlign: TextAlign.end),
++                          ],
++                      ],
++                    )
++                  else
++                    Column(
++                      children: [
++                        for (final invoice in state.invoices)
++                          ListTile(
++                            contentPadding: EdgeInsets.zero,
++                            title: Text(invoice.number),
++                            subtitle: Text(invoice.itemsSummary,
++                                maxLines: 2, overflow: TextOverflow.ellipsis),
++                            trailing: Text(invoice.total.money),
++                          ),
++                      ],
++                    ),
++                  const SizedBox(height: AppSpacing.s6),
++                ],
++              ),
++            ),
++          );
++        },
++      ),
++    );
++  }
++
++  String _methodLabel(String method) => switch (method) {
++        'card' => 'checkout_card'.lang,
++        'debt' => 'checkout_debt'.lang,
++        _ => 'checkout_cash'.lang,
++      };
++}
++
++class _Tile extends StatelessWidget {
++  const _Tile(this.label, this.value);
++  final String label;
++  final String value;
++
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context);
++    return Container(
++      width: 190,
++      padding: const EdgeInsets.all(AppSpacing.s3),
++      decoration: BoxDecoration(
++        color: theme.colorScheme.surfaceContainerLowest,
++        borderRadius: BorderRadius.circular(AppRadius.md),
++        border: Border.all(color: theme.colorScheme.outlineVariant),
++      ),
++      child: Column(
++        crossAxisAlignment: CrossAxisAlignment.start,
++        children: [
++          Text(label,
++              style: theme.textTheme.bodySmall
++                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
++          const SizedBox(height: 4),
++          Text(value,
++              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
++        ],
++      ),
++    );
++  }
++}
+diff --git a/lib/features/shifts/presentation/pages/shifts_page.dart b/lib/features/shifts/presentation/pages/shifts_page.dart
+new file mode 100644
+index 0000000..58771ec
+--- /dev/null
++++ b/lib/features/shifts/presentation/pages/shifts_page.dart
+@@ -0,0 +1,357 @@
++import 'package:material_ui/material_ui.dart';
++import 'package:flutter_bloc/flutter_bloc.dart';
++import 'package:go_router/go_router.dart';
++
++import 'package:baseet/app/router/app_routes.dart';
++import 'package:baseet/core/common/breakpoints.dart';
++import 'package:baseet/core/common/widgets/app_data_table.dart';
++import 'package:baseet/core/common/widgets/app_states.dart';
++import 'package:baseet/core/common/widgets/button/app_button.dart';
++import 'package:baseet/core/common/widgets/button/app_outlined_button.dart';
++import 'package:baseet/core/extensions/translation_extension.dart';
++import 'package:baseet/core/theme/tokens/app_radius.dart';
++import 'package:baseet/core/theme/tokens/app_spacing.dart';
++import 'package:baseet/core/utils/money.dart';
++import '../../domain/entities/shift.dart';
++import '../cubits/shifts_cubit.dart';
++import '../widgets/close_shift_dialog.dart';
++import '../widgets/open_shift_dialog.dart';
++
++/// الورديات: الوردية المفتوحة دلوقتي، والورديات اللي اتقفلت بأرقامها.
++class ShiftsPage extends StatefulWidget {
++  const ShiftsPage({super.key});
++
++  @override
++  State<ShiftsPage> createState() => _ShiftsPageState();
++}
++
++class _ShiftsPageState extends State<ShiftsPage> {
++  @override
++  void initState() {
++    super.initState();
++    context.read<ShiftsCubit>().load();
++  }
++
++  Future<void> _open() async {
++    final opened = await showOpenShiftDialog(context);
++    if (opened && mounted) {
++      ScaffoldMessenger.of(context).showSnackBar(
++          SnackBar(content: Text('shift.opened_done'.lang)));
++    }
++  }
++
++  Future<void> _close(Shift shift, ShiftTotals totals) async {
++    final closed = await showCloseShiftDialog(context,
++        shift: shift, totals: totals);
++    if (closed && mounted) {
++      ScaffoldMessenger.of(context).showSnackBar(
++          SnackBar(content: Text('shift.closed_done'.lang)));
++    }
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final wide = AppBreakpoints.isDesktop(context);
++    return Scaffold(
++      appBar: AppBar(
++        title: Text('shift.title'.lang),
++        actions: [
++          IconButton(
++            tooltip: 'simple.refresh'.lang,
++            onPressed: () => context.read<ShiftsCubit>().load(),
++            icon: const Icon(Icons.refresh),
++          ),
++          const SizedBox(width: AppSpacing.s2),
++        ],
++      ),
++      body: BlocConsumer<ShiftsCubit, ShiftsState>(
++        listenWhen: (previous, current) => current.error != previous.error,
++        listener: (context, state) {
++          if (state.error != null) {
++            ScaffoldMessenger.of(context)
++                .showSnackBar(SnackBar(content: Text(state.error!.lang)));
++          }
++        },
++        builder: (context, state) {
++          if (state.status == ShiftsStatus.loading && state.history.isEmpty) {
++            return const Center(child: CircularProgressIndicator());
++          }
++          final current = state.current;
++          final history = state.history.where((s) => !s.isOpen).toList();
++
++          return Center(
++            child: ConstrainedBox(
++              constraints: const BoxConstraints(maxWidth: 1100),
++              child: ListView(
++                padding: const EdgeInsets.all(AppSpacing.s4),
++                children: [
++                  if (current == null || !current.isOpen)
++                    _NoShiftCard(onOpen: _open)
++                  else
++                    _CurrentShiftCard(
++                      shift: current,
++                      totals: state.currentTotals,
++                      onClose: () => _close(current, state.currentTotals),
++                      onDetails: () => context.push(
++                          AppRoutes.shiftDetailPath(current.id),
++                          extra: current),
++                    ),
++                  const SizedBox(height: AppSpacing.s5),
++                  Text('shift.history'.lang,
++                      style: Theme.of(context)
++                          .textTheme
++                          .titleSmall
++                          ?.copyWith(fontWeight: FontWeight.w700)),
++                  const SizedBox(height: AppSpacing.s2),
++                  if (history.isEmpty)
++                    SizedBox(
++                      height: 220,
++                      child: AppEmptyState(
++                        icon: Icons.history,
++                        title: 'shift.no_history'.lang,
++                      ),
++                    )
++                  else if (wide)
++                    AppDataTable(
++                      fillHeight: false,
++                      onRowTap: (index) => context.push(
++                          AppRoutes.shiftDetailPath(history[index].id),
++                          extra: history[index]),
++                      columns: [
++                        AppTableColumn(
++                            label: 'shift.staff'.lang, flex: 3),
++                        AppTableColumn(
++                            label: 'shift.opened_at'.lang, flex: 3),
++                        AppTableColumn(
++                            label: 'shift.closed_at'.lang, flex: 3),
++                        AppTableColumn(
++                            label: 'shift.counted_cash'.lang,
++                            flex: 2,
++                            align: TextAlign.end),
++                        AppTableColumn(
++                            label: 'shift.difference'.lang,
++                            flex: 2,
++                            align: TextAlign.end),
++                      ],
++                      rows: [
++                        for (final shift in history)
++                          [
++                            Text(shift.staffName),
++                            Text(
++                                '${formatArabicDate(shift.openedAt)} '
++                                '${formatArabicTime(shift.openedAt)}'),
++                            Text(shift.closedAt == null
++                                ? '—'
++                                : '${formatArabicDate(shift.closedAt!)} '
++                                    '${formatArabicTime(shift.closedAt!)}'),
++                            Text((shift.countedCash ?? 0).money,
++                                textAlign: TextAlign.end),
++                            Text(
++                              (shift.difference ?? 0).money,
++                              textAlign: TextAlign.end,
++                              style: TextStyle(
++                                fontWeight: FontWeight.w700,
++                                color: (shift.difference ?? 0) == 0
++                                    ? null
++                                    : Theme.of(context).colorScheme.error,
++                              ),
++                            ),
++                          ],
++                      ],
++                    )
++                  else
++                    Column(
++                      children: [
++                        for (final shift in history)
++                          ListTile(
++                            contentPadding: EdgeInsets.zero,
++                            title: Text(shift.staffName),
++                            subtitle: Text(
++                                '${formatArabicDate(shift.openedAt)} · '
++                                'جرد ${(shift.countedCash ?? 0).money}'),
++                            trailing: Text((shift.difference ?? 0).money),
++                            onTap: () => context.push(
++                                AppRoutes.shiftDetailPath(shift.id),
++                                extra: shift),
++                          ),
++                      ],
++                    ),
++                  const SizedBox(height: AppSpacing.s6),
++                ],
++              ),
++            ),
++          );
++        },
++      ),
++    );
++  }
++}
++
++class _NoShiftCard extends StatelessWidget {
++  const _NoShiftCard({required this.onOpen});
++  final VoidCallback onOpen;
++
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context);
++    return Container(
++      padding: const EdgeInsets.all(AppSpacing.s5),
++      decoration: BoxDecoration(
++        color: theme.colorScheme.surface,
++        borderRadius: BorderRadius.circular(AppRadius.lg),
++        border: Border.all(color: theme.colorScheme.outlineVariant),
++      ),
++      child: Column(
++        crossAxisAlignment: CrossAxisAlignment.start,
++        children: [
++          Row(
++            children: [
++              Icon(Icons.point_of_sale_outlined,
++                  color: theme.colorScheme.primary),
++              const SizedBox(width: AppSpacing.s2),
++              Text('shift.none_open'.lang,
++                  style: const TextStyle(
++                      fontSize: 16, fontWeight: FontWeight.w800)),
++            ],
++          ),
++          const SizedBox(height: AppSpacing.s2),
++          Text('shift.none_open_hint'.lang,
++              style: theme.textTheme.bodyMedium
++                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
++          const SizedBox(height: AppSpacing.s4),
++          AppButton(
++            text: 'shift.open_action'.lang,
++            icon: Icons.play_arrow_rounded,
++            onPressed: onOpen,
++            width: 220,
++          ),
++        ],
++      ),
++    );
++  }
++}
++
++class _CurrentShiftCard extends StatelessWidget {
++  const _CurrentShiftCard({
++    required this.shift,
++    required this.totals,
++    required this.onClose,
++    required this.onDetails,
++  });
++
++  final Shift shift;
++  final ShiftTotals totals;
++  final VoidCallback onClose;
++  final VoidCallback onDetails;
++
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context);
++    final scheme = theme.colorScheme;
++    final expected = totals.expectedCash(shift.openingCash);
++
++    return Container(
++      padding: const EdgeInsets.all(AppSpacing.s5),
++      decoration: BoxDecoration(
++        color: scheme.surface,
++        borderRadius: BorderRadius.circular(AppRadius.lg),
++        border: Border.all(color: scheme.primary.withValues(alpha: 0.4)),
++      ),
++      child: Column(
++        crossAxisAlignment: CrossAxisAlignment.start,
++        children: [
++          Row(
++            children: [
++              Container(
++                padding:
++                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
++                decoration: BoxDecoration(
++                  color: scheme.primary.withValues(alpha: 0.12),
++                  borderRadius: BorderRadius.circular(AppRadius.full),
++                ),
++                child: Text('shift.open_now'.lang,
++                    style: TextStyle(
++                        fontSize: 11,
++                        fontWeight: FontWeight.w800,
++                        color: scheme.primary)),
++              ),
++              const SizedBox(width: AppSpacing.s2),
++              Text(shift.staffName,
++                  style: const TextStyle(
++                      fontSize: 16, fontWeight: FontWeight.w800)),
++              const Spacer(),
++              Text(
++                '${formatArabicTime(shift.openedAt)} · '
++                '${formatArabicDate(shift.openedAt)}',
++                style: theme.textTheme.bodySmall
++                    ?.copyWith(color: scheme.onSurfaceVariant),
++              ),
++            ],
++          ),
++          const SizedBox(height: AppSpacing.s4),
++          Wrap(
++            spacing: AppSpacing.s3,
++            runSpacing: AppSpacing.s3,
++            children: [
++              _Figure('shift.opening_cash'.lang, shift.openingCash.money),
++              _Figure('shift.invoices'.lang,
++                  arabicNumber(totals.invoiceCount)),
++              _Figure('shift.sales_total'.lang, totals.salesTotal.money),
++              _Figure('shift.cash_in'.lang, totals.cashIn.money),
++              _Figure('shift.cash_refunds'.lang, totals.cashOut.money),
++              _Figure('shift.expected_cash'.lang, expected.money, strong: true),
++            ],
++          ),
++          const SizedBox(height: AppSpacing.s4),
++          Row(
++            children: [
++              AppOutlinedButton(
++                text: 'shift.details'.lang,
++                icon: Icons.receipt_long_outlined,
++                onPressed: onDetails,
++              ),
++              const SizedBox(width: AppSpacing.s3),
++              AppButton(
++                text: 'shift.close_action'.lang,
++                icon: Icons.lock_outline,
++                onPressed: onClose,
++                width: 180,
++                height: 46,
++              ),
++            ],
++          ),
++        ],
++      ),
++    );
++  }
++}
++
++class _Figure extends StatelessWidget {
++  const _Figure(this.label, this.value, {this.strong = false});
++  final String label;
++  final String value;
++  final bool strong;
++
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context);
++    return SizedBox(
++      width: 160,
++      child: Column(
++        crossAxisAlignment: CrossAxisAlignment.start,
++        children: [
++          Text(label,
++              style: theme.textTheme.bodySmall
++                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
++          const SizedBox(height: 2),
++          Text(value,
++              style: TextStyle(
++                fontSize: strong ? 18 : 15,
++                fontWeight: FontWeight.w800,
++                color: strong ? theme.colorScheme.primary : null,
++              )),
++        ],
++      ),
++    );
++  }
++}
+diff --git a/lib/features/shifts/presentation/widgets/close_shift_dialog.dart b/lib/features/shifts/presentation/widgets/close_shift_dialog.dart
+new file mode 100644
+index 0000000..1a1fcb0
+--- /dev/null
++++ b/lib/features/shifts/presentation/widgets/close_shift_dialog.dart
+@@ -0,0 +1,199 @@
++import 'package:material_ui/material_ui.dart';
++import 'package:flutter_bloc/flutter_bloc.dart';
++
++import 'package:baseet/core/common/widgets/button/app_button.dart';
++import 'package:baseet/core/common/widgets/form/app_text_field.dart';
++import 'package:baseet/core/extensions/translation_extension.dart';
++import 'package:baseet/core/theme/tokens/app_radius.dart';
++import 'package:baseet/core/theme/tokens/app_spacing.dart';
++import 'package:baseet/core/utils/money.dart';
++import 'package:baseet/features/staff/presentation/cubits/staff_session_cubit.dart';
++import '../../domain/entities/shift.dart';
++import '../cubits/shifts_cubit.dart';
++
++/// إقفال الوردية: الأرقام المتوقعة، الجرد الفعلي، والفرق بينهم.
++Future<bool> showCloseShiftDialog(
++  BuildContext context, {
++  required Shift shift,
++  required ShiftTotals totals,
++}) async {
++  final closed = await showDialog<bool>(
++    context: context,
++    barrierDismissible: false,
++    builder: (_) => _CloseShiftDialog(shift: shift, totals: totals),
++  );
++  return closed ?? false;
++}
++
++class _CloseShiftDialog extends StatefulWidget {
++  const _CloseShiftDialog({required this.shift, required this.totals});
++  final Shift shift;
++  final ShiftTotals totals;
++
++  @override
++  State<_CloseShiftDialog> createState() => _CloseShiftDialogState();
++}
++
++class _CloseShiftDialogState extends State<_CloseShiftDialog> {
++  final TextEditingController _counted = TextEditingController();
++  final TextEditingController _notes = TextEditingController();
++  bool _busy = false;
++  String? _error;
++
++  double get _expected => widget.totals.expectedCash(widget.shift.openingCash);
++
++  double? get _countedValue {
++    final text = _counted.text.trim();
++    if (text.isEmpty) return null;
++    return double.tryParse(text);
++  }
++
++  double? get _difference {
++    final counted = _countedValue;
++    if (counted == null) return null;
++    return Money.round(counted - _expected);
++  }
++
++  @override
++  void dispose() {
++    _counted.dispose();
++    _notes.dispose();
++    super.dispose();
++  }
++
++  Future<void> _close() async {
++    if (_busy) return;
++    final counted = _countedValue;
++    if (counted == null) {
++      setState(() => _error = 'shift.error_counted');
++      return;
++    }
++    final staff = context.read<StaffSessionCubit>().state.staff;
++    setState(() {
++      _busy = true;
++      _error = null;
++    });
++    final closed = await context.read<ShiftsCubit>().closeCurrent(
++          countedCash: counted,
++          closedById: staff?.id ?? widget.shift.staffId,
++          closedByName: staff?.name ?? widget.shift.staffName,
++          notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
++        );
++    if (!mounted) return;
++    if (closed != null) {
++      Navigator.of(context).pop(true);
++      return;
++    }
++    setState(() {
++      _busy = false;
++      _error = context.read<ShiftsCubit>().state.error ?? 'common_error';
++    });
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context);
++    final scheme = theme.colorScheme;
++    final difference = _difference;
++
++    Widget row(String label, String value, {Color? color}) => Padding(
++          padding: const EdgeInsets.only(bottom: AppSpacing.s1),
++          child: Row(
++            children: [
++              Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
++              Text(value,
++                  style: theme.textTheme.bodyMedium?.copyWith(
++                      fontWeight: FontWeight.w700, color: color)),
++            ],
++          ),
++        );
++
++    return AlertDialog(
++      title: Text('shift.close'.lang),
++      content: SizedBox(
++        width: 440,
++        child: SingleChildScrollView(
++          child: Column(
++            mainAxisSize: MainAxisSize.min,
++            crossAxisAlignment: CrossAxisAlignment.stretch,
++            children: [
++              Container(
++                padding: const EdgeInsets.all(AppSpacing.s3),
++                decoration: BoxDecoration(
++                  color: scheme.surfaceContainerLow,
++                  borderRadius: BorderRadius.circular(AppRadius.md),
++                ),
++                child: Column(
++                  children: [
++                    row('shift.opening_cash'.lang, widget.shift.openingCash.money),
++                    row('shift.cash_sales'.lang, widget.totals.cashSales.money),
++                    row('shift.down_payments'.lang,
++                        widget.totals.downPayments.money),
++                    row('shift.debt_collected'.lang,
++                        widget.totals.debtCollected.money),
++                    row('shift.cash_refunds'.lang, widget.totals.cashRefunds.money,
++                        color: scheme.error),
++                    const Divider(),
++                    row('shift.expected_cash'.lang, _expected.money),
++                  ],
++                ),
++              ),
++              const SizedBox(height: AppSpacing.s4),
++              AppTextField(
++                controller: _counted,
++                label: 'shift.counted_cash'.lang,
++                hint: _expected.toStringAsFixed(0),
++                keyboardType:
++                    const TextInputType.numberWithOptions(decimal: true),
++                autofocus: true,
++                onChanged: (_) => setState(() {}),
++              ),
++              const SizedBox(height: AppSpacing.s2),
++              if (difference != null)
++                Container(
++                  padding: const EdgeInsets.all(AppSpacing.s3),
++                  decoration: BoxDecoration(
++                    color: (difference == 0 ? scheme.primary : scheme.error)
++                        .withValues(alpha: 0.08),
++                    borderRadius: BorderRadius.circular(AppRadius.md),
++                  ),
++                  child: row(
++                    difference == 0
++                        ? 'shift.no_difference'.lang
++                        : (difference > 0
++                            ? 'shift.over'.lang
++                            : 'shift.short'.lang),
++                    difference.money,
++                    color: difference == 0 ? scheme.primary : scheme.error,
++                  ),
++                ),
++              const SizedBox(height: AppSpacing.s3),
++              AppTextField(
++                controller: _notes,
++                label: 'shift.notes'.lang,
++                maxLines: 2,
++              ),
++              if (_error != null) ...[
++                const SizedBox(height: AppSpacing.s2),
++                Text(_error!.lang, style: TextStyle(color: scheme.error)),
++              ],
++            ],
++          ),
++        ),
++      ),
++      actions: [
++        TextButton(
++          onPressed: () => Navigator.of(context).pop(false),
++          child: Text('common_cancel'.lang),
++        ),
++        AppButton(
++          text: 'shift.close_action'.lang,
++          isLoading: _busy,
++          onPressed: _close,
++          width: 160,
++          height: 42,
++        ),
++      ],
++    );
++  }
++}
+diff --git a/lib/features/shifts/presentation/widgets/open_shift_dialog.dart b/lib/features/shifts/presentation/widgets/open_shift_dialog.dart
+new file mode 100644
+index 0000000..626372c
+--- /dev/null
++++ b/lib/features/shifts/presentation/widgets/open_shift_dialog.dart
+@@ -0,0 +1,115 @@
++import 'package:material_ui/material_ui.dart';
++import 'package:flutter_bloc/flutter_bloc.dart';
++
++import 'package:baseet/core/common/widgets/button/app_button.dart';
++import 'package:baseet/core/common/widgets/form/app_text_field.dart';
++import 'package:baseet/core/extensions/translation_extension.dart';
++import 'package:baseet/core/theme/tokens/app_spacing.dart';
++import 'package:baseet/features/staff/presentation/cubits/staff_session_cubit.dart';
++import '../cubits/shifts_cubit.dart';
++
++/// فتح وردية: رصيد الدرج اللي بيبدأ بيه الكاشير.
++///
++/// الكاشير اللي على الجهاز هو صاحب الوردية، ولو عايز يفتحها باسم حد تاني
++/// يبدّل الموظف الأول من شاشة الموظفين.
++Future<bool> showOpenShiftDialog(BuildContext context) async {
++  final opened = await showDialog<bool>(
++    context: context,
++    barrierDismissible: false,
++    builder: (_) => const _OpenShiftDialog(),
++  );
++  return opened ?? false;
++}
++
++class _OpenShiftDialog extends StatefulWidget {
++  const _OpenShiftDialog();
++
++  @override
++  State<_OpenShiftDialog> createState() => _OpenShiftDialogState();
++}
++
++class _OpenShiftDialogState extends State<_OpenShiftDialog> {
++  final TextEditingController _cash = TextEditingController(text: '0');
++  bool _busy = false;
++  String? _error;
++
++  @override
++  void dispose() {
++    _cash.dispose();
++    super.dispose();
++  }
++
++  Future<void> _open() async {
++    if (_busy) return;
++    final staff = context.read<StaffSessionCubit>().state.staff;
++    if (staff == null) {
++      setState(() => _error = 'shift.error_staff');
++      return;
++    }
++    setState(() {
++      _busy = true;
++      _error = null;
++    });
++    final ok = await context.read<ShiftsCubit>().open(
++          staffId: staff.id,
++          staffName: staff.name,
++          openingCash: double.tryParse(_cash.text.trim()) ?? 0,
++        );
++    if (!mounted) return;
++    if (ok) {
++      Navigator.of(context).pop(true);
++      return;
++    }
++    setState(() {
++      _busy = false;
++      _error = context.read<ShiftsCubit>().state.error ?? 'common_error';
++    });
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context);
++    final staff = context.watch<StaffSessionCubit>().state.staff;
++    return AlertDialog(
++      title: Text('shift.open'.lang),
++      content: SizedBox(
++        width: 380,
++        child: Column(
++          mainAxisSize: MainAxisSize.min,
++          crossAxisAlignment: CrossAxisAlignment.stretch,
++          children: [
++            Text('shift.open_body'.trArgs(args: [staff?.name ?? '—']),
++                style: theme.textTheme.bodyMedium),
++            const SizedBox(height: AppSpacing.s4),
++            AppTextField(
++              controller: _cash,
++              label: 'shift.opening_cash'.lang,
++              hint: '0',
++              keyboardType: const TextInputType.numberWithOptions(decimal: true),
++              autofocus: true,
++              onSubmitted: (_) => _open(),
++            ),
++            if (_error != null) ...[
++              const SizedBox(height: AppSpacing.s2),
++              Text(_error!.lang,
++                  style: TextStyle(color: theme.colorScheme.error)),
++            ],
++          ],
++        ),
++      ),
++      actions: [
++        TextButton(
++          onPressed: () => Navigator.of(context).pop(false),
++          child: Text('common_cancel'.lang),
++        ),
++        AppButton(
++          text: 'shift.open_action'.lang,
++          isLoading: _busy,
++          onPressed: _open,
++          width: 150,
++          height: 42,
++        ),
++      ],
++    );
++  }
++}
+diff --git a/lib/features/staff/data/datasources/staff_local_datasource.dart b/lib/features/staff/data/datasources/staff_local_datasource.dart
+new file mode 100644
+index 0000000..e4afd83
+--- /dev/null
++++ b/lib/features/staff/data/datasources/staff_local_datasource.dart
+@@ -0,0 +1,205 @@
++import 'package:sqflite/sqflite.dart';
++
++import 'package:baseet/core/database/app_database.dart';
++import 'package:baseet/core/error/exceptions.dart';
++import 'package:baseet/core/services/actor_context.dart';
++import 'package:baseet/core/services/operation_context.dart';
++import '../../domain/entities/staff_draft.dart';
++import '../../domain/entities/staff_member.dart';
++import '../../domain/entities/staff_role.dart';
++import '../../domain/services/pin_hasher.dart';
++import '../models/staff_model.dart';
++
++/// الموظفين وصلاحياتهم، والموظف الشغال على الجهاز دلوقتي.
++///
++/// الموظف الحالي بيتخزن في إعدادات المحل (مفتاح واحد)، والبرنامج بيفتح
++/// عليه في كل تشغيل، فالكاشير مش مضطر يختار نفسه كل مرة.
++class StaffLocalDataSource {
++  final AppDatabase database;
++  final OperationContext clock;
++  final ActorContext actors;
++
++  StaffLocalDataSource(this.database, this.clock, this.actors);
++
++  static const String sessionKey = 'activeStaffId';
++
++  Future<List<StaffMember>> list() async {
++    final db = await database.database;
++    final rows = await db.query('staff',
++        orderBy: "CASE WHEN role = 'owner' THEN 0 ELSE 1 END, name");
++    return rows.map(StaffModel.fromMap).toList();
++  }
++
++  Future<StaffMember> save(StaffDraft draft) async {
++    final db = await database.database;
++    final name = draft.name.trim();
++    final id = draft.id ?? clock.newId('staff');
++
++    return db.transaction((txn) async {
++      final duplicates = await txn.query('staff',
++          columns: ['id'],
++          where: 'name = ? AND id <> ?',
++          whereArgs: [name, id]);
++      if (duplicates.isNotEmpty) {
++        throw const ValidationException(message: 'staff.error_duplicate_name');
++      }
++
++      final existing = await txn.query('staff',
++          where: 'id = ?', whereArgs: [id], limit: 1);
++      final isNew = existing.isEmpty;
++      if (!isNew) {
++        final currentRole = StaffRole.fromName(existing.single['role'] as String?);
++        // آخر صاحب محل في البرنامج ماينفعش يتغير دوره، وإلا مفيش حد
++        // يقدر يدير الموظفين والصلاحيات تاني.
++        if (currentRole == StaffRole.owner && draft.role != StaffRole.owner) {
++          final owners = await txn.rawQuery(
++              "SELECT COUNT(*) AS count FROM staff WHERE role = 'owner' AND isActive = 1");
++          if (((owners.single['count'] as num?)?.toInt() ?? 0) <= 1) {
++            throw const ValidationException(
++                message: 'staff.error_last_owner');
++          }
++        }
++      }
++
++      final pin = draft.pin;
++      String? pinHash;
++      String? pinSalt;
++      var keepPin = isNew ? false : (pin == null);
++      if (pin != null && pin.isNotEmpty) {
++        pinSalt = PinHasher.newSalt();
++        pinHash = await PinHasher.hash(pin, pinSalt);
++        keepPin = false;
++      }
++
++      final member = StaffModel(
++        id: id,
++        name: name,
++        role: draft.role,
++        permissions: draft.role.hasEverything
++            ? draft.role.defaultPermissions
++            : draft.permissions,
++        isActive: draft.isActive,
++        hasPin: keepPin
++            ? (existing.single['pinHash'] as String?)?.isNotEmpty ?? false
++            : pinHash != null,
++        phone: (draft.phone?.trim().isEmpty ?? true) ? null : draft.phone!.trim(),
++        createdAt: isNew
++            ? clock.now()
++            : DateTime.parse(existing.single['createdAt'] as String),
++      );
++
++      final values = StaffModel.toMap(
++        member,
++        pinHash: pinHash,
++        pinSalt: pinSalt,
++        keepPin: keepPin,
++        existingPinHash: isNew ? null : existing.single['pinHash'] as String?,
++        existingPinSalt: isNew ? null : existing.single['pinSalt'] as String?,
++      );
++
++      if (isNew) {
++        await txn.insert('staff', values,
++            conflictAlgorithm: ConflictAlgorithm.abort);
++      } else {
++        await txn.update('staff', values, where: 'id = ?', whereArgs: [id]);
++      }
++
++      // لو الموظف اللي على الجهاز اتقفل أو اتغير اسمه، الجلسة تتحدّث معاه.
++      final sessionRows = await txn.query('store_settings',
++          where: 'key = ?', whereArgs: [sessionKey], limit: 1);
++      if (sessionRows.isNotEmpty &&
++          sessionRows.single['value'] == id &&
++          member.isActive) {
++        actors.setActor(Actor(id: member.id, name: member.name));
++      }
++      return member;
++    });
++  }
++
++  Future<void> delete(String id) async {
++    final db = await database.database;
++    await db.transaction((txn) async {
++      final rows =
++          await txn.query('staff', where: 'id = ?', whereArgs: [id], limit: 1);
++      if (rows.isEmpty) {
++        throw const ValidationException(message: 'staff.error_missing');
++      }
++      if (StaffRole.fromName(rows.single['role'] as String?) ==
++          StaffRole.owner) {
++        final owners = await txn.rawQuery(
++            "SELECT COUNT(*) AS count FROM staff WHERE role = 'owner' AND isActive = 1");
++        if (((owners.single['count'] as num?)?.toInt() ?? 0) <= 1) {
++          throw const ValidationException(message: 'staff.error_last_owner');
++        }
++      }
++      final sessionRows = await txn.query('store_settings',
++          where: 'key = ?', whereArgs: [sessionKey], limit: 1);
++      if (sessionRows.isNotEmpty && sessionRows.single['value'] == id) {
++        throw const ValidationException(message: 'staff.error_current_user');
++      }
++      await txn.delete('staff', where: 'id = ?', whereArgs: [id]);
++    });
++  }
++
++  Future<bool> verifyPin({
++    required String staffId,
++    required String pin,
++  }) async {
++    final db = await database.database;
++    final rows = await db.query('staff',
++        where: 'id = ?', whereArgs: [staffId], limit: 1);
++    if (rows.isEmpty) {
++      throw const ValidationException(message: 'staff.error_missing');
++    }
++    final hashValue = rows.single['pinHash'] as String?;
++    final salt = rows.single['pinSalt'] as String?;
++    // موظف من غير رقم سري بيدخل على طول.
++    if (hashValue == null || hashValue.isEmpty || salt == null) return true;
++    return PinHasher.matches(pin: pin, salt: salt, hashValue: hashValue);
++  }
++
++  Future<StaffMember?> session() async {
++    final db = await database.database;
++    final rows = await db.query('store_settings',
++        where: 'key = ?', whereArgs: [sessionKey], limit: 1);
++    final storedId = rows.isEmpty ? null : rows.single['value'] as String?;
++
++    StaffMember? member;
++    if (storedId != null) {
++      final staffRows = await db.query('staff',
++          where: 'id = ? AND isActive = 1', whereArgs: [storedId], limit: 1);
++      if (staffRows.isNotEmpty) member = StaffModel.fromMap(staffRows.single);
++    }
++    // مفيش جلسة أو الموظف اتشال: بنرجع لأول صاحب محل نشط.
++    if (member == null) {
++      final owners = await db.query('staff',
++          where: "role = 'owner' AND isActive = 1",
++          orderBy: 'createdAt',
++          limit: 1);
++      if (owners.isNotEmpty) member = StaffModel.fromMap(owners.single);
++    }
++    if (member != null) {
++      actors.setActor(Actor(id: member.id, name: member.name));
++      if (storedId != member.id) await _writeSession(db, member.id);
++    }
++    return member;
++  }
++
++  Future<void> setSession(String staffId) async {
++    final db = await database.database;
++    final rows = await db.query('staff',
++        where: 'id = ? AND isActive = 1', whereArgs: [staffId], limit: 1);
++    if (rows.isEmpty) {
++      throw const ValidationException(message: 'staff.error_missing');
++    }
++    final member = StaffModel.fromMap(rows.single);
++    await _writeSession(db, member.id);
++    actors.setActor(Actor(id: member.id, name: member.name));
++  }
++
++  Future<void> _writeSession(DatabaseExecutor db, String staffId) async {
++    await db.rawInsert(
++        'INSERT OR REPLACE INTO store_settings(key,value) VALUES(?,?)',
++        [sessionKey, staffId]);
++  }
++}
+diff --git a/lib/features/staff/data/models/staff_model.dart b/lib/features/staff/data/models/staff_model.dart
+new file mode 100644
+index 0000000..ff8cdcf
+--- /dev/null
++++ b/lib/features/staff/data/models/staff_model.dart
+@@ -0,0 +1,50 @@
++import '../../domain/entities/staff_member.dart';
++import '../../domain/entities/staff_permission.dart';
++import '../../domain/entities/staff_role.dart';
++
++class StaffModel extends StaffMember {
++  const StaffModel({
++    required super.id,
++    required super.name,
++    required super.role,
++    super.permissions,
++    super.isActive,
++    super.hasPin,
++    super.phone,
++    required super.createdAt,
++  });
++
++  factory StaffModel.fromMap(Map<String, Object?> map) {
++    return StaffModel(
++      id: map['id'] as String,
++      name: map['name'] as String,
++      role: StaffRole.fromName(map['role'] as String?),
++      permissions: StaffPermission.parseSet(map['permissions'] as String?),
++      isActive: (map['isActive'] as int? ?? 1) == 1,
++      hasPin: (map['pinHash'] as String?)?.isNotEmpty ?? false,
++      phone: map['phone'] as String?,
++      createdAt: DateTime.parse(map['createdAt'] as String),
++    );
++  }
++
++  static Map<String, Object?> toMap(
++    StaffMember member, {
++    required String? pinHash,
++    required String? pinSalt,
++    bool keepPin = false,
++    String? existingPinHash,
++    String? existingPinSalt,
++  }) {
++    return {
++      'id': member.id,
++      'name': member.name,
++      'role': member.role.name,
++      'permissions': StaffPermission.encodeSet(member.permissions),
++      'pinHash': keepPin ? existingPinHash : pinHash,
++      'pinSalt': keepPin ? existingPinSalt : pinSalt,
++      'isActive': member.isActive ? 1 : 0,
++      'phone': member.phone,
++      'createdAt': member.createdAt.toIso8601String(),
++    };
++  }
++}
+diff --git a/lib/features/staff/data/repositories/staff_repository_impl.dart b/lib/features/staff/data/repositories/staff_repository_impl.dart
+new file mode 100644
+index 0000000..45719bc
+--- /dev/null
++++ b/lib/features/staff/data/repositories/staff_repository_impl.dart
+@@ -0,0 +1,40 @@
++import 'package:dartz/dartz.dart';
++
++import 'package:baseet/core/error/failures.dart';
++import 'package:baseet/core/error/repository_call.dart';
++import '../../domain/entities/staff_draft.dart';
++import '../../domain/entities/staff_member.dart';
++import '../../domain/repositories/staff_repository.dart';
++import '../datasources/staff_local_datasource.dart';
++
++class StaffRepositoryImpl implements StaffRepository {
++  final StaffLocalDataSource local;
++  StaffRepositoryImpl(this.local);
++
++  @override
++  Future<Either<Failure, List<StaffMember>>> list() =>
++      repositoryCall(local.list);
++
++  @override
++  Future<Either<Failure, StaffMember>> save(StaffDraft draft) =>
++      repositoryCall(() => local.save(draft));
++
++  @override
++  Future<Either<Failure, void>> delete(String id) =>
++      repositoryCall(() => local.delete(id));
++
++  @override
++  Future<Either<Failure, bool>> verifyPin({
++    required String staffId,
++    required String pin,
++  }) =>
++      repositoryCall(() => local.verifyPin(staffId: staffId, pin: pin));
++
++  @override
++  Future<Either<Failure, StaffMember?>> session() =>
++      repositoryCall(local.session);
++
++  @override
++  Future<Either<Failure, void>> setSession(String staffId) =>
++      repositoryCall(() => local.setSession(staffId));
++}
+diff --git a/lib/features/staff/domain/entities/staff_draft.dart b/lib/features/staff/domain/entities/staff_draft.dart
+new file mode 100644
+index 0000000..9c75911
+--- /dev/null
++++ b/lib/features/staff/domain/entities/staff_draft.dart
+@@ -0,0 +1,32 @@
++import 'package:equatable/equatable.dart';
++
++import 'staff_permission.dart';
++import 'staff_role.dart';
++
++/// البيانات اللي جاية من شاشة الموظف قبل الحفظ.
++///
++/// [pin] فارغ (null) معناه: سيب الرقم السري زي ما هو. نص فاضي ('') معناه:
++/// شيل الرقم السري. أي حاجة تانية لازم تكون ٤ لـ ٦ أرقام.
++class StaffDraft extends Equatable {
++  final String? id;
++  final String name;
++  final StaffRole role;
++  final Set<StaffPermission> permissions;
++  final String? pin;
++  final String? phone;
++  final bool isActive;
++
++  const StaffDraft({
++    this.id,
++    required this.name,
++    required this.role,
++    this.permissions = const {},
++    this.pin,
++    this.phone,
++    this.isActive = true,
++  });
++
++  @override
++  List<Object?> get props =>
++      [id, name, role, permissions, pin, phone, isActive];
++}
+diff --git a/lib/features/staff/domain/entities/staff_member.dart b/lib/features/staff/domain/entities/staff_member.dart
+new file mode 100644
+index 0000000..28fef6b
+--- /dev/null
++++ b/lib/features/staff/domain/entities/staff_member.dart
+@@ -0,0 +1,60 @@
++import 'package:equatable/equatable.dart';
++
++import 'staff_permission.dart';
++import 'staff_role.dart';
++
++/// موظف في المحل: اسمه، دوره، وصلاحياته.
++///
++/// الرقم السري مش مخزّن هنا أبدًا — الحفظ بيتم في البيانات كـ hash،
++/// والكيان بيعرف بس هل للموظف رقم سري ولا لأ.
++class StaffMember extends Equatable {
++  final String id;
++  final String name;
++  final StaffRole role;
++  final Set<StaffPermission> permissions;
++  final bool isActive;
++  final bool hasPin;
++  final String? phone;
++  final DateTime createdAt;
++
++  const StaffMember({
++    required this.id,
++    required this.name,
++    required this.role,
++    this.permissions = const {},
++    this.isActive = true,
++    this.hasPin = false,
++    this.phone,
++    required this.createdAt,
++  });
++
++  bool get isOwner => role.hasEverything;
++
++  /// هل الموظف يقدر يعمل الحاجة دي؟ صاحب المحل دايمًا يقدر.
++  bool can(StaffPermission permission) =>
++      isActive && (isOwner || permissions.contains(permission));
++
++  StaffMember copyWith({
++    String? name,
++    StaffRole? role,
++    Set<StaffPermission>? permissions,
++    bool? isActive,
++    bool? hasPin,
++    String? phone,
++  }) {
++    return StaffMember(
++      id: id,
++      name: name ?? this.name,
++      role: role ?? this.role,
++      permissions: permissions ?? this.permissions,
++      isActive: isActive ?? this.isActive,
++      hasPin: hasPin ?? this.hasPin,
++      phone: phone ?? this.phone,
++      createdAt: createdAt,
++    );
++  }
++
++  @override
++  List<Object?> get props =>
++      [id, name, role, permissions, isActive, hasPin, phone, createdAt];
++}
+diff --git a/lib/features/staff/domain/entities/staff_permission.dart b/lib/features/staff/domain/entities/staff_permission.dart
+new file mode 100644
+index 0000000..05031f8
+--- /dev/null
++++ b/lib/features/staff/domain/entities/staff_permission.dart
+@@ -0,0 +1,47 @@
++/// الصلاحيات اللي بتتحكم في اللي الموظف يقدر يعمله.
++///
++/// كل صلاحية مربوطة بشاشة أو أكشن واحد واضح، عشان صاحب المحل يختار بالمعنى
++/// مش بمصطلح تقني: «يبيع»، «يعدّل سعر»، «يعمل مرتجع»...
++enum StaffPermission {
++  sell('staff.perm_sell'),
++  priceOverride('staff.perm_price_override'),
++  returns('staff.perm_returns'),
++  purchases('staff.perm_purchases'),
++  inventory('staff.perm_inventory'),
++  debts('staff.perm_debts'),
++  reports('staff.perm_reports'),
++  shifts('staff.perm_shifts'),
++  staff('staff.perm_staff'),
++  settings('staff.perm_settings'),
++  audit('staff.perm_audit'),
++  dataManagement('staff.perm_data_management');
++
++  const StaffPermission(this.labelKey);
++
++  /// مفتاح الترجمة اللي بيتعرض في شاشة الموظفين.
++  final String labelKey;
++
++  static StaffPermission? fromName(String? name) {
++    for (final permission in values) {
++      if (permission.name == name) return permission;
++    }
++    return null;
++  }
++
++  /// من نص مخزّن في قاعدة البيانات: «sell,returns,...».
++  static Set<StaffPermission> parseSet(String? stored) {
++    final result = <StaffPermission>{};
++    if (stored == null) return result;
++    for (final part in stored.split(',')) {
++      final permission = fromName(part.trim());
++      if (permission != null) result.add(permission);
++    }
++    return result;
++  }
++
++  static String encodeSet(Set<StaffPermission> permissions) {
++    final names = permissions.map((permission) => permission.name).toList()
++      ..sort();
++    return names.join(',');
++  }
++}
+diff --git a/lib/features/staff/domain/entities/staff_role.dart b/lib/features/staff/domain/entities/staff_role.dart
+new file mode 100644
+index 0000000..d7386ae
+--- /dev/null
++++ b/lib/features/staff/domain/entities/staff_role.dart
+@@ -0,0 +1,44 @@
++import 'staff_permission.dart';
++
++/// دور الموظف. الدور بيحدد الصلاحيات الافتراضية، وبعدها صاحب المحل
++/// يقدر يزوّد أو يقلل صلاحية صلاحية.
++enum StaffRole {
++  owner('staff.role_owner'),
++  manager('staff.role_manager'),
++  cashier('staff.role_cashier');
++
++  const StaffRole(this.labelKey);
++
++  final String labelKey;
++
++  /// صاحب المحل: كل حاجة، ومش بيتقفل بأي صلاحية.
++  bool get hasEverything => this == StaffRole.owner;
++
++  Set<StaffPermission> get defaultPermissions => switch (this) {
++        StaffRole.owner => StaffPermission.values.toSet(),
++        StaffRole.manager => {
++            StaffPermission.sell,
++            StaffPermission.priceOverride,
++            StaffPermission.returns,
++            StaffPermission.purchases,
++            StaffPermission.inventory,
++            StaffPermission.debts,
++            StaffPermission.reports,
++            StaffPermission.shifts,
++            StaffPermission.settings,
++            StaffPermission.audit,
++          },
++        StaffRole.cashier => {
++            StaffPermission.sell,
++            StaffPermission.debts,
++            StaffPermission.shifts,
++          },
++      };
++
++  static StaffRole fromName(String? name) {
++    for (final role in values) {
++      if (role.name == name) return role;
++    }
++    return StaffRole.cashier;
++  }
++}
+diff --git a/lib/features/staff/domain/repositories/staff_repository.dart b/lib/features/staff/domain/repositories/staff_repository.dart
+new file mode 100644
+index 0000000..8738442
+--- /dev/null
++++ b/lib/features/staff/domain/repositories/staff_repository.dart
+@@ -0,0 +1,24 @@
++import 'package:dartz/dartz.dart';
++
++import 'package:baseet/core/error/failures.dart';
++import '../entities/staff_draft.dart';
++import '../entities/staff_member.dart';
++
++abstract class StaffRepository {
++  Future<Either<Failure, List<StaffMember>>> list();
++
++  Future<Either<Failure, StaffMember>> save(StaffDraft draft);
++
++  Future<Either<Failure, void>> delete(String id);
++
++  /// بيتأكد إن الرقم السري بتاع الموظف صح (لو له رقم سري).
++  Future<Either<Failure, bool>> verifyPin({
++    required String staffId,
++    required String pin,
++  });
++
++  /// الموظف اللي شغال على الجهاز دلوقتي.
++  Future<Either<Failure, StaffMember?>> session();
++
++  Future<Either<Failure, void>> setSession(String staffId);
++}
+diff --git a/lib/features/staff/domain/services/pin_hasher.dart b/lib/features/staff/domain/services/pin_hasher.dart
+new file mode 100644
+index 0000000..900539e
+--- /dev/null
++++ b/lib/features/staff/domain/services/pin_hasher.dart
+@@ -0,0 +1,43 @@
++import 'dart:convert';
++import 'dart:math';
++
++import 'package:cryptography/cryptography.dart';
++
++/// الأرقام السرية بتتخزن hash مع ملح خاص بكل موظف، مش نص صريح.
++///
++/// الرقم السري ده قفل تشغيلي (مين بيبيع على الجهاز)، مش كلمة مرور حساب،
++/// بس برضه مش منطقي يتخزن مقروء في قاعدة البيانات.
++class PinHasher {
++  const PinHasher._();
++
++  static final Random _random = Random.secure();
++
++  static bool isValidPin(String pin) => RegExp(r'^\d{4,6}$').hasMatch(pin);
++
++  static String newSalt() {
++    final bytes = List<int>.generate(16, (_) => _random.nextInt(256));
++    return base64UrlEncode(bytes);
++  }
++
++  static Future<String> hash(String pin, String salt) async {
++    final digest = await Sha256().hash(utf8.encode('$salt:$pin'));
++    return digest.bytes
++        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
++        .join();
++  }
++
++  static Future<bool> matches({
++    required String pin,
++    required String salt,
++    required String hashValue,
++  }) async {
++    final computed = await hash(pin, salt);
++    // مقارنة بزمن ثابت، عشان الفرق ما يبانش من سرعة الرد.
++    if (computed.length != hashValue.length) return false;
++    var diff = 0;
++    for (var i = 0; i < computed.length; i++) {
++      diff |= computed.codeUnitAt(i) ^ hashValue.codeUnitAt(i);
++    }
++    return diff == 0;
++  }
++}
+diff --git a/lib/features/staff/domain/usecases/staff_usecases.dart b/lib/features/staff/domain/usecases/staff_usecases.dart
+new file mode 100644
+index 0000000..6b7fb2b
+--- /dev/null
++++ b/lib/features/staff/domain/usecases/staff_usecases.dart
+@@ -0,0 +1,86 @@
++import 'package:dartz/dartz.dart';
++
++import 'package:baseet/core/error/failures.dart';
++import 'package:baseet/core/usecase/usecase.dart';
++import '../entities/staff_draft.dart';
++import '../entities/staff_member.dart';
++import '../repositories/staff_repository.dart';
++import '../services/pin_hasher.dart';
++
++class GetStaffUseCase extends NoParamsUseCase<List<StaffMember>> {
++  final StaffRepository repository;
++  GetStaffUseCase(this.repository);
++
++  @override
++  Future<Either<Failure, List<StaffMember>>> call() => repository.list();
++}
++
++class SaveStaffUseCase extends ParamsUseCase<StaffMember, StaffDraft> {
++  final StaffRepository repository;
++  SaveStaffUseCase(this.repository);
++
++  @override
++  Future<Either<Failure, StaffMember>> call(StaffDraft params) async {
++    final name = params.name.trim();
++    if (name.isEmpty) {
++      return const Left(ValidationFailure(message: 'staff.error_name'));
++    }
++    if (name.length > 40) {
++      return const Left(ValidationFailure(message: 'staff.error_name'));
++    }
++    final pin = params.pin;
++    if (pin != null && pin.isNotEmpty && !PinHasher.isValidPin(pin)) {
++      return const Left(ValidationFailure(message: 'staff.error_pin'));
++    }
++    return repository.save(StaffDraft(
++      id: params.id,
++      name: name,
++      role: params.role,
++      permissions: params.permissions,
++      pin: pin,
++      phone: params.phone?.trim(),
++      isActive: params.isActive,
++    ));
++  }
++}
++
++class DeleteStaffUseCase extends ParamsUseCase<void, String> {
++  final StaffRepository repository;
++  DeleteStaffUseCase(this.repository);
++
++  @override
++  Future<Either<Failure, void>> call(String params) => repository.delete(params);
++}
++
++class VerifyStaffPinUseCase
++    extends ParamsUseCase<bool, VerifyStaffPinParams> {
++  final StaffRepository repository;
++  VerifyStaffPinUseCase(this.repository);
++
++  @override
++  Future<Either<Failure, bool>> call(VerifyStaffPinParams params) =>
++      repository.verifyPin(staffId: params.staffId, pin: params.pin);
++}
++
++class VerifyStaffPinParams {
++  final String staffId;
++  final String pin;
++  const VerifyStaffPinParams({required this.staffId, required this.pin});
++}
++
++class GetStaffSessionUseCase extends NoParamsUseCase<StaffMember?> {
++  final StaffRepository repository;
++  GetStaffSessionUseCase(this.repository);
++
++  @override
++  Future<Either<Failure, StaffMember?>> call() => repository.session();
++}
++
++class SetStaffSessionUseCase extends ParamsUseCase<void, String> {
++  final StaffRepository repository;
++  SetStaffSessionUseCase(this.repository);
++
++  @override
++  Future<Either<Failure, void>> call(String params) =>
++      repository.setSession(params);
++}
+diff --git a/lib/features/staff/presentation/cubits/staff_cubit.dart b/lib/features/staff/presentation/cubits/staff_cubit.dart
+new file mode 100644
+index 0000000..ad57491
+--- /dev/null
++++ b/lib/features/staff/presentation/cubits/staff_cubit.dart
+@@ -0,0 +1,115 @@
++import 'package:equatable/equatable.dart';
++import 'package:flutter_bloc/flutter_bloc.dart';
++
++import '../../domain/entities/staff_draft.dart';
++import '../../domain/entities/staff_member.dart';
++import '../../domain/usecases/staff_usecases.dart';
++
++enum StaffStatus { initial, loading, ready, saving, error }
++
++class StaffState extends Equatable {
++  final StaffStatus status;
++  final List<StaffMember> staff;
++  final String? error;
++  final String? savedId;
++
++  const StaffState({
++    this.status = StaffStatus.initial,
++    this.staff = const [],
++    this.error,
++    this.savedId,
++  });
++
++  StaffState copyWith({
++    StaffStatus? status,
++    List<StaffMember>? staff,
++    String? error,
++    String? savedId,
++    bool clearError = false,
++    bool clearSaved = false,
++  }) {
++    return StaffState(
++      status: status ?? this.status,
++      staff: staff ?? this.staff,
++      error: clearError ? null : (error ?? this.error),
++      savedId: clearSaved ? null : (savedId ?? this.savedId),
++    );
++  }
++
++  @override
++  List<Object?> get props => [status, staff, error, savedId];
++}
++
++class StaffCubit extends Cubit<StaffState> {
++  final GetStaffUseCase getStaff;
++  final SaveStaffUseCase saveStaff;
++  final DeleteStaffUseCase deleteStaff;
++
++  StaffCubit({
++    required this.getStaff,
++    required this.saveStaff,
++    required this.deleteStaff,
++  }) : super(const StaffState());
++
++  Future<void> load() async {
++    emit(state.copyWith(status: StaffStatus.loading, clearError: true));
++    final result = await getStaff();
++    result.fold(
++      (failure) => emit(state.copyWith(
++          status: StaffStatus.error, error: failure.message)),
++      (list) => emit(state.copyWith(status: StaffStatus.ready, staff: list)),
++    );
++  }
++
++  Future<bool> save(StaffDraft draft) async {
++    emit(state.copyWith(status: StaffStatus.saving, clearError: true));
++    final result = await saveStaff(draft);
++    var ok = false;
++    result.fold(
++      (failure) => emit(state.copyWith(
++          status: StaffStatus.error, error: failure.message)),
++      (member) {
++        ok = true;
++        emit(state.copyWith(
++          status: StaffStatus.ready,
++          savedId: member.id,
++          staff: _replace(member),
++        ));
++      },
++    );
++    return ok;
++  }
++
++  Future<bool> remove(String id) async {
++    emit(state.copyWith(status: StaffStatus.saving, clearError: true));
++    final result = await deleteStaff(id);
++    var ok = false;
++    result.fold(
++      (failure) => emit(state.copyWith(
++          status: StaffStatus.error, error: failure.message)),
++      (_) {
++        ok = true;
++        emit(state.copyWith(
++          status: StaffStatus.ready,
++          staff: state.staff.where((member) => member.id != id).toList(),
++        ));
++      },
++    );
++    return ok;
++  }
++
++  List<StaffMember> _replace(StaffMember member) {
++    final list = List<StaffMember>.from(state.staff);
++    final index = list.indexWhere((item) => item.id == member.id);
++    if (index == -1) {
++      list.add(member);
++    } else {
++      list[index] = member;
++    }
++    list.sort((a, b) {
++      if (a.isOwner != b.isOwner) return a.isOwner ? -1 : 1;
++      return a.name.compareTo(b.name);
++    });
++    return list;
++  }
++}
+diff --git a/lib/features/staff/presentation/cubits/staff_session_cubit.dart b/lib/features/staff/presentation/cubits/staff_session_cubit.dart
+new file mode 100644
+index 0000000..b36d5d1
+--- /dev/null
++++ b/lib/features/staff/presentation/cubits/staff_session_cubit.dart
+@@ -0,0 +1,81 @@
++import 'package:equatable/equatable.dart';
++import 'package:flutter_bloc/flutter_bloc.dart';
++
++import '../../domain/entities/staff_member.dart';
++import '../../domain/entities/staff_permission.dart';
++import '../../domain/usecases/staff_usecases.dart';
++
++class StaffSessionState extends Equatable {
++  final StaffMember? staff;
++  final bool loading;
++  final String? error;
++
++  const StaffSessionState({
++    this.staff,
++    this.loading = false,
++    this.error,
++  });
++
++  StaffSessionState copyWith({
++    StaffMember? staff,
++    bool? loading,
++    String? error,
++    bool clearError = false,
++  }) {
++    return StaffSessionState(
++      staff: staff ?? this.staff,
++      loading: loading ?? this.loading,
++      error: clearError ? null : (error ?? this.error),
++    );
++  }
++
++  @override
++  List<Object?> get props => [staff, loading, error];
++}
++
++/// الموظف اللي شغال على الجهاز دلوقتي. البرنامج بيفتح عليه من آخر مرة،
++/// وصاحب المحل يقدر يبدّله من غير ما يقفل البرنامج.
++class StaffSessionCubit extends Cubit<StaffSessionState> {
++  final GetStaffSessionUseCase getSession;
++  final SetStaffSessionUseCase setSession;
++  final VerifyStaffPinUseCase verifyPin;
++
++  StaffSessionCubit({
++    required this.getSession,
++    required this.setSession,
++    required this.verifyPin,
++  }) : super(const StaffSessionState());
++
++  Future<void> load() async {
++    emit(state.copyWith(loading: true, clearError: true));
++    final result = await getSession();
++    result.fold(
++      (failure) => emit(state.copyWith(loading: false, error: failure.message)),
++      (staff) => emit(StaffSessionState(staff: staff)),
++    );
++  }
++
++  /// هل الموظف الحالي مسموح له بالصلاحية دي؟
++  ///
++  /// قبل ما الجلسة تتحمل مفيش موظف، وبنسمح: القفل الافتراضي في أول تشغيل
++  /// أسوأ من صلاحية زيادة لجزء من الثانية، وصاحب المحل بيتحمّل على طول.
++  bool allows(StaffPermission permission) =>
++      state.staff?.can(permission) ?? true;
++
++  Future<bool> verify(String staffId, String pin) async {
++    final result = await verifyPin(
++        VerifyStaffPinParams(staffId: staffId, pin: pin));
++    return result.fold((_) => false, (ok) => ok);
++  }
++
++  Future<bool> switchTo(String staffId) async {
++    final result = await setSession(staffId);
++    if (result.isLeft()) {
++      result.fold(
++          (failure) => emit(state.copyWith(error: failure.message)), (_) {});
++      return false;
++    }
++    await load();
++    return true;
++  }
++}
+diff --git a/lib/features/staff/presentation/pages/staff_page.dart b/lib/features/staff/presentation/pages/staff_page.dart
+new file mode 100644
+index 0000000..bda4bee
+--- /dev/null
++++ b/lib/features/staff/presentation/pages/staff_page.dart
+@@ -0,0 +1,252 @@
++import 'package:material_ui/material_ui.dart';
++import 'package:flutter_bloc/flutter_bloc.dart';
++
++import 'package:baseet/core/common/breakpoints.dart';
++import 'package:baseet/core/common/widgets/app_states.dart';
++import 'package:baseet/core/common/widgets/button/app_button.dart';
++import 'package:baseet/core/extensions/translation_extension.dart';
++import 'package:baseet/core/theme/tokens/app_radius.dart';
++import 'package:baseet/core/theme/tokens/app_spacing.dart';
++import '../../domain/entities/staff_member.dart';
++import '../cubits/staff_cubit.dart';
++import '../cubits/staff_session_cubit.dart';
++import '../widgets/pin_prompt_dialog.dart';
++import '../widgets/staff_editor_dialog.dart';
++
++/// الموظفين والصلاحيات: مين بيشتغل على البرنامج، وكل واحد مسموح له بإيه.
++class StaffPage extends StatefulWidget {
++  const StaffPage({super.key});
++
++  @override
++  State<StaffPage> createState() => _StaffPageState();
++}
++
++class _StaffPageState extends State<StaffPage> {
++  @override
++  void initState() {
++    super.initState();
++    context.read<StaffCubit>().load();
++  }
++
++  Future<void> _add() async {
++    final saved = await showStaffEditor(context);
++    if (saved && mounted) context.read<StaffSessionCubit>().load();
++  }
++
++  Future<void> _edit(StaffMember staff) async {
++    final saved = await showStaffEditor(context, staff: staff);
++    if (saved && mounted) context.read<StaffSessionCubit>().load();
++  }
++
++  Future<void> _delete(StaffMember staff) async {
++    final yes = await showDialog<bool>(
++      context: context,
++      builder: (dialog) => AlertDialog(
++        title: Text('staff.delete_title'.lang),
++        content: Text('staff.delete_body'.trArgs(args: [staff.name])),
++        actions: [
++          TextButton(
++            onPressed: () => Navigator.of(dialog).pop(false),
++            child: Text('common_cancel'.lang),
++          ),
++          FilledButton(
++            onPressed: () => Navigator.of(dialog).pop(true),
++            child: Text('common_delete'.lang),
++          ),
++        ],
++      ),
++    );
++    if (yes != true || !mounted) return;
++    final ok = await context.read<StaffCubit>().remove(staff.id);
++    if (!mounted) return;
++    if (!ok) {
++      final error = context.read<StaffCubit>().state.error ?? 'common_error';
++      ScaffoldMessenger.of(context)
++          .showSnackBar(SnackBar(content: Text(error.lang)));
++    }
++  }
++
++  /// دخول موظف تاني على الجهاز: الرقم السري بتاعه، وبعدها هو اللي بيبيع.
++  Future<void> _signIn(StaffMember staff) async {
++    final ok = await askStaffPin(context, staff);
++    if (!ok || !mounted) return;
++    final switched = await context.read<StaffSessionCubit>().switchTo(staff.id);
++    if (!mounted) return;
++    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
++      content: Text(switched
++          ? 'staff.signed_in'.trArgs(args: [staff.name])
++          : 'common_error'.lang),
++    ));
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final wide = AppBreakpoints.isDesktop(context);
++    return Scaffold(
++      appBar: AppBar(
++        title: Text('staff.title'.lang),
++        actions: [
++          IconButton(
++            tooltip: 'staff.add'.lang,
++            onPressed: _add,
++            icon: const Icon(Icons.person_add_alt_1),
++          ),
++          const SizedBox(width: AppSpacing.s2),
++        ],
++      ),
++      body: BlocBuilder<StaffCubit, StaffState>(
++        builder: (context, state) {
++          if (state.status == StaffStatus.loading && state.staff.isEmpty) {
++            return const Center(child: CircularProgressIndicator());
++          }
++          return Center(
++            child: ConstrainedBox(
++              constraints: const BoxConstraints(maxWidth: 1000),
++              child: state.staff.isEmpty
++                  ? AppEmptyState(
++                      icon: Icons.people_outline,
++                      title: 'staff.empty'.lang,
++                      action: AppButton(
++                        text: 'staff.add'.lang,
++                        onPressed: _add,
++                        width: 220,
++                      ),
++                    )
++                  : ListView.separated(
++                      padding: const EdgeInsets.all(AppSpacing.s4),
++                      itemCount: state.staff.length,
++                      separatorBuilder: (_, __) =>
++                          const SizedBox(height: AppSpacing.s2),
++                      itemBuilder: (context, index) {
++                        final staff = state.staff[index];
++                        return _StaffCard(
++                          staff: staff,
++                          wide: wide,
++                          onEdit: () => _edit(staff),
++                          onDelete: () => _delete(staff),
++                          onSignIn: () => _signIn(staff),
++                        );
++                      },
++                    ),
++            ),
++          );
++        },
++      ),
++    );
++  }
++}
++
++class _StaffCard extends StatelessWidget {
++  const _StaffCard({
++    required this.staff,
++    required this.wide,
++    required this.onEdit,
++    required this.onDelete,
++    required this.onSignIn,
++  });
++
++  final StaffMember staff;
++  final bool wide;
++  final VoidCallback onEdit;
++  final VoidCallback onDelete;
++  final VoidCallback onSignIn;
++
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context);
++    final scheme = theme.colorScheme;
++    final current = context.watch<StaffSessionCubit>().state.staff;
++
++    return Container(
++      padding: const EdgeInsets.symmetric(
++          horizontal: AppSpacing.s4, vertical: AppSpacing.s3),
++      decoration: BoxDecoration(
++        color: scheme.surface,
++        borderRadius: BorderRadius.circular(AppRadius.lg),
++        border: Border.all(color: scheme.outlineVariant),
++      ),
++      child: Row(
++        children: [
++          CircleAvatar(
++            radius: 20,
++            backgroundColor: scheme.primary.withValues(alpha: 0.12),
++            child: Text(
++              staff.name.isEmpty ? '؟' : staff.name.substring(0, 1),
++              style: TextStyle(
++                  color: scheme.primary, fontWeight: FontWeight.w800),
++            ),
++          ),
++          const SizedBox(width: AppSpacing.s3),
++          Expanded(
++            child: Column(
++              crossAxisAlignment: CrossAxisAlignment.start,
++              children: [
++                Wrap(
++                  spacing: AppSpacing.s2,
++                  crossAxisAlignment: WrapCrossAlignment.center,
++                  children: [
++                    Text(staff.name,
++                        style: const TextStyle(
++                            fontSize: 15, fontWeight: FontWeight.w700)),
++                    _Badge(text: staff.role.labelKey.lang, tone: scheme.primary),
++                    if (staff.hasPin)
++                      _Badge(text: 'staff.has_pin'.lang, tone: scheme.tertiary),
++                    if (!staff.isActive)
++                      _Badge(text: 'staff.inactive'.lang, tone: scheme.error),
++                    if (current?.id == staff.id)
++                      _Badge(text: 'staff.current'.lang, tone: scheme.secondary),
++                  ],
++                ),
++                const SizedBox(height: 4),
++                Text(
++                  staff.isOwner
++                      ? 'staff.owner_all'.lang
++                      : 'staff.permission_count'
++                          .trArgs(args: ['${staff.permissions.length}']),
++                  style: theme.textTheme.bodySmall
++                      ?.copyWith(color: scheme.onSurfaceVariant),
++                ),
++              ],
++            ),
++          ),
++          if (wide && current?.id != staff.id && staff.isActive)
++            TextButton.icon(
++              onPressed: onSignIn,
++              icon: const Icon(Icons.login, size: 18),
++              label: Text('staff.sign_in'.lang),
++            ),
++          IconButton(
++            tooltip: 'common_edit'.lang,
++            onPressed: onEdit,
++            icon: const Icon(Icons.edit_outlined),
++          ),
++          IconButton(
++            tooltip: 'common_delete'.lang,
++            onPressed: onDelete,
++            icon: Icon(Icons.delete_outline, color: scheme.error),
++          ),
++        ],
++      ),
++    );
++  }
++}
++
++class _Badge extends StatelessWidget {
++  const _Badge({required this.text, required this.tone});
++  final String text;
++  final Color tone;
++
++  @override
++  Widget build(BuildContext context) {
++    return Container(
++      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
++      decoration: BoxDecoration(
++        color: tone.withValues(alpha: 0.10),
++        borderRadius: BorderRadius.circular(AppRadius.full),
++      ),
++      child: Text(text,
++          style: TextStyle(
++              fontSize: 11, fontWeight: FontWeight.w700, color: tone)),
++    );
++  }
++}
+diff --git a/lib/features/staff/presentation/staff_gate.dart b/lib/features/staff/presentation/staff_gate.dart
+new file mode 100644
+index 0000000..851de8f
+--- /dev/null
++++ b/lib/features/staff/presentation/staff_gate.dart
+@@ -0,0 +1,41 @@
++import 'package:material_ui/material_ui.dart';
++import 'package:flutter_bloc/flutter_bloc.dart';
++
++import 'package:baseet/core/extensions/translation_extension.dart';
++import '../domain/entities/staff_permission.dart';
++import 'cubits/staff_session_cubit.dart';
++
++/// هل الموظف اللي على الجهاز مسموح له بالحاجة دي؟ (بيتابع تغيّر الجلسة)
++bool canDo(BuildContext context, StaffPermission permission) =>
++    context.watch<StaffSessionCubit>().allows(permission);
++
++/// نفس السؤال لكن من غير ما الشاشة تتابع: للأكشن اللي بيتنفذ مرة واحدة.
++bool canDoNow(BuildContext context, StaffPermission permission) =>
++    context.read<StaffSessionCubit>().allows(permission);
++
++/// بيحمي أكشن: لو مش مسموح، بيقول للموظف مين يقدر يعمله وبيرجع false.
++Future<bool> ensurePermission(
++  BuildContext context,
++  StaffPermission permission,
++) async {
++  if (canDoNow(context, permission)) return true;
++  final staff = context.read<StaffSessionCubit>().state.staff;
++  if (!context.mounted) return false;
++  await showDialog<void>(
++    context: context,
++    builder: (dialogContext) => AlertDialog(
++      title: Text('staff.no_permission_title'.lang),
++      content: Text('staff.no_permission_body'.trArgs(args: [
++        permission.labelKey.lang,
++        staff?.name ?? '—',
++      ])),
++      actions: [
++        TextButton(
++          onPressed: () => Navigator.of(dialogContext).pop(),
++          child: Text('common_confirm'.lang),
++        ),
++      ],
++    ),
++  );
++  return false;
++}
+diff --git a/lib/features/staff/presentation/widgets/pin_prompt_dialog.dart b/lib/features/staff/presentation/widgets/pin_prompt_dialog.dart
+new file mode 100644
+index 0000000..bf6a96f
+--- /dev/null
++++ b/lib/features/staff/presentation/widgets/pin_prompt_dialog.dart
+@@ -0,0 +1,106 @@
++import 'package:material_ui/material_ui.dart';
++import 'package:flutter/services.dart';
++import 'package:flutter_bloc/flutter_bloc.dart';
++
++import 'package:baseet/core/extensions/translation_extension.dart';
++import 'package:baseet/core/theme/tokens/app_spacing.dart';
++import '../../domain/entities/staff_member.dart';
++import '../cubits/staff_session_cubit.dart';
++
++/// بيطلب الرقم السري للموظف ويتأكد منه. الموظف اللي من غير رقم سري بيعدي.
++/// بيرجع true لو الرقم صح.
++Future<bool> askStaffPin(BuildContext context, StaffMember staff) async {
++  if (!staff.hasPin) return true;
++  final result = await showDialog<bool>(
++    context: context,
++    barrierDismissible: false,
++    builder: (_) => _PinPromptDialog(staff: staff),
++  );
++  return result ?? false;
++}
++
++class _PinPromptDialog extends StatefulWidget {
++  const _PinPromptDialog({required this.staff});
++  final StaffMember staff;
++
++  @override
++  State<_PinPromptDialog> createState() => _PinPromptDialogState();
++}
++
++class _PinPromptDialogState extends State<_PinPromptDialog> {
++  final TextEditingController _pin = TextEditingController();
++  bool _busy = false;
++  bool _wrong = false;
++
++  @override
++  void dispose() {
++    _pin.dispose();
++    super.dispose();
++  }
++
++  Future<void> _submit() async {
++    if (_busy) return;
++    setState(() {
++      _busy = true;
++      _wrong = false;
++    });
++    final ok = await context
++        .read<StaffSessionCubit>()
++        .verify(widget.staff.id, _pin.text.trim());
++    if (!mounted) return;
++    if (ok) {
++      Navigator.of(context).pop(true);
++      return;
++    }
++    setState(() {
++      _busy = false;
++      _wrong = true;
++      _pin.clear();
++    });
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context);
++    return AlertDialog(
++      title: Text('staff.pin_title'.lang),
++      content: SizedBox(
++        width: 320,
++        child: Column(
++          mainAxisSize: MainAxisSize.min,
++          crossAxisAlignment: CrossAxisAlignment.stretch,
++          children: [
++            Text('staff.pin_for'.trArgs(args: [widget.staff.name]),
++                style: theme.textTheme.bodyMedium),
++            const SizedBox(height: AppSpacing.s3),
++            TextField(
++              controller: _pin,
++              autofocus: true,
++              obscureText: true,
++              keyboardType: TextInputType.number,
++              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
++              maxLength: 6,
++              textAlign: TextAlign.center,
++              style: const TextStyle(fontSize: 24, letterSpacing: 8),
++              decoration: InputDecoration(
++                counterText: '',
++                errorText: _wrong ? 'staff.pin_wrong'.lang : null,
++              ),
++              onSubmitted: (_) => _submit(),
++            ),
++          ],
++        ),
++      ),
++      actions: [
++        TextButton(
++          onPressed: () => Navigator.of(context).pop(false),
++          child: Text('common_cancel'.lang),
++        ),
++        FilledButton(
++          onPressed: _busy ? null : _submit,
++          child: Text('common_confirm'.lang),
++        ),
++      ],
++    );
++  }
++}
+diff --git a/lib/features/staff/presentation/widgets/staff_editor_dialog.dart b/lib/features/staff/presentation/widgets/staff_editor_dialog.dart
+new file mode 100644
+index 0000000..d8836fd
+--- /dev/null
++++ b/lib/features/staff/presentation/widgets/staff_editor_dialog.dart
+@@ -0,0 +1,248 @@
++import 'package:material_ui/material_ui.dart';
++import 'package:flutter/services.dart';
++import 'package:flutter_bloc/flutter_bloc.dart';
++
++import 'package:baseet/core/common/widgets/button/app_button.dart';
++import 'package:baseet/core/common/widgets/desktop/editor_overlay.dart';
++import 'package:baseet/core/common/widgets/form/app_text_field.dart';
++import 'package:baseet/core/extensions/translation_extension.dart';
++import 'package:baseet/core/theme/tokens/app_radius.dart';
++import 'package:baseet/core/theme/tokens/app_spacing.dart';
++import '../../domain/entities/staff_draft.dart';
++import '../../domain/entities/staff_member.dart';
++import '../../domain/entities/staff_permission.dart';
++import '../../domain/entities/staff_role.dart';
++import '../cubits/staff_cubit.dart';
++
++/// إضافة/تعديل موظف: الاسم والدور والصلاحيات والرقم السري.
++Future<bool> showStaffEditor(BuildContext context, {StaffMember? staff}) async {
++  final saved = await showEditorOverlay<bool>(
++    context,
++    maxWidth: 640,
++    child: StaffEditorDialog(staff: staff),
++  );
++  return saved ?? false;
++}
++
++class StaffEditorDialog extends StatefulWidget {
++  const StaffEditorDialog({super.key, this.staff});
++  final StaffMember? staff;
++
++  @override
++  State<StaffEditorDialog> createState() => _StaffEditorDialogState();
++}
++
++class _StaffEditorDialogState extends State<StaffEditorDialog> {
++  late final TextEditingController _name =
++      TextEditingController(text: widget.staff?.name ?? '');
++  late final TextEditingController _phone =
++      TextEditingController(text: widget.staff?.phone ?? '');
++  final TextEditingController _pin = TextEditingController();
++
++  late StaffRole _role = widget.staff?.role ?? StaffRole.cashier;
++  late Set<StaffPermission> _permissions = widget.staff?.permissions.isNotEmpty ==
++          true
++      ? {...widget.staff!.permissions}
++      : {...StaffRole.cashier.defaultPermissions};
++  late bool _isActive = widget.staff?.isActive ?? true;
++  String? _error;
++  bool _busy = false;
++
++  bool get _isNew => widget.staff == null;
++
++  @override
++  void dispose() {
++    _name.dispose();
++    _phone.dispose();
++    _pin.dispose();
++    super.dispose();
++  }
++
++  void _setRole(StaffRole role) {
++    setState(() {
++      _role = role;
++      _permissions = {...role.defaultPermissions};
++    });
++  }
++
++  Future<void> _save() async {
++    if (_busy) return;
++    setState(() {
++      _busy = true;
++      _error = null;
++    });
++    final draft = StaffDraft(
++      id: widget.staff?.id,
++      name: _name.text,
++      role: _role,
++      permissions: _permissions,
++      pin: _pin.text.trim().isEmpty ? null : _pin.text.trim(),
++      phone: _phone.text,
++      isActive: _isActive,
++    );
++    final ok = await context.read<StaffCubit>().save(draft);
++    if (!mounted) return;
++    if (ok) {
++      Navigator.of(context).pop(true);
++      return;
++    }
++    final state = context.read<StaffCubit>().state;
++    setState(() {
++      _busy = false;
++      _error = state.error ?? 'common_error';
++    });
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context);
++    return Column(
++      mainAxisSize: MainAxisSize.min,
++      crossAxisAlignment: CrossAxisAlignment.stretch,
++      children: [
++        Padding(
++          padding: const EdgeInsets.fromLTRB(
++              AppSpacing.s5, AppSpacing.s4, AppSpacing.s4, AppSpacing.s2),
++          child: Row(
++            children: [
++              Expanded(
++                child: Text(
++                  (_isNew ? 'staff.add' : 'staff.edit').lang,
++                  style: theme.textTheme.titleMedium
++                      ?.copyWith(fontWeight: FontWeight.w700),
++                ),
++              ),
++              IconButton(
++                onPressed: () => Navigator.of(context).pop(false),
++                icon: const Icon(Icons.close),
++              ),
++            ],
++          ),
++        ),
++        const Divider(height: 1),
++        Flexible(
++          child: SingleChildScrollView(
++            padding: const EdgeInsets.all(AppSpacing.s5),
++            child: Column(
++              crossAxisAlignment: CrossAxisAlignment.stretch,
++              children: [
++                AppTextField(
++                  controller: _name,
++                  label: 'staff.name'.lang,
++                  autofocus: true,
++                ),
++                const SizedBox(height: AppSpacing.s3),
++                AppTextField(
++                  controller: _phone,
++                  label: 'staff.phone'.lang,
++                  keyboardType: TextInputType.phone,
++                ),
++                const SizedBox(height: AppSpacing.s3),
++                Text('staff.role'.lang,
++                    style: const TextStyle(fontWeight: FontWeight.w600)),
++                const SizedBox(height: AppSpacing.s2),
++                Wrap(
++                  spacing: AppSpacing.s2,
++                  children: [
++                    for (final role in StaffRole.values)
++                      ChoiceChip(
++                        label: Text(role.labelKey.lang),
++                        selected: _role == role,
++                        onSelected: (_) => _setRole(role),
++                      ),
++                  ],
++                ),
++                const SizedBox(height: AppSpacing.s3),
++                AppTextField(
++                  controller: _pin,
++                  label: 'staff.pin'.lang,
++                  hint: _isNew ? 'staff.pin_hint' : 'staff.pin_keep_hint',
++                  keyboardType: TextInputType.number,
++                  obscureText: true,
++                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
++                ),
++                const SizedBox(height: AppSpacing.s4),
++                Row(
++                  children: [
++                    Expanded(
++                      child: Text('staff.permissions'.lang,
++                          style: const TextStyle(fontWeight: FontWeight.w700)),
++                    ),
++                    if (_role.hasEverything)
++                      Text('staff.owner_all'.lang,
++                          style: theme.textTheme.bodySmall?.copyWith(
++                              color: theme.colorScheme.onSurfaceVariant)),
++                  ],
++                ),
++                const SizedBox(height: AppSpacing.s2),
++                Container(
++                  decoration: BoxDecoration(
++                    border: Border.all(color: theme.colorScheme.outlineVariant),
++                    borderRadius: BorderRadius.circular(AppRadius.md),
++                  ),
++                  child: Column(
++                    children: [
++                      for (final permission in StaffPermission.values)
++                        CheckboxListTile(
++                          dense: true,
++                          value: _role.hasEverything ||
++                              _permissions.contains(permission),
++                          onChanged: _role.hasEverything
++                              ? null
++                              : (value) => setState(() {
++                                    if (value == true) {
++                                      _permissions.add(permission);
++                                    } else {
++                                      _permissions.remove(permission);
++                                    }
++                                  }),
++                          title: Text(permission.labelKey.lang),
++                          controlAffinity: ListTileControlAffinity.leading,
++                        ),
++                    ],
++                  ),
++                ),
++                const SizedBox(height: AppSpacing.s2),
++                SwitchListTile(
++                  contentPadding: EdgeInsets.zero,
++                  title: Text('staff.active'.lang),
++                  subtitle: Text('staff.active_hint'.lang),
++                  value: _isActive,
++                  onChanged: (value) => setState(() => _isActive = value),
++                ),
++                if (_error != null) ...[
++                  const SizedBox(height: AppSpacing.s2),
++                  Text(_error!.lang,
++                      style: TextStyle(color: theme.colorScheme.error)),
++                ],
++              ],
++            ),
++          ),
++        ),
++        const Divider(height: 1),
++        Padding(
++          padding: const EdgeInsets.all(AppSpacing.s4),
++          child: Row(
++            children: [
++              Expanded(
++                child: TextButton(
++                  onPressed: () => Navigator.of(context).pop(false),
++                  child: Text('common_cancel'.lang),
++                ),
++              ),
++              const SizedBox(width: AppSpacing.s3),
++              Expanded(
++                flex: 2,
++                child: AppButton(
++                  text: 'common_save'.lang,
++                  isLoading: _busy,
++                  onPressed: _save,
++                ),
++              ),
++            ],
++          ),
++        ),
++      ],
++    );
++  }
++}
+diff --git a/pubspec.yaml b/pubspec.yaml
+index 6dc51a0..311a652 100644
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -1,7 +1,7 @@
+ name: baseet
+ description: "بسيط - Point of Sale & Smart Arabic Debt Ledger Application"
+ publish_to: 'none'
+-version: 1.2.0+4
++version: 1.3.0+5
+ 
+ environment:
+   sdk: ^3.5.0
+diff --git a/test/data/backoffice_test.dart b/test/data/backoffice_test.dart
+new file mode 100644
+index 0000000..3fc5b46
+--- /dev/null
++++ b/test/data/backoffice_test.dart
+@@ -0,0 +1,275 @@
++import 'package:baseet/core/database/app_database.dart';
++import 'package:baseet/core/enums/enums.dart';
++import 'package:baseet/core/error/exceptions.dart';
++import 'package:baseet/core/services/actor_context.dart';
++import 'package:baseet/core/services/operation_context.dart';
++import 'package:baseet/features/audit/data/datasources/audit_local_datasource.dart';
++import 'package:baseet/features/audit/data/datasources/audit_recorder.dart';
++import 'package:baseet/features/audit/domain/entities/audit_action.dart';
++import 'package:baseet/features/pos/data/datasources/pos_local_datasource.dart';
++import 'package:baseet/features/pos/data/repositories/pos_repository_impl.dart';
++import 'package:baseet/features/pos/domain/entities/cart_item_entity.dart';
++import 'package:baseet/features/pos/domain/usecases/process_checkout_usecase.dart';
++import 'package:baseet/features/reports/data/datasources/reports_local_datasource.dart';
++import 'package:baseet/features/returns/data/datasources/returns_local_datasource.dart';
++import 'package:baseet/features/shifts/data/datasources/shift_local_datasource.dart';
++import 'package:baseet/features/shifts/domain/entities/shift.dart';
++import 'package:baseet/features/staff/data/datasources/staff_local_datasource.dart';
++import 'package:baseet/features/staff/domain/entities/staff_draft.dart';
++import 'package:baseet/features/staff/domain/entities/staff_permission.dart';
++import 'package:baseet/features/staff/domain/entities/staff_role.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:sqflite_common_ffi/sqflite_ffi.dart';
++
++import '../domain/checkout_test.dart' show product;
++
++/// نفس الوقت الثابت، بس كل مستند بياخد id جديد.
++class SequencedContext implements OperationContext {
++  int _counter = 0;
++  @override
++  DateTime now() => DateTime(2026, 10, 17, 12);
++  @override
++  String newId(String prefix) => '${prefix}_${++_counter}';
++}
++
++/// الورديات والموظفين وسجل التدقيق وتقرير آخر اليوم: الحلقات الكاملة
++/// اللي صاحب المحل بيعتمد عليها في قفل اليوم.
++void main() {
++  sqfliteFfiInit();
++  late Database db;
++  late AppDatabase database;
++  late SequencedContext context;
++  late MutableActorContext actors;
++  late ShiftLocalDataSource shifts;
++  late StaffLocalDataSource staff;
++  late AuditLocalDataSource audit;
++  late ProcessCheckoutUseCase checkout;
++  late ReturnsLocalDataSource returns;
++  late ReportsLocalDataSourceImpl reports;
++
++  setUp(() async {
++    db = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
++    await AppDatabase.createSchema(db);
++    database = AppDatabase.forTesting(db);
++    context = SequencedContext();
++    actors = MutableActorContext();
++    final recorder = AuditRecorder(context, actors);
++    shifts = ShiftLocalDataSource(database, context, recorder);
++    staff = StaffLocalDataSource(database, context, actors);
++    audit = AuditLocalDataSource(database);
++    checkout = ProcessCheckoutUseCase(
++        PosRepositoryImpl(PosLocalDataSourceImpl(
++            database: database, context: context, audit: recorder)),
++        context);
++    returns = ReturnsLocalDataSource(database, context);
++    reports = ReportsLocalDataSourceImpl(
++        database: database, context: context, shifts: shifts);
++
++    await db.insert('categories', {'id': 'c1', 'name': 'Food', 'iconName': 'grid'});
++    await db.insert('products', {
++      'id': 'p1',
++      'name': 'Milk',
++      'barcode': '123',
++      'categoryId': 'c1',
++      'categoryName': 'Food',
++      'buyPrice': 3,
++      'sellPrice': 10,
++      'stockQuantity': 20,
++    });
++    await db.insert('customers', {
++      'id': 'customer',
++      'name': 'Customer',
++      'phone': '123',
++      'totalDebt': 0,
++      'creditLimit': 500,
++      'status': 'regular',
++    });
++  });
++
++  tearDown(() async => db.close());
++
++  Future<String> openShift({double openingCash = 100}) async {
++    actors.setActor(const Actor(id: 'staff_owner', name: 'المدير'));
++    final shift = await shifts.open(
++        staffId: 'staff_owner', staffName: 'المدير', openingCash: openingCash);
++    return shift.id;
++  }
++
++  test('الوردية بتفتح واحدة بس، والدرج بيتقفل على الفرق الحقيقي', () async {
++    final shiftId = await openShift(openingCash: 100);
++
++    await expectLater(
++      shifts.open(staffId: 'staff_owner', staffName: 'المدير', openingCash: 0),
++      throwsA(isA<ValidationException>()),
++    );
++
++    // 3 حبات كاش = 30، ودفعة على الحساب 5 من أصل 20 آجل.
++    await checkout(ProcessCheckoutParams(
++      items: [CartItemEntity(product: product, quantity: 3)],
++      paymentMethod: PaymentMethod.cash,
++      shiftId: shiftId,
++      staffId: 'staff_owner',
++      staffName: 'المدير',
++    ));
++    await checkout(ProcessCheckoutParams(
++      items: [CartItemEntity(product: product, quantity: 2)],
++      paymentMethod: PaymentMethod.debt,
++      paidAmount: 5,
++      customerId: 'customer',
++      customerName: 'Customer',
++      shiftId: shiftId,
++      staffId: 'staff_owner',
++      staffName: 'المدير',
++    ));
++
++    final totals = await shifts.totals(shiftId);
++    expect(totals.invoiceCount, 2);
++    expect(totals.cashSales, 30);
++    expect(totals.downPayments, 5);
++    expect(totals.creditSales, 15);
++    // الدرج: 100 بداية + 30 كاش + 5 مقدمة = 135.
++    expect(totals.expectedCash(100), 135);
++
++    final closed = await shifts.close(
++        shiftId: shiftId,
++        countedCash: 130,
++        closedById: 'staff_owner',
++        closedByName: 'المدير');
++    expect(closed.expectedCash, 135);
++    expect(closed.countedCash, 130);
++    expect(closed.difference, -5);
++    expect(closed.status, ShiftStatus.closed);
++    expect(await shifts.current(), isNull);
++  });
++
++  test('بيع في وردية مقفولة بيترفض من طبقة البيانات', () async {
++    final shiftId = await openShift();
++    await shifts.close(
++        shiftId: shiftId,
++        countedCash: 100,
++        closedById: 'staff_owner',
++        closedByName: 'المدير');
++
++    final sale = await checkout(ProcessCheckoutParams(
++      items: [CartItemEntity(product: product, quantity: 1)],
++      paymentMethod: PaymentMethod.cash,
++      shiftId: shiftId,
++      staffId: 'staff_owner',
++      staffName: 'المدير',
++    ));
++    expect(sale.isLeft(), isTrue);
++    expect(await db.query('orders'), isEmpty);
++  });
++
++  test('الموظفين: صلاحيات الدور، الرقم السري، وحماية آخر صاحب محل', () async {
++    final owner = await staff.session();
++    expect(owner?.role, StaffRole.owner);
++    expect(owner?.can(StaffPermission.settings), isTrue);
++
++    final cashier = await staff.save(const StaffDraft(
++      name: 'سارة',
++      role: StaffRole.cashier,
++      permissions: {
++        StaffPermission.sell,
++        StaffPermission.debts,
++        StaffPermission.shifts
++      },
++      pin: '1234',
++    ));
++    expect(cashier.hasPin, isTrue);
++    expect(cashier.can(StaffPermission.sell), isTrue);
++    expect(cashier.can(StaffPermission.reports), isFalse);
++    // الرقم السري بيتخزن hash مش نص.
++    final row = (await db.query('staff', where: 'id = ?', whereArgs: [cashier.id]))
++        .single;
++    expect(row['pinHash'], isNot('1234'));
++
++    expect(await staff.verifyPin(staffId: cashier.id, pin: '1234'), isTrue);
++    expect(await staff.verifyPin(staffId: cashier.id, pin: '9999'), isFalse);
++
++    // صاحب المحل الوحيد مش بيتشال.
++    await expectLater(staff.delete('staff_owner'),
++        throwsA(isA<ValidationException>()));
++    // الموظف الشغال على الجهاز مش بيتشال من تحت إيده.
++    await staff.setSession(cashier.id);
++    expect((await staff.session())?.id, cashier.id);
++    await expectLater(
++        staff.delete(cashier.id), throwsA(isA<ValidationException>()));
++    // وبعد ما يتبدّل، بيتشال عادي.
++    await staff.setSession('staff_owner');
++    await staff.delete(cashier.id);
++    expect((await staff.list()).length, 1);
++  });
++
++  test('كل عملية بيع بتتسجل في سجل التدقيق باسم اللي باع', () async {
++    final shiftId = await openShift();
++    await checkout(ProcessCheckoutParams(
++      items: [CartItemEntity(product: product, quantity: 2, customPrice: 8)],
++      paymentMethod: PaymentMethod.cash,
++      shiftId: shiftId,
++      staffId: 'staff_owner',
++      staffName: 'المدير',
++    ));
++
++    final entries = await audit.entries();
++    final actions = entries.map((entry) => entry.action).toList();
++    expect(actions, contains(AuditAction.sale));
++    // السعر اتغيّر من 10 لـ 8، فلازم يبقى له سطر.
++    expect(actions, contains(AuditAction.priceOverridden));
++    final sale = entries.firstWhere((e) => e.action == AuditAction.sale);
++    expect(sale.staffName, 'المدير');
++    expect(sale.amount, 16);
++
++    final byStaff = await audit.entries(staffId: 'staff_owner');
++    expect(byStaff.length, entries.length);
++    final other = await audit.entries(staffId: 'nobody');
++    expect(other, isEmpty);
++  });
++
++  test('تقرير آخر اليوم بيجمع البيع والمرتجع والوردية ومين باع', () async {
++    final shiftId = await openShift(openingCash: 0);
++    final cashSale = await checkout(ProcessCheckoutParams(
++      items: [CartItemEntity(product: product, quantity: 3)],
++      paymentMethod: PaymentMethod.cash,
++      shiftId: shiftId,
++      staffId: 'staff_owner',
++      staffName: 'المدير',
++    ));
++    final order = cashSale.getOrElse(() => throw StateError('sale failed'));
++    await checkout(ProcessCheckoutParams(
++      items: [CartItemEntity(product: product, quantity: 1)],
++      paymentMethod: PaymentMethod.debt,
++      paidAmount: 4,
++      customerId: 'customer',
++      customerName: 'Customer',
++      shiftId: shiftId,
++      staffId: 'staff_owner',
++      staffName: 'المدير',
++    ));
++    await returns.createReturn(
++        orderId: order.id, quantitiesByProduct: const {'p1': 1});
++
++    final report = await reports.endOfDay(DateTime(2026, 10, 17, 20));
++    expect(report.invoiceCount, 2);
++    expect(report.salesTotal, 40);
++    expect(report.cashSales, 30);
++    expect(report.downPayments, 4);
++    expect(report.creditSales, 6);
++    expect(report.returnCount, 1);
++    final shiftTotals = await shifts.totals(shiftId);
++    expect(shiftTotals.cashRefunds, 10);
++    expect(report.returnsTotal, 10);
++    expect(report.cashRefunds, 10);
++    expect(report.netSales, 30);
++    expect(report.cashMovement, 24);
++    // مكسب 3 حبات (21) + مكسب حبة آجلة (7) - مكسب الحبة المرتجعة (7) = 21.
++    expect(report.netProfit, 21);
++    expect(report.staff.single.staffName, 'المدير');
++    expect(report.staff.single.invoiceCount, 2);
++    expect(report.staff.single.salesTotal, 40);
++    expect(report.shifts.single.shift.staffName, 'المدير');
++    expect(report.shifts.single.totals.cashSales, 30);
++    expect(report.topProducts.first.productName, 'Milk');
++    expect(report.totalDebt, 6);
++  });
++}
+diff --git a/test/data/reports_test.dart b/test/data/reports_test.dart
+index d4f2587..0ac0398 100644
+--- a/test/data/reports_test.dart
++++ b/test/data/reports_test.dart
+@@ -1,6 +1,9 @@
+ import 'package:baseet/core/database/app_database.dart';
+ import 'package:baseet/core/enums/enums.dart';
++import 'package:baseet/core/services/actor_context.dart';
+ import 'package:baseet/core/services/operation_context.dart';
++import 'package:baseet/features/audit/data/datasources/audit_recorder.dart';
++import 'package:baseet/features/shifts/data/datasources/shift_local_datasource.dart';
+ import 'package:baseet/features/pos/data/datasources/pos_local_datasource.dart';
+ import 'package:baseet/features/pos/data/repositories/pos_repository_impl.dart';
+ import 'package:baseet/features/pos/domain/entities/cart_item_entity.dart';
+@@ -12,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
+ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+ 
+ import '../domain/checkout_test.dart' show product;
++import '../support/test_sale.dart';
+ 
+ /// نفس الوقت الثابت، بس كل مستند بياخد id جديد.
+ class SequencedContext implements OperationContext {
+@@ -35,14 +39,24 @@ void main() {
+   setUp(() async {
+     db = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
+     await AppDatabase.createSchema(db);
++    await openTestShift(db);
+     database = AppDatabase.forTesting(db);
+     context = SequencedContext();
+     checkout = ProcessCheckoutUseCase(
+         PosRepositoryImpl(
+-            PosLocalDataSourceImpl(database: database, context: context)),
++            PosLocalDataSourceImpl(
++                database: database,
++                context: context,
++                audit: AuditRecorder(context, MutableActorContext()))),
+         context);
+     returns = ReturnsLocalDataSource(database, context);
+-    reports = ReportsLocalDataSourceImpl(database: database, context: context);
++    reports = ReportsLocalDataSourceImpl(
++            database: database,
++            context: context,
++            shifts: ShiftLocalDataSource(
++                database,
++                context,
++                AuditRecorder(context, MutableActorContext())));
+ 
+     await db
+         .insert('categories', {'id': 'c1', 'name': 'Food', 'iconName': 'grid'});
+@@ -69,7 +83,7 @@ void main() {
+   tearDown(() => db.close());
+ 
+   test('report nets returns out of sales, cash and profit', () async {
+-    final sale = await checkout(ProcessCheckoutParams(
++    final sale = await checkout(saleParams(
+       items: [CartItemEntity(product: product, quantity: 3)],
+       paymentMethod: PaymentMethod.cash,
+     ));
+diff --git a/test/data/stock_movements_test.dart b/test/data/stock_movements_test.dart
+index 1e7c26b..d1c0545 100644
+--- a/test/data/stock_movements_test.dart
++++ b/test/data/stock_movements_test.dart
+@@ -1,5 +1,7 @@
+ import 'package:baseet/core/database/app_database.dart';
++import 'package:baseet/core/services/actor_context.dart';
+ import 'package:baseet/core/services/operation_context.dart';
++import 'package:baseet/features/audit/data/datasources/audit_recorder.dart';
+ import 'package:baseet/core/enums/enums.dart';
+ import 'package:baseet/features/inventory/data/datasources/stock_movements_local_datasource.dart';
+ import 'package:baseet/features/pos/data/datasources/pos_local_datasource.dart';
+@@ -13,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
+ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+ 
+ import '../domain/checkout_test.dart' show product;
++import '../support/test_sale.dart';
+ 
+ /// نفس الوقت الثابت في الاختبارات، بس كل مستند بياخد id جديد
+ /// عشان الحركات التلاتة ميتصادموش في نفس المفتاح.
+@@ -38,12 +41,16 @@ void main() {
+   setUp(() async {
+     db = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
+     await AppDatabase.createSchema(db);
++    await openTestShift(db);
+     database = AppDatabase.forTesting(db);
+     // سياق واحد مشترك: العدّاد لازم يفضل ماشي على كل المستندات.
+     final context = SequencedContext();
+     checkout = ProcessCheckoutUseCase(
+         PosRepositoryImpl(
+-            PosLocalDataSourceImpl(database: database, context: context)),
++            PosLocalDataSourceImpl(
++                database: database,
++                context: context,
++                audit: AuditRecorder(context, MutableActorContext()))),
+         context);
+     returns = ReturnsLocalDataSource(database, context);
+     purchases = PurchasesLocalDataSource(database, context);
+@@ -76,7 +83,7 @@ void main() {
+   test('sale, return and purchase leave a log that matches the stock',
+       () async {
+     // 1) بيع حبتين
+-    final sale = await checkout(ProcessCheckoutParams(
++    final sale = await checkout(saleParams(
+       items: [CartItemEntity(product: product, quantity: 2)],
+       paymentMethod: PaymentMethod.cash,
+     ));
+diff --git a/test/data/tax_test.dart b/test/data/tax_test.dart
+index 4834154..bff6376 100644
+--- a/test/data/tax_test.dart
++++ b/test/data/tax_test.dart
+@@ -1,6 +1,9 @@
+ import 'package:baseet/core/database/app_database.dart';
+ import 'package:baseet/core/enums/enums.dart';
++import 'package:baseet/core/services/actor_context.dart';
+ import 'package:baseet/core/services/operation_context.dart';
++import 'package:baseet/features/audit/data/datasources/audit_recorder.dart';
++import 'package:baseet/features/shifts/data/datasources/shift_local_datasource.dart';
+ import 'package:baseet/core/services/tax_settings.dart';
+ import 'package:baseet/features/pos/data/datasources/pos_local_datasource.dart';
+ import 'package:baseet/features/pos/data/repositories/pos_repository_impl.dart';
+@@ -13,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
+ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+ 
+ import '../domain/checkout_test.dart' show product;
++import '../support/test_sale.dart';
+ 
+ /// نفس الوقت الثابت، بس كل مستند بياخد id جديد.
+ class SequencedContext implements OperationContext {
+@@ -37,16 +41,26 @@ void main() {
+   setUp(() async {
+     db = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
+     await AppDatabase.createSchema(db);
++    await openTestShift(db);
+     database = AppDatabase.forTesting(db);
+     context = SequencedContext();
+     taxStore = TaxSettingsStore(database);
+     checkout = ProcessCheckoutUseCase(
+         PosRepositoryImpl(
+-            PosLocalDataSourceImpl(database: database, context: context)),
++            PosLocalDataSourceImpl(
++                database: database,
++                context: context,
++                audit: AuditRecorder(context, MutableActorContext()))),
+         context,
+         taxSettings: taxStore);
+     returns = ReturnsLocalDataSource(database, context);
+-    reports = ReportsLocalDataSourceImpl(database: database, context: context);
++    reports = ReportsLocalDataSourceImpl(
++            database: database,
++            context: context,
++            shifts: ShiftLocalDataSource(
++                database,
++                context,
++                AuditRecorder(context, MutableActorContext())));
+ 
+     await db
+         .insert('categories', {'id': 'c1', 'name': 'Food', 'iconName': 'grid'});
+@@ -83,7 +97,7 @@ void main() {
+     final rows = await db.query('store_settings');
+     // ignore: avoid_print
+     print('ROWS $rows');
+-    final sale = await checkout(ProcessCheckoutParams(
++    final sale = await checkout(saleParams(
+       items: [CartItemEntity(product: product, quantity: 3)],
+       paymentMethod: PaymentMethod.cash,
+     ));
+@@ -132,7 +146,7 @@ void main() {
+ 
+     // لو الضريبة اتقفلت، الفواتير الجديدة بتطلع بدونها.
+     await taxStore.save(const TaxSettings());
+-    final plain = await checkout(ProcessCheckoutParams(
++    final plain = await checkout(saleParams(
+       items: [CartItemEntity(product: product, quantity: 1)],
+       paymentMethod: PaymentMethod.cash,
+     ));
+diff --git a/test/data/transactions_test.dart b/test/data/transactions_test.dart
+index 655c330..2e534af 100644
+--- a/test/data/transactions_test.dart
++++ b/test/data/transactions_test.dart
+@@ -1,3 +1,6 @@
++import 'package:baseet/core/services/actor_context.dart';
++import 'package:baseet/features/audit/data/datasources/audit_recorder.dart';
++import 'package:baseet/features/shifts/data/datasources/shift_local_datasource.dart';
+ import 'package:baseet/core/database/app_database.dart';
+ import 'package:baseet/app/presentation/cubits/process_lookups_cubit.dart';
+ import 'package:baseet/features/catalog/data/repositories/catalog_repository_impl.dart';
+@@ -19,6 +22,7 @@ import 'package:baseet/features/reports/domain/entities/report_period.dart';
+ import 'package:flutter_test/flutter_test.dart';
+ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+ import '../domain/checkout_test.dart' show FixedContext, product;
++import '../support/test_sale.dart';
+ 
+ void main() {
+   sqfliteFfiInit();
+@@ -30,10 +34,13 @@ void main() {
+   setUp(() async {
+     db = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
+     await AppDatabase.createSchema(db);
++    await openTestShift(db);
+     database = AppDatabase.forTesting(db);
+     checkout = ProcessCheckoutUseCase(
+         PosRepositoryImpl(PosLocalDataSourceImpl(
+-            database: database, context: FixedContext())),
++            database: database,
++            context: FixedContext(),
++            audit: AuditRecorder(FixedContext(), MutableActorContext()))),
+         FixedContext());
+     debt = DebtLocalDataSourceImpl(database: database, context: FixedContext());
+     await db
+@@ -68,7 +75,7 @@ void main() {
+   }
+ 
+   test('insufficient stock rolls back the order and line inserts', () async {
+-    final result = await checkout(ProcessCheckoutParams(
++    final result = await checkout(saleParams(
+         items: [CartItemEntity(product: product, quantity: 6)],
+         paymentMethod: PaymentMethod.cash));
+     expect(result.isLeft(), isTrue);
+@@ -76,7 +83,7 @@ void main() {
+   });
+ 
+   test('missing customer rolls back order, lines and stock', () async {
+-    final result = await checkout(ProcessCheckoutParams(
++    final result = await checkout(saleParams(
+         items: [CartItemEntity(product: product)],
+         paymentMethod: PaymentMethod.debt,
+         customerId: 'missing'));
+@@ -86,7 +93,7 @@ void main() {
+ 
+   test('credit limit failure rolls back checkout', () async {
+     await db.update('customers', {'creditLimit': 25});
+-    final result = await checkout(ProcessCheckoutParams(
++    final result = await checkout(saleParams(
+         items: [CartItemEntity(product: product)],
+         paymentMethod: PaymentMethod.debt,
+         customerId: 'customer'));
+@@ -97,7 +104,7 @@ void main() {
+   test(
+       'successful partial credit sale commits stock, invoice and balance together',
+       () async {
+-    final result = await checkout(ProcessCheckoutParams(
++    final result = await checkout(saleParams(
+         items: [CartItemEntity(product: product, quantity: 2)],
+         paymentMethod: PaymentMethod.debt,
+         customerId: 'customer',
+@@ -109,7 +116,7 @@ void main() {
+     expect((await db.query('orders')).single['totalAmount'], 20);
+     // Duplicate invoice must fail without decrementing stock twice.
+     expect(
+-        (await checkout(ProcessCheckoutParams(
++        (await checkout(saleParams(
+                 items: [CartItemEntity(product: product)],
+                 paymentMethod: PaymentMethod.cash)))
+             .isLeft(),
+@@ -142,7 +149,10 @@ void main() {
+     expect(await CatalogLocalDataSource(database).getCategories(), isEmpty);
+     expect(await debt.getCustomers(), isEmpty);
+     final report = await ReportsLocalDataSourceImpl(
+-            database: database, context: FixedContext())
++            database: database,
++            context: FixedContext(),
++            shifts: ShiftLocalDataSource(database, FixedContext(),
++                AuditRecorder(FixedContext(), MutableActorContext())))
+         .getReportSummary(ReportPeriod.today);
+     expect(report.totalSales, 0);
+     expect(report.netProfit, 0);
+diff --git a/test/domain/csv_test.dart b/test/domain/csv_test.dart
+new file mode 100644
+index 0000000..cc38255
+--- /dev/null
++++ b/test/domain/csv_test.dart
+@@ -0,0 +1,41 @@
++import 'package:baseet/core/utils/csv_builder.dart';
++import 'package:baseet/features/pos/services/quick_cash_settings.dart';
++import 'package:flutter_test/flutter_test.dart';
++
++/// تصدير CSV: إكسل يفتح العربي صح، والخانات اللي فيها فاصلة متكسّرش السطور.
++void main() {
++  test('CSV بيبدأ بعلامة UTF-8 وبينتهي كل سطر بـ CRLF', () {
++    final csv = CsvBuilder.table(
++      ['الصنف', 'الكمية'],
++      [
++        ['لبن', 3],
++        ['جبنة، رومي', 1],
++      ],
++    );
++    expect(csv.startsWith(CsvBuilder.byteOrderMark), isTrue);
++    final lines = csv.substring(1).split('\r\n');
++    expect(lines[0], 'الصنف,الكمية');
++    expect(lines[1], 'لبن,3');
++    // الفاصلة العربية جوه خانة واحدة: السطر لسه سطرين خانات بس.
++    expect(lines[2], 'جبنة، رومي,1');
++  });
++
++  test('علامات التنصيص والفاصلة والسطر الجديد بيتحموا صح', () {
++    expect(CsvBuilder.cell('عادي'), 'عادي');
++    expect(CsvBuilder.cell('a,b'), '"a,b"');
++    expect(CsvBuilder.cell('قول "آه"'), '"قول ""آه"""');
++    expect(CsvBuilder.cell('سطر\nجديد'), '"سطر\nجديد"');
++    expect(CsvBuilder.cell(null), '');
++    expect(CsvBuilder.number(12.5), '12.50');
++  });
++
++  test('فئات الفلوس السريعة: الافتراضي 50/100/200/500 والقراءة بتتحمّل الغلط', () {
++    expect(QuickCashSettings.defaults, [50, 100, 200, 500]);
++    expect(QuickCashSettings.parse(null), [50, 100, 200, 500]);
++    expect(QuickCashSettings.parse(''), [50, 100, 200, 500]);
++    expect(QuickCashSettings.parse('200,50,100'), [50, 100, 200]);
++    // قيم غلط بتتشال، ولو كله غلط بنرجع للافتراضي.
++    expect(QuickCashSettings.parse('0,-5,abc'), [50, 100, 200, 500]);
++    expect(QuickCashSettings.encode([100.0, 50.5, 200.0]), '50.50,100,200');
++  });
++}
+diff --git a/test/ledger_capture_test.dart b/test/ledger_capture_test.dart
+index 87dad4e..f0c69d8 100644
+--- a/test/ledger_capture_test.dart
++++ b/test/ledger_capture_test.dart
+@@ -22,6 +22,7 @@ import 'package:shared_preferences/shared_preferences.dart';
+ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+ 
+ import 'support/drive_harness.dart';
++import 'support/test_sale.dart';
+ 
+ /// كشف حساب المورد وكشف حساب العميل، بعد حركات حقيقية.
+ void main() {
+@@ -90,7 +91,8 @@ void main() {
+       final customers = await db.query('customers', limit: 1);
+       customerId = customers.single['id'] as String;
+       customerName = customers.single['name'] as String;
+-      final sale = await sl<ProcessCheckoutUseCase>()(ProcessCheckoutParams(
++      await openTestShift(await sl<AppDatabase>().database);
++      final sale = await sl<ProcessCheckoutUseCase>()(saleParams(
+         items: [CartItemEntity(product: product, quantity: 2)],
+         paymentMethod: PaymentMethod.debt,
+         customerId: customerId,
+diff --git a/test/post_sale_print_capture_test.dart b/test/post_sale_print_capture_test.dart
+index 5ec8887..3da4e8f 100644
+--- a/test/post_sale_print_capture_test.dart
++++ b/test/post_sale_print_capture_test.dart
+@@ -5,7 +5,9 @@ import 'package:baseet/app/app.dart';
+ import 'package:baseet/app/di/global_locator.dart';
+ import 'package:baseet/app/di/locator.dart';
+ import 'package:baseet/features/catalog/domain/entities/product_entity.dart';
++import 'package:baseet/core/database/app_database.dart';
+ import 'package:baseet/features/pos/domain/usecases/get_pos_catalog_usecase.dart';
++import 'package:baseet/features/shifts/presentation/cubits/shifts_cubit.dart';
+ import 'package:baseet/core/utils/constants_manager.dart';
+ import 'package:baseet/features/pos/presentation/blocs/cart/cart_bloc.dart';
+ import 'package:baseet/features/pos/presentation/blocs/checkout/checkout_bloc.dart';
+@@ -20,6 +22,8 @@ import 'package:material_ui/material_ui.dart';
+ import 'package:shared_preferences/shared_preferences.dart';
+ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+ 
++import 'support/test_sale.dart';
++
+ /// بيع حقيقي من أوله لآخره: صنف في السلة، تأكيد البيع، وبعد علامة النجاح
+ /// بتفتح معاينة الفاتورة اللي اتسجلت، وبندوس طباعة على طابعة حقيقية.
+ Future<void> settle(WidgetTester tester, {int rounds = 20}) async {
+@@ -120,6 +124,13 @@ void main() {
+     });
+     await settle(tester, rounds: 10);
+ 
++    // وردية مفتوحة: البيع بقى لازم يكون جوه وردية.
++    await tester.runAsync(() async {
++      await openTestShift(await sl<AppDatabase>().database);
++      await sl<ShiftsCubit>().load();
++      await Future<void>.delayed(const Duration(milliseconds: 200));
++    });
++
+     // شاشة تأكيد البيع زي ما بتفتح من نقطة البيع (نفس الصفحة والـ bloc)
+     final navigator = ConstantsManager.rootNavigatorKey.currentState!;
+     navigator.push(
+@@ -133,10 +144,10 @@ void main() {
+     await settle(tester);
+     await capture(tester, boundary, 'post-sale-checkout-1280');
+ 
+-    // تأكيد وإصدار الفاتورة
+-    await tester.ensureVisible(find.text('تأكيد وإصدار الفاتورة'));
++    // دفع وطباعة: الفاتورة تتسجل، وبعدين معاينة الطباعة تفتح.
++    await tester.ensureVisible(find.text('دفع وطباعة'));
+     await settle(tester, rounds: 6);
+-    await tester.tap(find.text('تأكيد وإصدار الفاتورة'));
++    await tester.tap(find.text('دفع وطباعة'));
+     await realTime(tester, 1200);
+     await settle(tester, rounds: 25);
+     await realTime(tester, 1200);
+diff --git a/test/presentation/backoffice_capture_test.dart b/test/presentation/backoffice_capture_test.dart
+new file mode 100644
+index 0000000..1aa1a39
+--- /dev/null
++++ b/test/presentation/backoffice_capture_test.dart
+@@ -0,0 +1,213 @@
++import 'dart:io';
++import 'dart:ui' as ui;
++
++import 'package:baseet/app/app.dart';
++import 'package:baseet/app/di/global_locator.dart';
++import 'package:baseet/app/di/locator.dart';
++import 'package:baseet/app/router/route_config.dart';
++import 'package:baseet/core/enums/enums.dart';
++import 'package:baseet/core/utils/constants_manager.dart';
++import 'package:baseet/features/pos/domain/entities/cart_item_entity.dart';
++import 'package:baseet/features/pos/domain/usecases/get_pos_catalog_usecase.dart';
++import 'package:baseet/features/pos/domain/usecases/process_checkout_usecase.dart';
++import 'package:baseet/features/pos/presentation/blocs/cart/cart_bloc.dart';
++import 'package:baseet/features/pos/presentation/blocs/cart/cart_event.dart';
++import 'package:baseet/features/pos/presentation/blocs/checkout/checkout_bloc.dart';
++import 'package:baseet/features/pos/presentation/pages/checkout_page.dart';
++import 'package:baseet/features/shifts/data/datasources/shift_local_datasource.dart';
++import 'package:baseet/features/shifts/presentation/cubits/shifts_cubit.dart';
++import 'package:easy_localization/easy_localization.dart';
++import 'package:flutter/rendering.dart';
++import 'package:flutter/services.dart';
++import 'package:flutter_bloc/flutter_bloc.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:material_ui/material_ui.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++import 'package:sqflite_common_ffi/sqflite_ffi.dart';
++
++/// صور الشاشات الجديدة: الدفع بالوردية، الورديات، الموظفين، سجل التدقيق،
++/// وتقرير آخر اليوم — على التطبيق الحقيقي بقاعدة بيانات فيها حركة فعلية.
++Future<void> settle(WidgetTester tester) async {
++  for (var i = 0; i < 15; i++) {
++    await tester.pump(const Duration(milliseconds: 120));
++  }
++}
++
++void main() {
++  TestWidgetsFlutterBinding.ensureInitialized();
++
++  setUpAll(() async {
++    final tempDir = Directory.systemTemp.createTempSync('baseet_test').path;
++    const pathChannel = MethodChannel('plugins.flutter.io/path_provider');
++    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
++        .setMockMethodCallHandler(pathChannel, (call) async => tempDir);
++    sqfliteFfiInit();
++    databaseFactory = databaseFactoryFfi;
++    SharedPreferences.setMockInitialValues({});
++    await initLocator();
++    for (final (family, paths) in [
++      (
++        'IBM Plex Sans Arabic',
++        [
++          'assets/fonts/IBM_Plex_Sans_Arabic/IBMPlexSansArabic-Regular.ttf',
++          'assets/fonts/IBM_Plex_Sans_Arabic/IBMPlexSansArabic-Bold.ttf',
++        ]
++      ),
++      (
++        'Almarai',
++        [
++          'assets/fonts/almarai/Almarai-Regular.ttf',
++          'assets/fonts/almarai/Almarai-Bold.ttf',
++        ]
++      ),
++      (
++        'Tajawal',
++        [
++          'assets/fonts/tajawal/Tajawal-Regular.ttf',
++          'assets/fonts/tajawal/Tajawal-Bold.ttf',
++        ]
++      ),
++    ]) {
++      final loader = FontLoader(family);
++      for (final path in paths) {
++        loader.addFont(rootBundle.load(path));
++      }
++      await loader.load();
++    }
++    final icons = FontLoader('MaterialIcons')
++      ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
++    await icons.load();
++  });
++
++  tearDownAll(() async => sl.reset());
++
++  testWidgets('capture back office screens', (tester) async {
++    tester.view.physicalSize = const Size(1280, 900);
++    tester.view.devicePixelRatio = 1;
++    addTearDown(tester.view.resetPhysicalSize);
++    addTearDown(tester.view.resetDevicePixelRatio);
++
++    final boundary = GlobalKey();
++    await tester.pumpWidget(
++      EasyLocalization(
++        supportedLocales: const [Locale('ar'), Locale('en')],
++        startLocale: const Locale('ar'),
++        fallbackLocale: const Locale('ar'),
++        path: 'assets/translations',
++        child: RepaintBoundary(key: boundary, child: const BaseetApp()),
++      ),
++    );
++    await settle(tester);
++
++    final dir = Platform.environment['BASEET_CAPTURE_DIR'];
++    Future<void> shoot(String name) async {
++      if (dir == null) return;
++      await tester.runAsync(() async {
++        final image = await (boundary.currentContext!.findRenderObject()!
++                as RenderRepaintBoundary)
++            .toImage(pixelRatio: 1);
++        final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!
++            .buffer
++            .asUint8List();
++        await Directory(dir).create(recursive: true);
++        await File('$dir/$name.png').writeAsBytes(bytes);
++        image.dispose();
++      });
++    }
++
++    // حركة حقيقية: وردية مفتوحة، بيعتين، وبعدها بنصوّر.
++    await tester.runAsync(() async {
++      final shifts = sl<ShiftLocalDataSource>();
++      final shift = await shifts.current() ??
++          await shifts.open(
++              staffId: 'staff_owner', staffName: 'المدير', openingCash: 200);
++      final products = (await sl<GetPosCatalogUseCase>()(
++              const GetPosCatalogParams()))
++          .fold((_) => <dynamic>[], (list) => list);
++      final checkout = sl<ProcessCheckoutUseCase>();
++      await checkout(ProcessCheckoutParams(
++        items: [CartItemEntity(product: products[0], quantity: 2)],
++        paymentMethod: PaymentMethod.cash,
++        shiftId: shift.id,
++        staffId: 'staff_owner',
++        staffName: 'المدير',
++      ));
++      await checkout(ProcessCheckoutParams(
++        items: [CartItemEntity(product: products[1], quantity: 1)],
++        paymentMethod: PaymentMethod.card,
++        shiftId: shift.id,
++        staffId: 'staff_owner',
++        staffName: 'المدير',
++      ));
++      await sl<ShiftsCubit>().load();
++      await Future<void>.delayed(const Duration(milliseconds: 600));
++    });
++
++    Future<void> go(String path) async {
++      await tester.runAsync(() async {
++        sl<AppRouter>().router.go(path);
++        await Future<void>.delayed(const Duration(milliseconds: 900));
++      });
++      await settle(tester);
++      for (var i = 0; i < 4; i++) {
++        await tester.runAsync(
++          () => Future<void>.delayed(const Duration(milliseconds: 500)),
++        );
++        await settle(tester);
++      }
++    }
++
++    await go('/shifts');
++    expect(tester.takeException(), isNull, reason: 'shifts');
++    await shoot('backoffice-shifts-1280');
++
++    await go('/more/staff');
++    expect(tester.takeException(), isNull, reason: 'staff');
++    await shoot('backoffice-staff-1280');
++
++    await go('/more/audit');
++    expect(tester.takeException(), isNull, reason: 'audit');
++    await shoot('backoffice-audit-1280');
++
++    await go('/reports/end-of-day');
++    expect(tester.takeException(), isNull, reason: 'eod');
++    await shoot('backoffice-end-of-day-1280');
++
++    // شاشة الدفع: صنف في السلة، وبعدها الشاشة زي ما الكاشير بيفتحها.
++    await tester.runAsync(() async {
++      final products = (await sl<GetPosCatalogUseCase>()(
++              const GetPosCatalogParams()))
++          .fold((_) => <dynamic>[], (list) => list);
++      sl<CartBloc>().add(AddProductToCartEvent(products[0]));
++      await Future<void>.delayed(const Duration(milliseconds: 400));
++    });
++    await settle(tester);
++    ConstantsManager.rootNavigatorKey.currentState!.push(
++      MaterialPageRoute<void>(
++        builder: (_) => BlocProvider<CheckoutBloc>(
++          create: (_) => sl<CheckoutBloc>(),
++          child: const CheckoutPage(),
++        ),
++      ),
++    );
++    await settle(tester);
++    await tester.runAsync(
++        () => Future<void>.delayed(const Duration(milliseconds: 600)));
++    await settle(tester);
++    expect(tester.takeException(), isNull, reason: 'checkout');
++    await shoot('backoffice-checkout-1280');
++
++    // ندوّر على فلوس سريعة ونشوف الباقي بيتحسب.
++    final chip = find.text('500');
++    if (chip.evaluate().isNotEmpty) {
++      await tester.tap(chip.first, warnIfMissed: false);
++      await settle(tester);
++      await shoot('backoffice-checkout-change-1280');
++    }
++
++    // ومقاس الموبايل لنفس الشاشة.
++    tester.view.physicalSize = const Size(390, 844);
++    await settle(tester);
++    await shoot('backoffice-checkout-390');
++  });
++}
+diff --git a/test/reports_capture_test.dart b/test/reports_capture_test.dart
+index a496dd3..68354bb 100644
+--- a/test/reports_capture_test.dart
++++ b/test/reports_capture_test.dart
+@@ -23,6 +23,7 @@ import 'package:shared_preferences/shared_preferences.dart';
+ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+ 
+ import 'support/drive_harness.dart';
++import 'support/test_sale.dart';
+ 
+ /// تقرير اليوم بعد بيع ومرتجع حقيقيين: الأرقام على الشاشة هي أرقام البيانات.
+ void main() {
+@@ -71,7 +72,9 @@ void main() {
+       final enough = products.where((p) => p.stockQuantity >= 4).toList();
+       final product = enough.isNotEmpty ? enough.first : products.first;
+ 
+-      final sale = await sl<ProcessCheckoutUseCase>()(ProcessCheckoutParams(
++      await openTestShift(await sl<AppDatabase>().database);
++
++      final sale = await sl<ProcessCheckoutUseCase>()(saleParams(
+         items: [CartItemEntity(product: product, quantity: 3)],
+         paymentMethod: PaymentMethod.cash,
+       ));
+diff --git a/test/stock_movements_capture_test.dart b/test/stock_movements_capture_test.dart
+index dfc7d03..17569a0 100644
+--- a/test/stock_movements_capture_test.dart
++++ b/test/stock_movements_capture_test.dart
+@@ -22,6 +22,7 @@ import 'package:shared_preferences/shared_preferences.dart';
+ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+ 
+ import 'support/drive_harness.dart';
++import 'support/test_sale.dart';
+ 
+ /// بيع وشراء حقيقيين، وبعدين شاشة السجل نفسها بتتعرض عليهم.
+ void main() {
+@@ -77,7 +78,8 @@ void main() {
+       productId = product.id;
+       productName = product.name;
+       before = product.stockQuantity;
+-      final sale = await sl<ProcessCheckoutUseCase>()(ProcessCheckoutParams(
++      await openTestShift(await sl<AppDatabase>().database);
++      final sale = await sl<ProcessCheckoutUseCase>()(saleParams(
+         items: [CartItemEntity(product: product, quantity: 2)],
+         paymentMethod: PaymentMethod.cash,
+       ));
+diff --git a/test/support/test_sale.dart b/test/support/test_sale.dart
+new file mode 100644
+index 0000000..d50c258
+--- /dev/null
++++ b/test/support/test_sale.dart
+@@ -0,0 +1,48 @@
++import 'package:baseet/core/enums/enums.dart';
++import 'package:baseet/features/pos/domain/entities/cart_item_entity.dart';
++import 'package:baseet/features/pos/domain/usecases/process_checkout_usecase.dart';
++import 'package:sqflite_common_ffi/sqflite_ffi.dart';
++
++/// وردية مفتوحة للاختبارات: البيع بقى لازم يكون جوه وردية، فكل اختبار
++/// بيفتح وردية وهمية الأول وبيبيع عليها.
++const String testShiftId = 'shift_test';
++const String testStaffId = 'staff_owner';
++const String testStaffName = 'المدير';
++
++Future<void> openTestShift(DatabaseExecutor db) async {
++  await db.insert(
++    'shifts',
++    {
++      'id': testShiftId,
++      'staffId': testStaffId,
++      'staffName': testStaffName,
++      'openedAt': '2026-10-17T08:00:00.000',
++      'openingCash': 0,
++      'status': 'open',
++    },
++    conflictAlgorithm: ConflictAlgorithm.replace,
++  );
++}
++
++/// نفس باراميترات البيع، بس بالوردية والموظف مضبوطين.
++ProcessCheckoutParams saleParams({
++  required List<CartItemEntity> items,
++  required PaymentMethod paymentMethod,
++  double paidAmount = 0,
++  String? customerId,
++  String? customerName,
++  String? notes,
++  String? receiptPath,
++}) =>
++    ProcessCheckoutParams(
++      items: items,
++      paymentMethod: paymentMethod,
++      paidAmount: paidAmount,
++      customerId: customerId,
++      customerName: customerName,
++      notes: notes,
++      receiptPath: receiptPath,
++      shiftId: testShiftId,
++      staffId: testStaffId,
++      staffName: testStaffName,
++    );
+diff --git a/test/tax_capture_test.dart b/test/tax_capture_test.dart
+index 8e1b5f1..e511d62 100644
+--- a/test/tax_capture_test.dart
++++ b/test/tax_capture_test.dart
+@@ -22,6 +22,7 @@ import 'package:shared_preferences/shared_preferences.dart';
+ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+ 
+ import 'support/drive_harness.dart';
++import 'support/test_sale.dart';
+ 
+ /// الضريبة من الشاشة نفسها: تفعيل من الإعدادات، فاتورة، مرتجع، وتقريرها.
+ void main() {
+@@ -118,7 +119,8 @@ void main() {
+       final products = catalog.getOrElse(() => []);
+       final enough = products.where((p) => p.stockQuantity >= 4).toList();
+       final product = enough.isNotEmpty ? enough.first : products.first;
+-      final sale = await sl<ProcessCheckoutUseCase>()(ProcessCheckoutParams(
++      await openTestShift(await sl<AppDatabase>().database);
++      final sale = await sl<ProcessCheckoutUseCase>()(saleParams(
+         items: [CartItemEntity(product: product, quantity: 3)],
+         paymentMethod: PaymentMethod.cash,
+       ));
