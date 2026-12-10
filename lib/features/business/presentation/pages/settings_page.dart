@@ -15,6 +15,8 @@ import '../widgets/theme_picker.dart';
 
 import 'package:baseet/features/printing/presentation/printer_settings_section.dart';
 import 'package:baseet/features/licensing/presentation/widgets/license_settings_tile.dart';
+import 'package:baseet/features/staff/domain/entities/staff_permission.dart';
+import 'package:baseet/features/staff/presentation/staff_gate.dart';
 
 import '../cubits/store_settings_cubit.dart';
 import '../widgets/tax_settings_section.dart';
@@ -48,6 +50,11 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> clear() async {
+    // المسح بيمسح كل بيانات المحل، فورا صلاحية إدارة البيانات.
+    if (!await ensurePermission(context, StaffPermission.dataManagement)) {
+      return;
+    }
+    if (!mounted) return;
     final yes = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
