@@ -125,16 +125,13 @@ void main() {
     // كود الجهاز بيتقرا من قاعدة البيانات، فبنستنى زمن حقيقي أكتر من مرة.
     for (var i = 0; i < 3; i++) {
       await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 300)),
-      );
+          () => Future<void>.delayed(const Duration(milliseconds: 300)));
       await settle(tester);
     }
     expect(
-      find.byWidgetPredicate(
-        (widget) =>
-            widget is SelectableText &&
-            RegExp(r'^[0-9A-Z]{8}$').hasMatch(widget.data ?? ''),
-      ),
+      find.byWidgetPredicate((widget) =>
+          widget is SelectableText &&
+          RegExp(r'^[0-9A-Z]{8}$').hasMatch(widget.data ?? '')),
       findsOneWidget,
     );
     expect(find.textContaining('كود الجهاز'), findsWidgets);
@@ -158,24 +155,21 @@ void main() {
     await tester.pump();
     // التحقق محتاج قراءة من قاعدة البيانات، فبنستنى زمن حقيقي.
     await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 400)),
-    );
+        () => Future<void>.delayed(const Duration(milliseconds: 400)));
     await settle(tester);
     expect(find.textContaining('الكود مش كامل'), findsOneWidget);
     await shoot('activation-error');
 
-    // ٣ب) كود سليم الطول والنسخة بمفتاح مش متظبط: رسالة صريحة
-    // إن التفعيل مش متظبط، مش رسالة بتلوم المحل.
+    // ٣ب) كود سليم الطول بس مش كود بسيط: رسالة بتقول للمحل يراجع الرسالة.
     await tester.enterText(find.byType(TextField), 'A' * 116);
     await tester.pump();
     await tester.tap(find.text('فعّل البرنامج'));
     await tester.pump();
     await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 400)),
-    );
+        () => Future<void>.delayed(const Duration(milliseconds: 400)));
     await settle(tester);
-    expect(find.textContaining('التفعيل مش متظبط'), findsOneWidget);
-    await shoot('activation-not-configured');
+    expect(find.textContaining('الكود ده مش كود تفعيل بسيط'), findsOneWidget);
+    await shoot('activation-not-ours');
 
     // ٤) بعد ما التجربة تخلص: بانر واضح والبيانات زي ما هي.
     await tester.runAsync(() async {
@@ -200,8 +194,7 @@ void main() {
     // ٥) الإعدادات: صف التفعيل بالعدّادين.
     await go('/more');
     await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 800)),
-    );
+        () => Future<void>.delayed(const Duration(milliseconds: 800)));
     await settle(tester);
     // الصف تحت في الصفحة، فبننزل ليه قبل اللقطة.
     await tester.scrollUntilVisible(
