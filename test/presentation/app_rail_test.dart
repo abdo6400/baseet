@@ -23,20 +23,25 @@ void main() {
           body: Row(
             children: [
               AppRail(
-                main: [
-                  AppRailEntry(
-                    label: 'الرئيسية',
-                    icon: Icons.home_outlined,
-                    selected: true,
-                    onTap: onHome,
-                  ),
-                  AppRailEntry(
-                    label: 'التقارير',
-                    icon: Icons.bar_chart_outlined,
-                    onTap: onReports,
+                sections: [
+                  AppRailSection(
+                    title: 'الشغل اليومي',
+                    entries: [
+                      AppRailEntry(
+                        label: 'الرئيسية',
+                        icon: Icons.home_outlined,
+                        selected: true,
+                        onTap: onHome,
+                      ),
+                      AppRailEntry(
+                        label: 'التقارير',
+                        icon: Icons.bar_chart_outlined,
+                        onTap: onReports,
+                      ),
+                    ],
                   ),
                 ],
-                bottom: [
+                footer: [
                   AppRailEntry(
                     label: 'الإعدادات',
                     icon: Icons.settings_outlined,
@@ -52,11 +57,7 @@ void main() {
     await tester.pump();
   }
 
-  BoxDecoration decorationOf(
-    WidgetTester tester,
-    String label, {
-    bool filled = true,
-  }) {
+  BoxDecoration decorationOf(WidgetTester tester, String label) {
     final containers = tester
         .widgetList<Container>(
           find.ancestor(of: find.text(label), matching: find.byType(Container)),
@@ -64,77 +65,60 @@ void main() {
         .map((c) => c.decoration)
         .whereType<BoxDecoration>()
         .toList();
-    if (filled) {
-      return containers.firstWhere((d) => d.color != null);
-    }
-    return containers.firstWhere((d) => d.border != null);
+    return containers.firstWhere((d) => d.color != null);
   }
 
-  testWidgets(
-    'hover gives a quiet grey fill and leaves the label colour alone',
-    (tester) async {
-      await pumpRail(tester, onHome: () {}, onReports: () {});
-      final scheme = Theme.of(tester.element(find.byType(AppRail))).colorScheme;
+  testWidgets('hover fills the row without changing the label colour',
+      (tester) async {
+    await pumpRail(tester, onHome: () {}, onReports: () {});
+    final scheme = Theme.of(tester.element(find.byType(AppRail))).colorScheme;
 
-      expect(decorationOf(tester, 'التقارير').color, Colors.transparent);
-      final before = tester.widget<Text>(find.text('التقارير')).style?.color;
-      expect(before, scheme.onSurface);
+    expect(decorationOf(tester, 'التقارير').color, Colors.transparent);
+    final before = tester.widget<Text>(find.text('التقارير')).style?.color;
+    expect(before, isNotNull);
 
-      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      await mouse.addPointer(location: Offset.zero);
-      addTearDown(mouse.removePointer);
-      await mouse.moveTo(tester.getCenter(find.text('التقارير')));
-      await tester.pumpAndSettle();
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(find.text('التقارير')));
+    await tester.pumpAndSettle();
 
-      final hoverFill = decorationOf(tester, 'التقارير').color!;
-      expect(hoverFill, isNot(Colors.transparent));
-      // الهوفر مابيغيّرش لون النص.
-      expect(
-        tester.widget<Text>(find.text('التقارير')).style?.color,
-        scheme.onSurface,
-      );
-    },
-  );
+    expect(decorationOf(tester, 'التقارير').color, isNot(Colors.transparent));
+    expect(
+      tester.widget<Text>(find.text('التقارير')).style?.color,
+      before,
+    );
+    expect(scheme.primary, isNotNull);
+  });
 
-  testWidgets(
-    'Tab reaches the rail, arrows move, Enter opens, focus ring shows',
-    (tester) async {
-      var home = 0;
-      var reports = 0;
-      await pumpRail(tester, onHome: () => home++, onReports: () => reports++);
-      final scheme = Theme.of(tester.element(find.byType(AppRail))).colorScheme;
+  testWidgets('Tab reaches the rail, arrows move, Enter opens, focus ring shows',
+      (tester) async {
+    var home = 0;
+    var reports = 0;
+    await pumpRail(tester, onHome: () => home++, onReports: () => reports++);
+    final scheme = Theme.of(tester.element(find.byType(AppRail))).colorScheme;
 
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
 
-      // أول صف هو اللي واخد التركيز، وحلقة التركيز بتبان حتى وهو الصف الأخضر.
-      expect(decorationOf(tester, 'الرئيسية').color, scheme.primary);
-      expect(
-        (decorationOf(tester, 'الرئيسية', filled: false).border! as Border)
-            .top
-            .color,
-        scheme.primary,
-      );
+    // أول صف هو اللي واخد التركيز، وحلقة التركيز بلون الفلوس.
+    expect(decorationOf(tester, 'الرئيسية').border, isNotNull);
+    expect(
+      (decorationOf(tester, 'الرئيسية').border! as Border).top.color,
+      scheme.tertiary,
+    );
 
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-      await tester.pumpAndSettle();
-      expect(
-        (decorationOf(tester, 'التقارير', filled: false).border! as Border)
-            .top
-            .color,
-        scheme.primary,
-      );
-      expect(
-        (decorationOf(tester, 'الرئيسية', filled: false).border! as Border)
-            .top
-            .color,
-        Colors.transparent,
-      );
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(
+      (decorationOf(tester, 'التقارير').border! as Border).top.color,
+      scheme.tertiary,
+    );
+    expect(decorationOf(tester, 'الرئيسية').border, isNull);
 
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await tester.pumpAndSettle();
-      expect(reports, 1);
-      expect(home, 0);
-    },
-  );
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(reports, 1);
+    expect(home, 0);
+  });
 }

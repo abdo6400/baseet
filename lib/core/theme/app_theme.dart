@@ -6,6 +6,7 @@ export 'builder/app_dark_theme_builder.dart';
 export 'builder/app_input_theme_builder.dart';
 export 'builder/app_light_theme_builder.dart';
 export 'builder/app_text_theme_builder.dart';
+export 'builder/app_theme_builder.dart';
 export 'tokens/app_tokens.dart';
 
 class AppTheme {

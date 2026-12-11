@@ -25,6 +25,9 @@ extension MoneyDisplay on num {
   }
 }
 
+/// الرقم بصيغة الفلوس من غير العملة (١٢٬٤٨٠٫٥٠).
+String arabicAmount(num value) => _arabicAmount(value);
+
 /// 12480.5 -> ١٢٬٤٨٠٫٥٠
 String _arabicAmount(num value) {
   final fixed = value.toStringAsFixed(2);

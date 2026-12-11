@@ -8,31 +8,54 @@ InputDecorationTheme buildAppInputTheme({
   required Color errorBorderColor,
   required Color labelColor,
   required Color hintColor,
+  double radius = AppRadius.md,
+  String? fontFamily,
 }) {
-  final baseBorder = OutlineInputBorder(
-    borderRadius: BorderRadius.circular(AppRadius.lg),
-    borderSide: BorderSide(color: borderColor, width: 1.0),
-  );
+  OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
+        borderRadius: BorderRadius.circular(radius),
+        borderSide: BorderSide(color: color, width: width),
+      );
 
   return InputDecorationTheme(
     filled: true,
     fillColor: fillColor,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-    labelStyle: TextStyle(color: labelColor, fontSize: 14),
-    hintStyle: TextStyle(color: hintColor, fontSize: 14),
-    border: baseBorder,
-    enabledBorder: baseBorder,
-    focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadius.lg),
-      borderSide: BorderSide(color: focusBorderColor, width: 2.0),
+    isDense: false,
+    contentPadding:
+        const EdgeInsets.symmetric(horizontal: AppSpacing.s3, vertical: 13),
+    labelStyle: TextStyle(
+      color: labelColor,
+      fontSize: AppTypographyTokens.bodyMedium,
+      fontFamily: fontFamily,
+      fontWeight: AppTypographyTokens.weightMedium,
     ),
-    errorBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadius.lg),
-      borderSide: BorderSide(color: errorBorderColor, width: 1.5),
+    floatingLabelStyle: TextStyle(
+      color: focusBorderColor,
+      fontSize: AppTypographyTokens.bodySmall,
+      fontFamily: fontFamily,
+      fontWeight: AppTypographyTokens.weightSemibold,
     ),
-    focusedErrorBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadius.lg),
-      borderSide: BorderSide(color: errorBorderColor, width: 2.0),
+    hintStyle: TextStyle(
+      color: hintColor,
+      fontSize: AppTypographyTokens.bodyMedium,
+      fontFamily: fontFamily,
     ),
+    helperStyle: TextStyle(
+      color: hintColor,
+      fontSize: AppTypographyTokens.bodySmall,
+      fontFamily: fontFamily,
+    ),
+    errorStyle: TextStyle(
+      color: errorBorderColor,
+      fontSize: AppTypographyTokens.bodySmall,
+      fontFamily: fontFamily,
+    ),
+    prefixIconColor: labelColor,
+    suffixIconColor: labelColor,
+    border: border(borderColor, 1),
+    enabledBorder: border(borderColor, 1),
+    focusedBorder: border(focusBorderColor, 1.6),
+    errorBorder: border(errorBorderColor, 1.2),
+    focusedErrorBorder: border(errorBorderColor, 1.6),
+    disabledBorder: border(borderColor.withValues(alpha: 0.5), 1),
   );
 }

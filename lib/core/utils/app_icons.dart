@@ -1,63 +1,92 @@
-import 'package:hugeicons/hugeicons.dart';
+import 'package:baseet/core/icons/glyph.dart';
+import 'package:baseet/core/icons/glyphs.dart';
 
+/// كل أيقونات التطبيق من مكان واحد.
+///
+/// القيم دي بتتبعت لـ AppIcon (أو لأي widget بياخد أيقونة)، والرسم
+/// الحقيقي في [AppGlyph] — شبكة 24، خط واحد، أطراف مدورة.
 abstract class AppIcons {
-  // Navigation & Core Modules
-  static const dynamic pos = HugeIcons.strokeRoundedStore01;
-  static const dynamic posFilled = HugeIcons.strokeRoundedStore01;
+  // التنقّل
+  static const AppGlyph pos = Glyphs.sell;
+  static const AppGlyph posFilled = Glyphs.sell;
 
-  static const dynamic debts = HugeIcons.strokeRoundedBook02;
-  static const dynamic debtsFilled = HugeIcons.strokeRoundedBook02;
+  static const AppGlyph debts = Glyphs.wallet;
+  static const AppGlyph debtsFilled = Glyphs.wallet;
 
-  static const dynamic inventory = HugeIcons.strokeRoundedPackage;
-  static const dynamic inventoryFilled = HugeIcons.strokeRoundedPackage;
+  static const AppGlyph inventory = Glyphs.products;
+  static const AppGlyph products = Glyphs.products;
+  static const AppGlyph customers = Glyphs.customers;
+  static const AppGlyph homeFilled = Glyphs.home;
+  static const AppGlyph inventoryFilled = Glyphs.products;
 
-  static const dynamic reports = HugeIcons.strokeRoundedAnalytics01;
-  static const dynamic reportsFilled = HugeIcons.strokeRoundedAnalytics01;
+  static const AppGlyph reports = Glyphs.reports;
+  static const AppGlyph reportsFilled = Glyphs.reports;
 
-  static const dynamic more = HugeIcons.strokeRoundedMoreHorizontal;
-  static const dynamic moreFilled = HugeIcons.strokeRoundedMoreHorizontal;
+  static const AppGlyph more = Glyphs.more;
+  static const AppGlyph moreFilled = Glyphs.more;
 
-  // Actions & Utilities
-  static const dynamic search = HugeIcons.strokeRoundedSearch01;
-  static const dynamic filter = HugeIcons.strokeRoundedFilter;
-  static const dynamic add = HugeIcons.strokeRoundedAdd01;
-  static const dynamic barcode = HugeIcons.strokeRoundedQrCode;
-  static const dynamic cart = HugeIcons.strokeRoundedShoppingBag01;
-  static const dynamic check = HugeIcons.strokeRoundedCheckmarkCircle01;
-  static const dynamic warning = HugeIcons.strokeRoundedAlert02;
-  static const dynamic trendingUp = HugeIcons.strokeRoundedAnalyticsUp;
-  static const dynamic wallet = HugeIcons.strokeRoundedWallet01;
-  static const dynamic payments = HugeIcons.strokeRoundedMoney01;
-  static const dynamic receipt = HugeIcons.strokeRoundedInvoice01;
-  static const dynamic chat = HugeIcons.strokeRoundedBubbleChat;
-  static const dynamic phone = HugeIcons.strokeRoundedCall;
-  static const dynamic whatsapp = HugeIcons.strokeRoundedWhatsapp;
-  static const dynamic share = HugeIcons.strokeRoundedShare01;
-  static const dynamic arrowForward = HugeIcons.strokeRoundedArrowRight01;
-  static const dynamic arrowBack = HugeIcons.strokeRoundedArrowLeft01;
-  static const dynamic arrowBackIos = HugeIcons.strokeRoundedArrowLeft01;
-  static const dynamic close = HugeIcons.strokeRoundedCancel01;
-  static const dynamic delete = HugeIcons.strokeRoundedDelete02;
-  static const dynamic edit = HugeIcons.strokeRoundedEdit02;
-  static const dynamic settings = HugeIcons.strokeRoundedSettings02;
-  static const dynamic printer = HugeIcons.strokeRoundedPrinter;
-  static const dynamic notification = HugeIcons.strokeRoundedNotification01;
-  static const dynamic backup = HugeIcons.strokeRoundedCloudUpload;
-  static const dynamic darkLight = HugeIcons.strokeRoundedMoon02;
-  static const dynamic language = HugeIcons.strokeRoundedGlobal;
-  static const dynamic user = HugeIcons.strokeRoundedUser;
-  static const dynamic store = HugeIcons.strokeRoundedStore01;
-  static const dynamic help = HugeIcons.strokeRoundedHelpCircle;
-  static const dynamic info = HugeIcons.strokeRoundedInformationCircle;
-  static const dynamic save = HugeIcons.strokeRoundedFloppyDisk;
-  static const dynamic refresh = HugeIcons.strokeRoundedRefresh;
-  static const dynamic clear = HugeIcons.strokeRoundedDelete02;
-  static const dynamic download = HugeIcons.strokeRoundedDownload01;
-  static const dynamic customer = HugeIcons.strokeRoundedUserGroup;
-  static const dynamic users = HugeIcons.strokeRoundedUserGroup;
-  static const dynamic pdf = HugeIcons.strokeRoundedFile02;
-  static const dynamic calendar = HugeIcons.strokeRoundedCalendar01;
-  static const dynamic tag = HugeIcons.strokeRoundedTag01;
-  static const dynamic box = HugeIcons.strokeRoundedDropbox;
-  static const dynamic grid = HugeIcons.strokeRoundedGrid;
+  static const AppGlyph home = Glyphs.home;
+  static const AppGlyph invoices = Glyphs.invoice;
+  static const AppGlyph purchases = Glyphs.purchases;
+  static const AppGlyph shifts = Glyphs.shifts;
+  static const AppGlyph staff = Glyphs.staff;
+
+  // أدوات
+  static const AppGlyph search = Glyphs.search;
+  static const AppGlyph filter = Glyphs.filter;
+  static const AppGlyph add = Glyphs.add;
+  static const AppGlyph minus = Glyphs.minus;
+  static const AppGlyph barcode = Glyphs.barcode;
+  static const AppGlyph scan = Glyphs.scan;
+  static const AppGlyph cart = Glyphs.cart;
+  static const AppGlyph check = Glyphs.check;
+  static const AppGlyph checkCircle = Glyphs.checkCircle;
+  static const AppGlyph warning = Glyphs.warning;
+  static const AppGlyph trendingUp = Glyphs.reports;
+  static const AppGlyph wallet = Glyphs.wallet;
+  static const AppGlyph payments = Glyphs.money;
+  static const AppGlyph receipt = Glyphs.invoice;
+  static const AppGlyph chat = Glyphs.chat;
+  static const AppGlyph phone = Glyphs.phone;
+  static const AppGlyph whatsapp = Glyphs.whatsapp;
+  static const AppGlyph share = Glyphs.share;
+  static const AppGlyph arrowForward = Glyphs.arrowLeft;
+  static const AppGlyph arrowBack = Glyphs.arrowRight;
+  static const AppGlyph arrowBackIos = Glyphs.chevronRight;
+  static const AppGlyph close = Glyphs.close;
+  static const AppGlyph delete = Glyphs.delete;
+  static const AppGlyph edit = Glyphs.edit;
+  static const AppGlyph settings = Glyphs.settings;
+  static const AppGlyph printer = Glyphs.printer;
+  static const AppGlyph notification = Glyphs.bell;
+  static const AppGlyph backup = Glyphs.backup;
+  static const AppGlyph darkLight = Glyphs.moon;
+  static const AppGlyph language = Glyphs.globe;
+  static const AppGlyph user = Glyphs.user;
+  static const AppGlyph store = Glyphs.store;
+  static const AppGlyph help = Glyphs.help;
+  static const AppGlyph info = Glyphs.info;
+  static const AppGlyph save = Glyphs.save;
+  static const AppGlyph refresh = Glyphs.refresh;
+  static const AppGlyph clear = Glyphs.close;
+  static const AppGlyph download = Glyphs.download;
+  static const AppGlyph upload = Glyphs.upload;
+  static const AppGlyph customer = Glyphs.customers;
+  static const AppGlyph users = Glyphs.customers;
+  static const AppGlyph pdf = Glyphs.file;
+  static const AppGlyph calendar = Glyphs.calendar;
+  static const AppGlyph tag = Glyphs.tag;
+  static const AppGlyph box = Glyphs.products;
+  static const AppGlyph grid = Glyphs.grid;
+  static const AppGlyph lock = Glyphs.lock;
+  static const AppGlyph key = Glyphs.key;
+  static const AppGlyph sun = Glyphs.sun;
+  static const AppGlyph logout = Glyphs.logout;
+  static const AppGlyph copy = Glyphs.copy;
+  static const AppGlyph eye = Glyphs.eye;
+  static const AppGlyph percent = Glyphs.percent;
+  static const AppGlyph clock = Glyphs.shifts;
+  static const AppGlyph chevronDown = Glyphs.chevronDown;
+  static const AppGlyph chevronLeft = Glyphs.chevronLeft;
+  static const AppGlyph chevronRight = Glyphs.chevronRight;
 }

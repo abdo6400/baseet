@@ -1,15 +1,23 @@
-import 'package:baseet/core/common/breakpoints.dart';
-import 'package:baseet/core/common/widgets/layout/app_rail.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+
 import 'package:baseet/app/router/app_routes.dart';
+import 'package:baseet/core/common/breakpoints.dart';
+import 'package:baseet/core/common/widgets/brand_mark.dart';
+import 'package:baseet/core/common/widgets/layout/app_rail.dart';
+import 'package:baseet/core/common/widgets/layout/app_top_bar.dart';
+import 'package:baseet/core/common/widgets/layout/mobile_tab_bar.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
+import 'package:baseet/core/utils/app_icons.dart';
 import 'package:baseet/features/business/presentation/cubits/business_cubit.dart';
 
+/// الشل: على الديسكتوب شريط جانبي ثابت وشريط علوي، وعلى الموبايل
+/// شريط علوي خفيف وشريط تنقّل تحت بزرار كاشير في النص.
 class MainLayoutPage extends StatelessWidget {
   final StatefulNavigationShell navigationShell;
   const MainLayoutPage({super.key, required this.navigationShell});
+
   static const labels = [
     'simple.home',
     'simple.sell',
@@ -20,22 +28,25 @@ class MainLayoutPage extends StatelessWidget {
     'simple.settings',
     'simple.shifts',
   ];
+
   static const icons = [
-    Icons.home_outlined,
-    Icons.shopping_cart_outlined,
-    Icons.people_outline,
-    Icons.inventory_2_outlined,
-    Icons.bar_chart_outlined,
-    Icons.receipt_long_outlined,
-    Icons.settings_outlined,
-    Icons.point_of_sale_outlined,
+    AppIcons.home,
+    AppIcons.pos,
+    AppIcons.customers,
+    AppIcons.products,
+    AppIcons.reports,
+    AppIcons.purchases,
+    AppIcons.settings,
+    AppIcons.shifts,
   ];
 
-  /// ترتيب الشريط الجانبي: جهات الشغل الأساسية الأول،
-  /// والحاجات الإدارية تحت.
-  static const railMain = [0, 1, 7, 3, 2, 5, 4];
+  /// ترتيب الشريط الجانبي: الشغل اليومي الأول، وبعده المخزون والشركاء،
+  /// والمتابعة، والحاجات الإدارية تحت.
+  static const railDaily = [0, 1, 7];
+  static const railStock = [3, 5, 2];
+  static const railFollow = [4];
 
-  void select(BuildContext context, int index) {
+  void _select(BuildContext context, int index) {
     context.read<BusinessCubit>().load();
     navigationShell.goBranch(
       index,
@@ -44,90 +55,159 @@ class MainLayoutPage extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, box) {
-          final wide = box.maxWidth >= AppBreakpoints.desktop;
-          const bottom = [0, 1, 2, 6];
-          final active = bottom.contains(navigationShell.currentIndex)
-              ? bottom.indexOf(navigationShell.currentIndex)
-              : 0;
-          final onTransfer =
-              GoRouterState.of(context).uri.path.endsWith('/transfer');
-          return PopScope(
-            canPop: navigationShell.currentIndex == 0,
-            onPopInvokedWithResult: (didPop, result) {
-              if (!didPop && navigationShell.currentIndex != 0) {
-                select(context, 0);
-              }
-            },
-            child: Scaffold(
-              body: SafeArea(
-                child: Row(
-                  children: [
-                    if (wide)
-                      AppRail(
-                        main: [
-                          for (final i in railMain)
-                            AppRailEntry(
-                              label: labels[i].lang,
-                              icon: icons[i],
-                              selected: navigationShell.currentIndex == i,
-                              onTap: () => select(context, i),
-                            ),
-                        ],
-                        bottom: [
-                          AppRailEntry(
-                            label: labels[6].lang,
-                            icon: Icons.settings_outlined,
-                            selected: navigationShell.currentIndex == 6 &&
-                                !onTransfer,
-                            onTap: () => select(context, 6),
-                          ),
-                          AppRailEntry(
-                            label: 'simple.backup'.lang,
-                            icon: Icons.backup_outlined,
-                            selected: onTransfer,
-                            onTap: () => context.push(AppRoutes.transfer),
-                          ),
-                        ],
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) {
+        final wide = box.maxWidth >= AppBreakpoints.desktop;
+        final current = navigationShell.currentIndex;
+        final onTransfer = GoRouterState.of(context).uri.path.endsWith('/transfer');
+
+        AppRailEntry railEntry(int i) => AppRailEntry(
+              label: labels[i].lang,
+              icon: icons[i],
+              selected: current == i,
+              onTap: () => _select(context, i),
+            );
+
+        return PopScope(
+          canPop: current == 0,
+          onPopInvokedWithResult: (didPop, result) {
+            if (!didPop && current != 0) _select(context, 0);
+          },
+          child: Scaffold(
+            body: SafeArea(
+              bottom: false,
+              child: Row(
+                children: [
+                  if (wide)
+                    AppRail(
+                      header: const BrandLockup(
+                        size: 38,
+                        subtitle: 'نظام المحل',
+                        onDark: true,
                       ),
-                    if (wide) const VerticalDivider(width: 1),
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.topCenter,
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 1400),
-                          child: navigationShell,
+                      sections: [
+                        AppRailSection(
+                          title: 'الشغل اليومي',
+                          entries: [
+                            for (final i in railDaily) railEntry(i),
+                          ],
                         ),
-                      ),
+                        AppRailSection(
+                          title: 'المخزون والشركاء',
+                          entries: [
+                            for (final i in railStock) railEntry(i),
+                          ],
+                        ),
+                        AppRailSection(
+                          title: 'المتابعة',
+                          entries: [
+                            for (final i in railFollow) railEntry(i),
+                          ],
+                        ),
+                      ],
+                      footer: [
+                        AppRailEntry(
+                          label: labels[6].lang,
+                          icon: AppIcons.settings,
+                          selected: current == 6 && !onTransfer,
+                          onTap: () => _select(context, 6),
+                        ),
+                        AppRailEntry(
+                          label: 'simple.backup'.lang,
+                          icon: AppIcons.backup,
+                          selected: onTransfer,
+                          onTap: () => context.push(AppRoutes.transfer),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              ),
-              bottomNavigationBar: wide
-                  ? null
-                  : NavigationBar(
-                      selectedIndex: active,
-                      indicatorColor: Theme.of(context)
-                          .colorScheme
-                          .primary
-                          .withValues(alpha: 0.12),
-                      onDestinationSelected: (i) => select(context, bottom[i]),
-                      destinations: bottom
-                          .map(
-                            (i) => NavigationDestination(
-                              icon: Icon(icons[i]),
-                              selectedIcon: Icon(
-                                icons[i],
-                                color: Theme.of(context).colorScheme.primary,
-                              ),
-                              label: labels[i].lang,
-                            ),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        if (wide)
+                          AppTopBar(
+                            title: labels[current].lang,
+                            subtitle: _subtitleFor(current),
                           )
-                          .toList(),
+                        else
+                          const AppMobileBar(),
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.topCenter,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 1360),
+                              child: navigationShell,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
+                  ),
+                ],
+              ),
             ),
-          );
-        },
-      );
+            bottomNavigationBar: wide
+                ? null
+                : Builder(
+                    builder: (context) {
+                      // 0 الرئيسية · 1 الأصناف · 2 الكاشير · 3 العملاء · 4 المزيد
+                      const branches = [0, 3, 1, 2, 6];
+                      final active = branches.indexOf(current);
+                      return MobileTabBar(
+                        currentIndex: active < 0 ? 4 : active,
+                        tabs: [
+                          MobileTab(
+                            label: labels[0].lang,
+                            icon: AppIcons.home,
+                          ),
+                          MobileTab(
+                            label: labels[3].lang,
+                            icon: AppIcons.products,
+                          ),
+                          const MobileTab(
+                            label: 'بيع',
+                            icon: AppIcons.pos,
+                            emphasis: true,
+                          ),
+                          MobileTab(
+                            label: labels[2].lang,
+                            icon: AppIcons.customers,
+                          ),
+                          const MobileTab(
+                            label: 'المزيد',
+                            icon: AppIcons.more,
+                          ),
+                        ],
+                        onTap: (i) => _select(context, branches[i]),
+                      );
+                    },
+                  ),
+          ),
+        );
+      },
+    );
+  }
+
+  String? _subtitleFor(int index) {
+    switch (index) {
+      case 0:
+        return 'نظرة سريعة على المحل النهاردة';
+      case 1:
+        return 'البيع والفاتورة والطباعة';
+      case 2:
+        return 'العملاء والديون والتحصيل';
+      case 3:
+        return 'الأصناف والأسعار والمخزون';
+      case 4:
+        return 'التقارير ونتيجة اليوم';
+      case 5:
+        return 'الموردين والمشتريات';
+      case 6:
+        return 'الإعدادات والتفضيلات';
+      case 7:
+        return 'الورديات والدرج';
+      default:
+        return null;
+    }
+  }
 }

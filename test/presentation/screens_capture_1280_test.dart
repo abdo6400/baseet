@@ -40,6 +40,15 @@ void main() {
     // بنحمّل خطوط كل اللوحات عشان المقارنة تبان بخطها الحقيقي.
     for (final (family, paths) in [
       (
+        'Alexandria',
+        [
+          'assets/fonts/alexandria/Alexandria-400.ttf',
+          'assets/fonts/alexandria/Alexandria-600.ttf',
+          'assets/fonts/alexandria/Alexandria-700.ttf',
+          'assets/fonts/alexandria/Alexandria-800.ttf',
+        ],
+      ),
+      (
         'IBM Plex Sans Arabic',
         [
           'assets/fonts/IBM_Plex_Sans_Arabic/IBMPlexSansArabic-Regular.ttf',

@@ -1,112 +1,126 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:baseet/core/theme/tokens/app_tokens.dart';
 
+/// بناء مقياس النص مرة واحدة: العناوين والأرقام الكبيرة بخط العرض
+/// (Alexandria)، والنص والجداول بخط النص (IBM Plex Sans Arabic أو Inter).
 TextTheme buildAppTextTheme({
   required Color defaultColor,
   String? fontFamily,
   Locale? locale,
 }) {
-  final resolvedFont = fontFamily ??
+  final bodyFont = fontFamily ??
       (locale?.languageCode == 'ar'
           ? AppTypographyTokens.arabicFontFamily
           : AppTypographyTokens.englishFontFamily);
+  const displayFont = AppTypographyTokens.displayFontFamily;
+
+  TextStyle display(
+    double size,
+    double line,
+    FontWeight weight, {
+    Color? color,
+  }) =>
+      TextStyle(
+        fontFamily: displayFont,
+        fontSize: size,
+        fontWeight: weight,
+        color: color ?? defaultColor,
+        height: line / size,
+        letterSpacing: 0,
+      );
+
+  TextStyle text(
+    double size,
+    double line,
+    FontWeight weight, {
+    Color? color,
+  }) =>
+      TextStyle(
+        fontFamily: bodyFont,
+        fontSize: size,
+        fontWeight: weight,
+        color: color ?? defaultColor,
+        height: line / size,
+        letterSpacing: 0,
+      );
 
   return TextTheme(
-    displayLarge: TextStyle(
-      fontFamily: resolvedFont,
-      fontSize: AppTypographyTokens.displayLarge,
-      fontWeight: AppTypographyTokens.weightBold,
-      color: defaultColor,
-      height: AppTypographyTokens.lineDisplayLarge /
-          AppTypographyTokens.displayLarge,
+    displayLarge: display(
+      AppTypographyTokens.displayLarge,
+      AppTypographyTokens.lineDisplayLarge,
+      AppTypographyTokens.weightBold,
     ),
-    displayMedium: TextStyle(
-      fontFamily: resolvedFont,
-      fontSize: AppTypographyTokens.displayMedium,
-      fontWeight: AppTypographyTokens.weightBold,
-      color: defaultColor,
-      height: AppTypographyTokens.lineDisplayMedium /
-          AppTypographyTokens.displayMedium,
+    displayMedium: display(
+      AppTypographyTokens.displayMedium,
+      AppTypographyTokens.lineDisplayMedium,
+      AppTypographyTokens.weightBold,
     ),
-    displaySmall: TextStyle(
-      fontFamily: resolvedFont,
-      fontSize: AppTypographyTokens.displaySmall,
-      fontWeight: AppTypographyTokens.weightBold,
-      color: defaultColor,
-      height: AppTypographyTokens.lineDisplaySmall /
-          AppTypographyTokens.displaySmall,
+    displaySmall: display(
+      AppTypographyTokens.displaySmall,
+      AppTypographyTokens.lineDisplaySmall,
+      AppTypographyTokens.weightBold,
     ),
-    headlineLarge: TextStyle(
-      fontFamily: resolvedFont,
-      fontSize: AppTypographyTokens.headlineLarge,
-      fontWeight: AppTypographyTokens.weightBold,
-      color: defaultColor,
+    headlineLarge: display(
+      AppTypographyTokens.headlineLarge,
+      AppTypographyTokens.lineHeadlineLarge,
+      AppTypographyTokens.weightBold,
     ),
-    headlineMedium: TextStyle(
-      fontFamily: resolvedFont,
-      fontSize: AppTypographyTokens.headlineMedium,
-      fontWeight: AppTypographyTokens.weightSemibold,
-      color: defaultColor,
+    headlineMedium: display(
+      AppTypographyTokens.headlineMedium,
+      AppTypographyTokens.lineHeadlineMedium,
+      AppTypographyTokens.weightSemibold,
     ),
-    headlineSmall: TextStyle(
-      fontFamily: resolvedFont,
-      fontSize: AppTypographyTokens.headlineSmall,
-      fontWeight: AppTypographyTokens.weightSemibold,
-      color: defaultColor,
+    headlineSmall: display(
+      AppTypographyTokens.headlineSmall,
+      AppTypographyTokens.lineHeadlineSmall,
+      AppTypographyTokens.weightSemibold,
     ),
-    titleLarge: TextStyle(
-      fontFamily: resolvedFont,
-      fontSize: AppTypographyTokens.titleLarge,
-      fontWeight: AppTypographyTokens.weightSemibold,
-      color: defaultColor,
+    titleLarge: text(
+      AppTypographyTokens.titleLarge,
+      AppTypographyTokens.lineTitleLarge,
+      AppTypographyTokens.weightSemibold,
     ),
-    titleMedium: TextStyle(
-      fontFamily: resolvedFont,
-      fontSize: AppTypographyTokens.titleMedium,
-      fontWeight: AppTypographyTokens.weightMedium,
-      color: defaultColor,
+    titleMedium: text(
+      AppTypographyTokens.titleMedium,
+      AppTypographyTokens.lineTitleMedium,
+      AppTypographyTokens.weightSemibold,
     ),
-    titleSmall: TextStyle(
-      fontFamily: resolvedFont,
-      fontSize: AppTypographyTokens.titleSmall,
-      fontWeight: AppTypographyTokens.weightMedium,
-      color: defaultColor,
+    titleSmall: text(
+      AppTypographyTokens.titleSmall,
+      AppTypographyTokens.lineTitleSmall,
+      AppTypographyTokens.weightSemibold,
     ),
-    bodyLarge: TextStyle(
-      fontFamily: resolvedFont,
-      fontSize: AppTypographyTokens.bodyLarge,
-      fontWeight: AppTypographyTokens.weightRegular,
-      color: defaultColor,
+    bodyLarge: text(
+      AppTypographyTokens.bodyLarge,
+      AppTypographyTokens.lineBodyLarge,
+      AppTypographyTokens.weightRegular,
     ),
-    bodyMedium: TextStyle(
-      fontFamily: resolvedFont,
-      fontSize: AppTypographyTokens.bodyMedium,
-      fontWeight: AppTypographyTokens.weightRegular,
-      color: defaultColor,
+    bodyMedium: text(
+      AppTypographyTokens.bodyMedium,
+      AppTypographyTokens.lineBodyMedium,
+      AppTypographyTokens.weightRegular,
     ),
-    bodySmall: TextStyle(
-      fontFamily: resolvedFont,
-      fontSize: AppTypographyTokens.bodySmall,
-      fontWeight: AppTypographyTokens.weightRegular,
-      color: defaultColor,
+    bodySmall: text(
+      AppTypographyTokens.bodySmall,
+      AppTypographyTokens.lineBodySmall,
+      AppTypographyTokens.weightRegular,
+      color: defaultColor.withValues(alpha: 0.72),
     ),
-    labelLarge: TextStyle(
-      fontFamily: resolvedFont,
-      fontSize: AppTypographyTokens.labelLarge,
-      fontWeight: AppTypographyTokens.weightMedium,
-      color: defaultColor,
+    labelLarge: text(
+      AppTypographyTokens.labelLarge,
+      AppTypographyTokens.lineLabelLarge,
+      AppTypographyTokens.weightSemibold,
     ),
-    labelMedium: TextStyle(
-      fontFamily: resolvedFont,
-      fontSize: AppTypographyTokens.labelMedium,
-      fontWeight: AppTypographyTokens.weightMedium,
-      color: defaultColor,
+    labelMedium: text(
+      AppTypographyTokens.labelMedium,
+      AppTypographyTokens.lineLabelMedium,
+      AppTypographyTokens.weightMedium,
     ),
-    labelSmall: TextStyle(
-      fontFamily: resolvedFont,
-      fontSize: AppTypographyTokens.labelSmall,
-      fontWeight: AppTypographyTokens.weightMedium,
-      color: defaultColor,
+    labelSmall: text(
+      AppTypographyTokens.labelSmall,
+      AppTypographyTokens.lineLabelSmall,
+      AppTypographyTokens.weightMedium,
+      color: defaultColor.withValues(alpha: 0.66),
     ),
   );
 }
