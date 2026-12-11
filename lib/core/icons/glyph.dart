@@ -197,8 +197,7 @@ void _arcTo(
   final sign = largeArc == clockwise ? -1.0 : 1.0;
   final numerator =
       rxs * rxs * rys * rys - rxs * rxs * y1p * y1p - rys * rys * x1p * x1p;
-  final denominator =
-      rxs * rxs * y1p * y1p + rys * rys * x1p * x1p;
+  final denominator = rxs * rxs * y1p * y1p + rys * rys * x1p * x1p;
   final factor = sign *
       math.sqrt(math.max(0, numerator / (denominator == 0 ? 1 : denominator)));
   final cxp = factor * rxs * y1p / rys;
@@ -217,8 +216,7 @@ void _arcTo(
     return (ux * vy - uy * vx) < 0 ? -a : a;
   }
 
-  final startAngle =
-      angle(1, 0, (x1p - cxp) / rxs, (y1p - cyp) / rys);
+  final startAngle = angle(1, 0, (x1p - cxp) / rxs, (y1p - cyp) / rys);
   var sweepAngle = angle(
     (x1p - cxp) / rxs,
     (y1p - cyp) / rys,
@@ -249,10 +247,8 @@ void _arcTo(
     final endX = centerX + cos * rxs * cosB - sin * rys * sinB;
     final endY = centerY + sin * rxs * cosB + cos * rys * sinB;
 
-    final control1X =
-        currentX + t * (-cos * rxs * sinA - sin * rys * cosA);
-    final control1Y =
-        currentY + t * (-sin * rxs * sinA + cos * rys * cosA);
+    final control1X = currentX + t * (-cos * rxs * sinA - sin * rys * cosA);
+    final control1Y = currentY + t * (-sin * rxs * sinA + cos * rys * cosA);
     final control2X = endX - t * (-cos * rxs * sinB - sin * rys * cosB);
     final control2Y = endY - t * (-sin * rxs * sinB + cos * rys * cosB);
 

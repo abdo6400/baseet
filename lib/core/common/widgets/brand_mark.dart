@@ -93,7 +93,8 @@ class BrandLockup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final ink = onDark ? theme.colorScheme.onPrimary : theme.colorScheme.onSurface;
+    final ink =
+        onDark ? theme.colorScheme.onPrimary : theme.colorScheme.onSurface;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [

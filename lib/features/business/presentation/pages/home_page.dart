@@ -53,9 +53,8 @@ class _DesktopHome extends StatelessWidget {
     final lowStock =
         data.products.where((p) => p.isLowStock).toList(growable: false);
     final debtors = data.customers.where((c) => c.totalDebt > 0).length;
-    final average = data.todayInvoices == 0
-        ? 0.0
-        : data.todaySales / data.todayInvoices;
+    final average =
+        data.todayInvoices == 0 ? 0.0 : data.todaySales / data.todayInvoices;
     final recent = [...data.sales]..sort((a, b) => b.date.compareTo(a.date));
     final topSellers = _topSellers(data);
 
@@ -172,38 +171,38 @@ class _DesktopHome extends StatelessWidget {
                     SizedBox(
                       height: 200,
                       child: AppCard(
-                      padding: const EdgeInsets.all(AppSpacing.s4),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SectionHeader(title: 'محتاج انتباهك'),
-                          const SizedBox(height: AppSpacing.s2),
-                          _AlertRow(
-                            icon: AppIcons.warning,
-                            color: AppSemanticColors.of(context).warning,
-                            text: lowStock.isEmpty
-                                ? 'المخزون كله تمام'
-                                : '${arabicNumber(lowStock.length)} صنف قارب على النفاد',
-                            onTap: () => context.go(AppRoutes.inventory),
-                          ),
-                          _AlertRow(
-                            icon: AppIcons.wallet,
-                            color: AppSemanticColors.of(context).debt,
-                            text: debtors == 0
-                                ? 'مفيش ديون على العملاء'
-                                : '${arabicNumber(debtors)} عميل عليهم ديون',
-                            onTap: () => context.go(AppRoutes.debts),
-                          ),
-                          _AlertRow(
-                            icon: AppIcons.checkCircle,
-                            color: AppSemanticColors.of(context).success,
-                            text: data.todayInvoices == 0
-                                ? 'ابدأ أول فاتورة النهاردة'
-                                : 'النهاردة تمام — ${arabicNumber(data.todayInvoices)} فاتورة',
-                            onTap: () => context.go(AppRoutes.pos),
-                          ),
-                        ],
-                      ),
+                        padding: const EdgeInsets.all(AppSpacing.s4),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SectionHeader(title: 'محتاج انتباهك'),
+                            const SizedBox(height: AppSpacing.s2),
+                            _AlertRow(
+                              icon: AppIcons.warning,
+                              color: AppSemanticColors.of(context).warning,
+                              text: lowStock.isEmpty
+                                  ? 'المخزون كله تمام'
+                                  : '${arabicNumber(lowStock.length)} صنف قارب على النفاد',
+                              onTap: () => context.go(AppRoutes.inventory),
+                            ),
+                            _AlertRow(
+                              icon: AppIcons.wallet,
+                              color: AppSemanticColors.of(context).debt,
+                              text: debtors == 0
+                                  ? 'مفيش ديون على العملاء'
+                                  : '${arabicNumber(debtors)} عميل عليهم ديون',
+                              onTap: () => context.go(AppRoutes.debts),
+                            ),
+                            _AlertRow(
+                              icon: AppIcons.checkCircle,
+                              color: AppSemanticColors.of(context).success,
+                              text: data.todayInvoices == 0
+                                  ? 'ابدأ أول فاتورة النهاردة'
+                                  : 'النهاردة تمام — ${arabicNumber(data.todayInvoices)} فاتورة',
+                              onTap: () => context.go(AppRoutes.pos),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                     const SizedBox(height: AppSpacing.s4),
@@ -290,7 +289,8 @@ class _InvoicesTable extends StatelessWidget {
       fontWeight: FontWeight.w600,
     );
 
-    Widget cell(String text, {int flex = 2, TextAlign align = TextAlign.start}) =>
+    Widget cell(String text,
+            {int flex = 2, TextAlign align = TextAlign.start}) =>
         Expanded(
           flex: flex,
           child: Text(
@@ -336,9 +336,11 @@ class _InvoicesTable extends StatelessWidget {
                 child: Row(
                   children: [
                     cell(sale.number, flex: 2),
-                    cell(sale.customer?.trim().isNotEmpty == true
-                        ? sale.customer!
-                        : 'عميل نقدي', flex: 3),
+                    cell(
+                        sale.customer?.trim().isNotEmpty == true
+                            ? sale.customer!
+                            : 'عميل نقدي',
+                        flex: 3),
                     Expanded(
                       flex: 2,
                       child: Align(
@@ -596,7 +598,8 @@ class _MobileHome extends StatelessWidget {
                 currencyColor: scheme.onPrimary.withValues(alpha: 0.5),
               ),
               const SizedBox(height: AppSpacing.s3),
-              Container(height: 1, color: scheme.onPrimary.withValues(alpha: 0.12)),
+              Container(
+                  height: 1, color: scheme.onPrimary.withValues(alpha: 0.12)),
               const SizedBox(height: AppSpacing.s3),
               Row(
                 children: [
@@ -710,7 +713,8 @@ class _MobileHome extends StatelessWidget {
               else
                 for (final sale in recent.take(4))
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.s2),
+                    padding:
+                        const EdgeInsets.symmetric(vertical: AppSpacing.s2),
                     child: Row(
                       children: [
                         Expanded(

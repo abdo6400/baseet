@@ -61,7 +61,8 @@ class MainLayoutPage extends StatelessWidget {
       builder: (context, box) {
         final wide = box.maxWidth >= AppBreakpoints.desktop;
         final current = navigationShell.currentIndex;
-        final onTransfer = GoRouterState.of(context).uri.path.endsWith('/transfer');
+        final onTransfer =
+            GoRouterState.of(context).uri.path.endsWith('/transfer');
 
         AppRailEntry railEntry(int i) => AppRailEntry(
               label: labels[i].lang,
@@ -205,6 +206,4 @@ class MainLayoutPage extends StatelessWidget {
       },
     );
   }
-
-
 }

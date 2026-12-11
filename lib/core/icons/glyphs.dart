@@ -183,8 +183,10 @@ abstract class Glyphs {
     'M8.2 12.2 L11 15 L16 9.8',
   );
 
-  static const arrowLeft = AppGlyph('M19.4 12 H5.2 M10.8 6.4 L5.2 12 L10.8 17.6');
-  static const arrowRight = AppGlyph('M4.6 12 H18.8 M13.2 6.4 L18.8 12 L13.2 17.6');
+  static const arrowLeft =
+      AppGlyph('M19.4 12 H5.2 M10.8 6.4 L5.2 12 L10.8 17.6');
+  static const arrowRight =
+      AppGlyph('M4.6 12 H18.8 M13.2 6.4 L18.8 12 L13.2 17.6');
 
   static const download = AppGlyph(
     'M12 4.6 V15.2 M7.6 10.8 L12 15.2 L16.4 10.8 M4.6 19.6 H19.4',

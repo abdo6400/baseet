@@ -91,7 +91,8 @@ void main() {
     expect(scheme.primary, isNotNull);
   });
 
-  testWidgets('Tab reaches the rail, arrows move, Enter opens, focus ring shows',
+  testWidgets(
+      'Tab reaches the rail, arrows move, Enter opens, focus ring shows',
       (tester) async {
     var home = 0;
     var reports = 0;

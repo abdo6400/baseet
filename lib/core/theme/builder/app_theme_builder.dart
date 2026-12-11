@@ -312,7 +312,8 @@ ThemeData buildAppTheme({
         fontWeight: AppTypographyTokens.weightSemibold,
         color: onPrimary,
       ),
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s3, vertical: 6),
+      padding:
+          const EdgeInsets.symmetric(horizontal: AppSpacing.s3, vertical: 6),
       shape: const StadiumBorder(),
       showCheckmark: false,
     ),
@@ -386,7 +387,8 @@ ThemeData buildAppTheme({
         fontSize: 12,
         color: dark ? onSurface : onPrimary,
       ),
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s2, vertical: 6),
+      padding:
+          const EdgeInsets.symmetric(horizontal: AppSpacing.s2, vertical: 6),
       waitDuration: const Duration(milliseconds: 500),
     ),
     tabBarTheme: TabBarThemeData(

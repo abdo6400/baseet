@@ -144,13 +144,11 @@ class _AppRailState extends State<AppRail> {
                         ),
                         child: Text(
                           section.title!,
-                          style: Theme.of(context)
-                              .textTheme
-                              .labelSmall
-                              ?.copyWith(
-                                color: muted,
-                                fontWeight: FontWeight.w600,
-                              ),
+                          style:
+                              Theme.of(context).textTheme.labelSmall?.copyWith(
+                                    color: muted,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                         ),
                       ),
                     for (final entry in section.entries) buildEntry(entry),
@@ -165,7 +163,9 @@ class _AppRailState extends State<AppRail> {
                 vertical: AppSpacing.s2,
               ),
               child: Column(
-                children: [for (final entry in widget.footer) buildEntry(entry)],
+                children: [
+                  for (final entry in widget.footer) buildEntry(entry)
+                ],
               ),
             ),
           ],
