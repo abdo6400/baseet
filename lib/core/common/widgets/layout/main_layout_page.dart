@@ -10,6 +10,7 @@ import 'package:baseet/core/common/widgets/layout/app_top_bar.dart';
 import 'package:baseet/core/common/widgets/layout/mobile_tab_bar.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/core/utils/app_icons.dart';
+import 'package:baseet/core/utils/money.dart';
 import 'package:baseet/features/business/presentation/cubits/business_cubit.dart';
 
 /// الشل: على الديسكتوب شريط جانبي ثابت وشريط علوي، وعلى الموبايل
@@ -125,9 +126,26 @@ class MainLayoutPage extends StatelessWidget {
                     child: Column(
                       children: [
                         if (wide)
-                          AppTopBar(
-                            title: labels[current].lang,
-                            subtitle: _subtitleFor(current),
+                          Builder(
+                            builder: (context) {
+                              // عنوان الصفحة بيتكتب جوه الصفحة نفسها،
+                              // فالشريط العلوي بيحمل اسم المحل والتاريخ
+                              // وحالة الوردية بدل ما يكرر العنوان مرتين.
+                              var shop = 'بسيط';
+                              try {
+                                final name = context
+                                    .watch<BusinessCubit>()
+                                    .state
+                                    .data
+                                    .storeName
+                                    .trim();
+                                if (name.isNotEmpty) shop = name;
+                              } catch (_) {}
+                              return AppTopBar(
+                                title: shop,
+                                subtitle: formatArabicDate(DateTime.now()),
+                              );
+                            },
                           )
                         else
                           const AppMobileBar(),
@@ -188,26 +206,5 @@ class MainLayoutPage extends StatelessWidget {
     );
   }
 
-  String? _subtitleFor(int index) {
-    switch (index) {
-      case 0:
-        return 'نظرة سريعة على المحل النهاردة';
-      case 1:
-        return 'البيع والفاتورة والطباعة';
-      case 2:
-        return 'العملاء والديون والتحصيل';
-      case 3:
-        return 'الأصناف والأسعار والمخزون';
-      case 4:
-        return 'التقارير ونتيجة اليوم';
-      case 5:
-        return 'الموردين والمشتريات';
-      case 6:
-        return 'الإعدادات والتفضيلات';
-      case 7:
-        return 'الورديات والدرج';
-      default:
-        return null;
-    }
-  }
+
 }
