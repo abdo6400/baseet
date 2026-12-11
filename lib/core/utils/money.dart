@@ -41,7 +41,12 @@ String _arabicAmount(num value) {
     grouped.write(digits[i]);
   }
   final sign = negative ? '-' : '';
-  return toArabicDigits('$sign$grouped.${fixed.substring(dot + 1)}');
+  // الأرقام عربية-هندية، والفاصلة الألفية «,» والنقطة العشرية «.» عاديين:
+  // علامات «٬» و«٫» العربية مش موجودة في كل خطوط العرض، وبتطلع مربعات
+  // أو بتتقري كأنها فاصلة. الصيغة دي واضحة في كل الشاشات وفي الطباعة.
+  return toArabicDigits('$sign$grouped.${fixed.substring(dot + 1)}')
+      .replaceAll(arabicThousands, ',')
+      .replaceAll(arabicDecimal, '.');
 }
 
 /// رقم من غير عملة، للأعداد اللي مش فلوس.

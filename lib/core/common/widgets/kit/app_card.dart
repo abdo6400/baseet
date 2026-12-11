@@ -117,35 +117,43 @@ class MoneyText extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final ink = color ?? scheme.onSurface;
 
-    return Text.rich(
-      TextSpan(
-        children: [
-          TextSpan(
-            text: '\u2066${arabicAmount(value)}\u2069',
-            style: TextStyle(
-              fontFamily: AppTypographyTokens.displayFontFamily,
-              fontSize: size,
-              height: 1.15,
-              fontWeight: weight,
-              color: ink,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-          if (showCurrency)
+    // الرقم بيصغر لو المكان ضيق بدل ما يتقطع بـ«...».
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: align == TextAlign.end
+          ? AlignmentDirectional.centerEnd
+          : AlignmentDirectional.centerStart,
+      child: Text.rich(
+        TextSpan(
+          children: [
             TextSpan(
-              text: '  ${'pos_currency'.lang}',
+              text: '\u2066${arabicAmount(value)}\u2069',
               style: TextStyle(
-                fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
-                fontSize: size * 0.46,
-                fontWeight: FontWeight.w500,
-                color: currencyColor ?? ink.withValues(alpha: 0.55),
+                fontFamily: AppTypographyTokens.displayFontFamily,
+                fontSize: size,
+                height: 1.15,
+                fontWeight: weight,
+                color: ink,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
-        ],
+            if (showCurrency)
+              TextSpan(
+                text: '  ${'pos_currency'.lang}',
+                style: TextStyle(
+                  fontFamily:
+                      Theme.of(context).textTheme.bodyMedium?.fontFamily,
+                  fontSize: size * 0.46,
+                  fontWeight: FontWeight.w500,
+                  color: currencyColor ?? ink.withValues(alpha: 0.55),
+                ),
+              ),
+          ],
+        ),
+        textAlign: align,
+        maxLines: 1,
+        softWrap: false,
       ),
-      textAlign: align,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
     );
   }
 }
