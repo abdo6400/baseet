@@ -5,6 +5,9 @@ import 'package:baseet/core/common/widgets/icon/app_icon.dart';
 class AppButton extends StatelessWidget {
   final String text;
   final VoidCallback? onPressed;
+
+  /// لون مختلف للأزرار اللي بتقفل العملية (زي الدفع).
+  final Color? color;
   final bool isLoading;
   final dynamic icon;
   final Color? backgroundColor;
@@ -14,6 +17,7 @@ class AppButton extends StatelessWidget {
   final double borderRadius;
 
   const AppButton({
+    this.color,
     super.key,
     required this.text,
     this.onPressed,

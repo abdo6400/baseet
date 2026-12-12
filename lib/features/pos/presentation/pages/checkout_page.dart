@@ -2,6 +2,7 @@ import 'package:baseet/features/business/presentation/cubits/business_cubit.dart
 import 'package:baseet/app/presentation/cubits/process_lookups_cubit.dart';
 import 'package:baseet/features/licensing/presentation/cubits/license_cubit.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:baseet/core/common/widgets/kit/app_card.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:baseet/core/common/breakpoints.dart';
@@ -406,13 +407,10 @@ class _OrderSummary extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  Text(
-                    total.money,
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      color: theme.colorScheme.primary,
-                    ),
+                  MoneyText(
+                    total,
+                    size: 24,
+                    color: theme.colorScheme.tertiary,
                   ),
                 ],
               ),
@@ -698,6 +696,7 @@ class _PaymentPanel extends StatelessWidget {
                 child: AppButton(
                   text: 'checkout_pay_print'.lang,
                   icon: Icons.print_outlined,
+                  color: theme.colorScheme.tertiary,
                   onPressed:
                       canSubmit ? () => onSubmit(CheckoutAction.print) : null,
                 ),

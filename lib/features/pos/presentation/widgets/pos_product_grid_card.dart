@@ -6,7 +6,6 @@ import 'package:baseet/core/common/widgets/icon/app_icon.dart';
 import 'package:baseet/core/common/widgets/kit/app_card.dart';
 import 'package:baseet/core/theme/tokens/app_radius.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
-import 'package:baseet/core/theme/tokens/app_semantic_colors.dart';
 import 'package:baseet/core/utils/app_icons.dart';
 
 /// كارت الصنف في شبكة البيع.
