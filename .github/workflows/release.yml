@@ -22,6 +22,11 @@ jobs:
       - uses: actions/checkout@v4
       # قناة stable زي جوب الأندرويد بالظبط: تثبيت رقم نسخة معيّن كان بيفشل
       # في خطوة التجهيز نفسها على ويندوز قبل ما يوصل لأي كود.
+      # ويندوز في جيت‌هب مابقاش فيه unzip، وأكشن Flutter بينزّل أرشيف
+      # zip ويفكّه بـ unzip، فبيفشل قبل أي كود. بنثبّته الأول.
+      - name: Install unzip for the Flutter action
+        shell: pwsh
+        run: choco install unzip --no-progress -y
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
