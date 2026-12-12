@@ -2,6 +2,7 @@ import 'purchase_editor_page.dart';
 
 import 'package:baseet/core/common/breakpoints.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:baseet/core/common/widgets/kit/page_frame.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:baseet/features/licensing/presentation/license_gate.dart';
 import 'package:go_router/go_router.dart';
@@ -26,216 +27,227 @@ class PurchasesPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final wide = AppBreakpoints.isDesktop(context);
     return Scaffold(
-      appBar: AppBar(
-        title: Text('purchases.title'.lang),
-        actions: [
-          TextButton.icon(
-            // بعد ما الفاتورة تتسجل، القايمة والمديونية لازم يتحدثوا.
-            onPressed: () async {
-              if (!await allowNewRecord(context)) return;
-              if (!context.mounted) return;
-              if (!await ensurePermission(context, StaffPermission.purchases)) {
-                return;
-              }
-              if (!context.mounted) return;
-              final created = await openPurchaseEditor(context);
-              if (created == true && context.mounted) {
-                context.read<PurchasesCubit>().load();
-              }
-            },
-            icon: const Icon(Icons.add, size: 18),
-            label: Text('purchases.new_purchase'.lang),
-          ),
-          TextButton.icon(
-            onPressed: () async {
-              if (!await ensurePermission(context, StaffPermission.purchases)) {
-                return;
-              }
-              if (!context.mounted) return;
-              await _addSupplier(context);
-            },
-            icon: const Icon(Icons.person_add_alt, size: 18),
-            label: Text('purchases.new_supplier'.lang),
-          ),
-          IconButton(
-            tooltip: 'simple.refresh'.lang,
-            onPressed: () => context.read<PurchasesCubit>().load(),
-            icon: const Icon(Icons.refresh),
-          ),
-          const SizedBox(width: AppSpacing.s2),
-        ],
-      ),
-      body: BlocConsumer<PurchasesCubit, PurchasesState>(
-        listenWhen: (previous, current) => current.error != previous.error,
-        listener: (context, state) {
-          if (state.error != null) {
-            ScaffoldMessenger.of(context)
-                .showSnackBar(SnackBar(content: Text(state.error!.lang)));
-          }
-        },
-        builder: (context, state) {
-          final wide = AppBreakpoints.isDesktop(context);
-          return Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1100),
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.s4,
-                  AppSpacing.s3,
-                  AppSpacing.s4,
-                  AppSpacing.s6,
+      appBar: wide
+          ? null
+          : AppBar(
+              title: Text('purchases.title'.lang),
+              actions: [
+                TextButton.icon(
+                  // بعد ما الفاتورة تتسجل، القايمة والمديونية لازم يتحدثوا.
+                  onPressed: () async {
+                    if (!await allowNewRecord(context)) return;
+                    if (!context.mounted) return;
+                    if (!await ensurePermission(
+                        context, StaffPermission.purchases)) {
+                      return;
+                    }
+                    if (!context.mounted) return;
+                    final created = await openPurchaseEditor(context);
+                    if (created == true && context.mounted) {
+                      context.read<PurchasesCubit>().load();
+                    }
+                  },
+                  icon: const Icon(Icons.add, size: 18),
+                  label: Text('purchases.new_purchase'.lang),
                 ),
-                children: [
-                  _SummaryRow(
-                    debt: state.totalDebt,
-                    purchases: state.purchases,
-                  ),
-                  const SizedBox(height: AppSpacing.s4),
-                  _SectionHeader(title: 'purchases.suppliers'.lang),
-                  const SizedBox(height: AppSpacing.s2),
-                  if (state.suppliers.isEmpty)
-                    _EmptyNote(text: 'purchases.empty_suppliers'.lang)
-                  else if (wide)
-                    _TableBox(
-                      rows: state.suppliers.length,
-                      child: AppDataTable(
-                        columns: [
-                          AppTableColumn(
-                            label: 'purchases.supplier'.lang,
-                            flex: 3,
-                          ),
-                          AppTableColumn(
-                            label: 'purchases.phone'.lang,
-                            flex: 2,
-                          ),
-                          AppTableColumn(
-                            label: 'purchases.owed'.lang,
-                            flex: 2,
-                            align: TextAlign.end,
-                          ),
-                          AppTableColumn(
-                            label: 'purchases.statement'.lang,
-                            flex: 2,
-                            align: TextAlign.end,
-                          ),
-                        ],
-                        rows: [
-                          for (final supplier in state.suppliers)
-                            [
-                              Text(supplier.name),
-                              Text(supplier.phone ?? '—'),
-                              Text(
-                                supplier.totalDebt.money,
-                                textAlign: TextAlign.end,
-                              ),
-                              Align(
-                                alignment: AlignmentDirectional.centerEnd,
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.end,
-                                  children: [
-                                    TextButton(
-                                      onPressed: () =>
-                                          _openStatement(context, supplier.id),
-                                      child: Text('purchases.statement'.lang),
-                                    ),
-                                    TextButton(
-                                      onPressed: supplier.totalDebt <= 0
-                                          ? null
-                                          : () =>
-                                              _paySupplier(context, supplier),
-                                      child: Text('purchases.pay'.lang),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                        ],
-                      ),
-                    )
-                  else
-                    Column(
-                      children: [
-                        for (final supplier in state.suppliers)
-                          _SupplierCard(
-                            supplier: supplier,
-                            onPay: supplier.totalDebt <= 0
-                                ? null
-                                : () => _paySupplier(context, supplier),
-                            onStatement: () =>
-                                _openStatement(context, supplier.id),
-                          ),
-                      ],
-                    ),
-                  const SizedBox(height: AppSpacing.s5),
-                  _SectionHeader(title: 'purchases.purchases'.lang),
-                  const SizedBox(height: AppSpacing.s2),
-                  if (state.purchases.isEmpty)
-                    _EmptyNote(text: 'purchases.empty_purchases'.lang)
-                  else if (wide)
-                    _TableBox(
-                      rows: state.purchases.length,
-                      child: AppDataTable(
-                        columns: [
-                          AppTableColumn(
-                            label: 'purchases.number'.lang,
-                            flex: 2,
-                          ),
-                          AppTableColumn(
-                            label: 'purchases.supplier'.lang,
-                            flex: 3,
-                          ),
-                          AppTableColumn(
-                            label: 'purchases.total'.lang,
-                            flex: 2,
-                            align: TextAlign.end,
-                          ),
-                          AppTableColumn(
-                            label: 'purchases.paid'.lang,
-                            flex: 2,
-                            align: TextAlign.end,
-                          ),
-                          AppTableColumn(
-                            label: 'purchases.remaining'.lang,
-                            flex: 2,
-                            align: TextAlign.end,
-                          ),
-                          AppTableColumn(label: 'purchases.date'.lang, flex: 2),
-                        ],
-                        rows: [
-                          for (final purchase in state.purchases)
-                            [
-                              Text(purchase.purchaseNumber),
-                              Text(purchase.supplierName),
-                              Text(
-                                purchase.totalAmount.money,
-                                textAlign: TextAlign.end,
-                              ),
-                              Text(
-                                purchase.paidAmount.money,
-                                textAlign: TextAlign.end,
-                              ),
-                              Text(
-                                purchase.remainingAmount.money,
-                                textAlign: TextAlign.end,
-                              ),
-                              Text(_date(purchase)),
-                            ],
-                        ],
-                      ),
-                    )
-                  else
-                    Column(
-                      children: [
-                        for (final purchase in state.purchases)
-                          _PurchaseCard(purchase: purchase),
-                      ],
-                    ),
-                ],
-              ),
+                TextButton.icon(
+                  onPressed: () async {
+                    if (!await ensurePermission(
+                        context, StaffPermission.purchases)) {
+                      return;
+                    }
+                    if (!context.mounted) return;
+                    await _addSupplier(context);
+                  },
+                  icon: const Icon(Icons.person_add_alt, size: 18),
+                  label: Text('purchases.new_supplier'.lang),
+                ),
+                IconButton(
+                  tooltip: 'simple.refresh'.lang,
+                  onPressed: () => context.read<PurchasesCubit>().load(),
+                  icon: const Icon(Icons.refresh),
+                ),
+                const SizedBox(width: AppSpacing.s2),
+              ],
             ),
-          );
-        },
+      body: PageFrame(
+        title: 'المشتريات',
+        subtitle: 'الموردين وفواتير الشراء',
+        actions: [],
+        child: BlocConsumer<PurchasesCubit, PurchasesState>(
+          listenWhen: (previous, current) => current.error != previous.error,
+          listener: (context, state) {
+            if (state.error != null) {
+              ScaffoldMessenger.of(context)
+                  .showSnackBar(SnackBar(content: Text(state.error!.lang)));
+            }
+          },
+          builder: (context, state) {
+            final wide = AppBreakpoints.isDesktop(context);
+            return Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1100),
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.s4,
+                    AppSpacing.s3,
+                    AppSpacing.s4,
+                    AppSpacing.s6,
+                  ),
+                  children: [
+                    _SummaryRow(
+                      debt: state.totalDebt,
+                      purchases: state.purchases,
+                    ),
+                    const SizedBox(height: AppSpacing.s4),
+                    _SectionHeader(title: 'purchases.suppliers'.lang),
+                    const SizedBox(height: AppSpacing.s2),
+                    if (state.suppliers.isEmpty)
+                      _EmptyNote(text: 'purchases.empty_suppliers'.lang)
+                    else if (wide)
+                      _TableBox(
+                        rows: state.suppliers.length,
+                        child: AppDataTable(
+                          columns: [
+                            AppTableColumn(
+                              label: 'purchases.supplier'.lang,
+                              flex: 3,
+                            ),
+                            AppTableColumn(
+                              label: 'purchases.phone'.lang,
+                              flex: 2,
+                            ),
+                            AppTableColumn(
+                              label: 'purchases.owed'.lang,
+                              flex: 2,
+                              align: TextAlign.end,
+                            ),
+                            AppTableColumn(
+                              label: 'purchases.statement'.lang,
+                              flex: 2,
+                              align: TextAlign.end,
+                            ),
+                          ],
+                          rows: [
+                            for (final supplier in state.suppliers)
+                              [
+                                Text(supplier.name),
+                                Text(supplier.phone ?? '—'),
+                                Text(
+                                  supplier.totalDebt.money,
+                                  textAlign: TextAlign.end,
+                                ),
+                                Align(
+                                  alignment: AlignmentDirectional.centerEnd,
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: [
+                                      TextButton(
+                                        onPressed: () => _openStatement(
+                                            context, supplier.id),
+                                        child: Text('purchases.statement'.lang),
+                                      ),
+                                      TextButton(
+                                        onPressed: supplier.totalDebt <= 0
+                                            ? null
+                                            : () =>
+                                                _paySupplier(context, supplier),
+                                        child: Text('purchases.pay'.lang),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                          ],
+                        ),
+                      )
+                    else
+                      Column(
+                        children: [
+                          for (final supplier in state.suppliers)
+                            _SupplierCard(
+                              supplier: supplier,
+                              onPay: supplier.totalDebt <= 0
+                                  ? null
+                                  : () => _paySupplier(context, supplier),
+                              onStatement: () =>
+                                  _openStatement(context, supplier.id),
+                            ),
+                        ],
+                      ),
+                    const SizedBox(height: AppSpacing.s5),
+                    _SectionHeader(title: 'purchases.purchases'.lang),
+                    const SizedBox(height: AppSpacing.s2),
+                    if (state.purchases.isEmpty)
+                      _EmptyNote(text: 'purchases.empty_purchases'.lang)
+                    else if (wide)
+                      _TableBox(
+                        rows: state.purchases.length,
+                        child: AppDataTable(
+                          columns: [
+                            AppTableColumn(
+                              label: 'purchases.number'.lang,
+                              flex: 2,
+                            ),
+                            AppTableColumn(
+                              label: 'purchases.supplier'.lang,
+                              flex: 3,
+                            ),
+                            AppTableColumn(
+                              label: 'purchases.total'.lang,
+                              flex: 2,
+                              align: TextAlign.end,
+                            ),
+                            AppTableColumn(
+                              label: 'purchases.paid'.lang,
+                              flex: 2,
+                              align: TextAlign.end,
+                            ),
+                            AppTableColumn(
+                              label: 'purchases.remaining'.lang,
+                              flex: 2,
+                              align: TextAlign.end,
+                            ),
+                            AppTableColumn(
+                                label: 'purchases.date'.lang, flex: 2),
+                          ],
+                          rows: [
+                            for (final purchase in state.purchases)
+                              [
+                                Text(purchase.purchaseNumber),
+                                Text(purchase.supplierName),
+                                Text(
+                                  purchase.totalAmount.money,
+                                  textAlign: TextAlign.end,
+                                ),
+                                Text(
+                                  purchase.paidAmount.money,
+                                  textAlign: TextAlign.end,
+                                ),
+                                Text(
+                                  purchase.remainingAmount.money,
+                                  textAlign: TextAlign.end,
+                                ),
+                                Text(_date(purchase)),
+                              ],
+                          ],
+                        ),
+                      )
+                    else
+                      Column(
+                        children: [
+                          for (final purchase in state.purchases)
+                            _PurchaseCard(purchase: purchase),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
       ),
     );
   }

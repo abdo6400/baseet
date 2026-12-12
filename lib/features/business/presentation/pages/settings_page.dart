@@ -135,7 +135,9 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ],
         child: Scaffold(
-          appBar: AppBar(title: Text('simple.settings'.lang)),
+          appBar: AppBreakpoints.isDesktop(context)
+              ? null
+              : AppBar(title: Text('simple.settings'.lang)),
           // الإعدادات كلها ورا صلاحية الإعدادات: الكاشير مابيغيّرش الضريبة
           // ولا الطابعة ولا اللغة، وصاحب المحل له كل الصلاحيات فبيشوفها.
           body: !canDo(context, StaffPermission.settings)
@@ -150,6 +152,25 @@ class _SettingsPageState extends State<SettingsPage> {
                     child: ListView(
                       padding: const EdgeInsets.all(20),
                       children: [
+                        if (AppBreakpoints.isDesktop(context)) ...[
+                          Text(
+                            'الإعدادات',
+                            style: Theme.of(context).textTheme.displaySmall,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'المحل والضريبة والشكل والنسخ الاحتياطي',
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                          ),
+                          const SizedBox(height: 20),
+                        ],
                         // بيانات المحل: قيم قصيرة، فمش بتاخد عرض الصفحة كله.
                         Align(
                           alignment: AlignmentDirectional.centerStart,

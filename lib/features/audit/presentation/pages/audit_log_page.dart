@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:baseet/core/common/breakpoints.dart';
+import 'package:baseet/core/common/widgets/kit/page_frame.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:baseet/core/common/widgets/app_states.dart';
@@ -75,121 +77,131 @@ class _AuditLogPageState extends State<AuditLogPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final wide = AppBreakpoints.isDesktop(context);
     return Scaffold(
-      appBar: AppBar(
-        title: Text('audit.title'.lang),
-        actions: [
-          BlocBuilder<AuditCubit, AuditState>(
-            builder: (context, state) => IconButton(
-              tooltip: 'csv.export'.lang,
-              onPressed:
-                  state.entries.isEmpty ? null : () => _export(state.entries),
-              icon: const Icon(Icons.file_download_outlined),
+      appBar: wide
+          ? null
+          : AppBar(
+              title: Text('audit.title'.lang),
+              actions: [
+                BlocBuilder<AuditCubit, AuditState>(
+                  builder: (context, state) => IconButton(
+                    tooltip: 'csv.export'.lang,
+                    onPressed: state.entries.isEmpty
+                        ? null
+                        : () => _export(state.entries),
+                    icon: const Icon(Icons.file_download_outlined),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'simple.refresh'.lang,
+                  onPressed: _reload,
+                  icon: const Icon(Icons.refresh),
+                ),
+                const SizedBox(width: AppSpacing.s2),
+              ],
             ),
-          ),
-          IconButton(
-            tooltip: 'simple.refresh'.lang,
-            onPressed: _reload,
-            icon: const Icon(Icons.refresh),
-          ),
-          const SizedBox(width: AppSpacing.s2),
-        ],
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1100),
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.s4,
-                  AppSpacing.s3,
-                  AppSpacing.s4,
-                  AppSpacing.s2,
-                ),
-                child: Wrap(
-                  spacing: AppSpacing.s2,
-                  runSpacing: AppSpacing.s2,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    for (final (days, key) in const [
-                      (0, 'audit.range_all'),
-                      (1, 'audit.range_today'),
-                      (7, 'audit.range_week'),
-                      (30, 'audit.range_month'),
-                    ])
-                      ChoiceChip(
-                        label: Text(key.lang),
-                        selected: _rangeDays == days,
-                        onSelected: (_) {
-                          setState(() => _rangeDays = days);
-                          _reload();
-                        },
-                      ),
-                    const SizedBox(width: AppSpacing.s3),
-                    BlocBuilder<StaffCubit, StaffState>(
-                      builder: (context, staffState) => DropdownButton<String?>(
-                        value: _staffFilter,
-                        hint: Text('audit.all_staff'.lang),
-                        items: [
-                          DropdownMenuItem<String?>(
-                            value: null,
-                            child: Text('audit.all_staff'.lang),
-                          ),
-                          for (final staff in staffState.staff)
+      body: PageFrame(
+        title: 'سجل التدقيق',
+        subtitle: 'كل حركة اتسجلت على الجهاز',
+        actions: [],
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1100),
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.s4,
+                    AppSpacing.s3,
+                    AppSpacing.s4,
+                    AppSpacing.s2,
+                  ),
+                  child: Wrap(
+                    spacing: AppSpacing.s2,
+                    runSpacing: AppSpacing.s2,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      for (final (days, key) in const [
+                        (0, 'audit.range_all'),
+                        (1, 'audit.range_today'),
+                        (7, 'audit.range_week'),
+                        (30, 'audit.range_month'),
+                      ])
+                        ChoiceChip(
+                          label: Text(key.lang),
+                          selected: _rangeDays == days,
+                          onSelected: (_) {
+                            setState(() => _rangeDays = days);
+                            _reload();
+                          },
+                        ),
+                      const SizedBox(width: AppSpacing.s3),
+                      BlocBuilder<StaffCubit, StaffState>(
+                        builder: (context, staffState) =>
+                            DropdownButton<String?>(
+                          value: _staffFilter,
+                          hint: Text('audit.all_staff'.lang),
+                          items: [
                             DropdownMenuItem<String?>(
-                              value: staff.id,
-                              child: Text(staff.name),
+                              value: null,
+                              child: Text('audit.all_staff'.lang),
                             ),
-                        ],
-                        onChanged: (value) {
-                          setState(() => _staffFilter = value);
-                          _reload();
-                        },
+                            for (final staff in staffState.staff)
+                              DropdownMenuItem<String?>(
+                                value: staff.id,
+                                child: Text(staff.name),
+                              ),
+                          ],
+                          onChanged: (value) {
+                            setState(() => _staffFilter = value);
+                            _reload();
+                          },
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              Expanded(
-                child: BlocBuilder<AuditCubit, AuditState>(
-                  builder: (context, state) {
-                    if (state.status == AuditStatus.loading &&
-                        state.entries.isEmpty) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-                    if (state.error != null) {
-                      return AppErrorState(
-                        message: state.error!.lang,
-                        onRetry: _reload,
+                Expanded(
+                  child: BlocBuilder<AuditCubit, AuditState>(
+                    builder: (context, state) {
+                      if (state.status == AuditStatus.loading &&
+                          state.entries.isEmpty) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      if (state.error != null) {
+                        return AppErrorState(
+                          message: state.error!.lang,
+                          onRetry: _reload,
+                        );
+                      }
+                      if (state.entries.isEmpty) {
+                        return AppEmptyState(
+                          icon: Icons.history_toggle_off,
+                          title: 'audit.empty'.lang,
+                          subtitle: 'audit.empty_hint'.lang,
+                        );
+                      }
+                      return ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.s4,
+                          AppSpacing.s2,
+                          AppSpacing.s4,
+                          AppSpacing.s6,
+                        ),
+                        itemCount: state.entries.length,
+                        separatorBuilder: (_, __) =>
+                            const SizedBox(height: AppSpacing.s2),
+                        itemBuilder: (context, index) => _AuditRow(
+                          entry: state.entries[index],
+                          color: _tone(state.entries[index].action, theme),
+                        ),
                       );
-                    }
-                    if (state.entries.isEmpty) {
-                      return AppEmptyState(
-                        icon: Icons.history_toggle_off,
-                        title: 'audit.empty'.lang,
-                        subtitle: 'audit.empty_hint'.lang,
-                      );
-                    }
-                    return ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.s4,
-                        AppSpacing.s2,
-                        AppSpacing.s4,
-                        AppSpacing.s6,
-                      ),
-                      itemCount: state.entries.length,
-                      separatorBuilder: (_, __) =>
-                          const SizedBox(height: AppSpacing.s2),
-                      itemBuilder: (context, index) => _AuditRow(
-                        entry: state.entries[index],
-                        color: _tone(state.entries[index].action, theme),
-                      ),
-                    );
-                  },
+                    },
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

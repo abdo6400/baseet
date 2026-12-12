@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:baseet/core/common/widgets/kit/page_frame.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -57,145 +58,154 @@ class _ShiftsPageState extends State<ShiftsPage> {
   Widget build(BuildContext context) {
     final wide = AppBreakpoints.isDesktop(context);
     return Scaffold(
-      appBar: AppBar(
-        title: Text('shift.title'.lang),
-        actions: [
-          IconButton(
-            tooltip: 'simple.refresh'.lang,
-            onPressed: () => context.read<ShiftsCubit>().load(),
-            icon: const Icon(Icons.refresh),
-          ),
-          const SizedBox(width: AppSpacing.s2),
-        ],
-      ),
-      body: BlocConsumer<ShiftsCubit, ShiftsState>(
-        listenWhen: (previous, current) => current.error != previous.error,
-        listener: (context, state) {
-          if (state.error != null) {
-            ScaffoldMessenger.of(context)
-                .showSnackBar(SnackBar(content: Text(state.error!.lang)));
-          }
-        },
-        builder: (context, state) {
-          if (state.status == ShiftsStatus.loading && state.history.isEmpty) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final current = state.current;
-          final history = state.history.where((s) => !s.isOpen).toList();
+      appBar: wide
+          ? null
+          : AppBar(
+              title: Text('shift.title'.lang),
+              actions: [
+                IconButton(
+                  tooltip: 'simple.refresh'.lang,
+                  onPressed: () => context.read<ShiftsCubit>().load(),
+                  icon: const Icon(Icons.refresh),
+                ),
+                const SizedBox(width: AppSpacing.s2),
+              ],
+            ),
+      body: PageFrame(
+        title: 'الورديات',
+        subtitle: 'فتح وقفل الدرج ومتابعة الفروق',
+        actions: [],
+        child: BlocConsumer<ShiftsCubit, ShiftsState>(
+          listenWhen: (previous, current) => current.error != previous.error,
+          listener: (context, state) {
+            if (state.error != null) {
+              ScaffoldMessenger.of(context)
+                  .showSnackBar(SnackBar(content: Text(state.error!.lang)));
+            }
+          },
+          builder: (context, state) {
+            if (state.status == ShiftsStatus.loading && state.history.isEmpty) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final current = state.current;
+            final history = state.history.where((s) => !s.isOpen).toList();
 
-          return Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1100),
-              child: ListView(
-                padding: const EdgeInsets.all(AppSpacing.s4),
-                children: [
-                  if (current == null || !current.isOpen)
-                    _NoShiftCard(onOpen: _open)
-                  else
-                    _CurrentShiftCard(
-                      shift: current,
-                      totals: state.currentTotals,
-                      onClose: () => _close(current, state.currentTotals),
-                      onDetails: () => context.push(
-                        AppRoutes.shiftDetailPath(current.id),
-                        extra: current,
+            return Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1100),
+                child: ListView(
+                  padding: const EdgeInsets.all(AppSpacing.s4),
+                  children: [
+                    if (current == null || !current.isOpen)
+                      _NoShiftCard(onOpen: _open)
+                    else
+                      _CurrentShiftCard(
+                        shift: current,
+                        totals: state.currentTotals,
+                        onClose: () => _close(current, state.currentTotals),
+                        onDetails: () => context.push(
+                          AppRoutes.shiftDetailPath(current.id),
+                          extra: current,
+                        ),
                       ),
+                    const SizedBox(height: AppSpacing.s5),
+                    Text(
+                      'shift.history'.lang,
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleSmall
+                          ?.copyWith(fontWeight: FontWeight.w700),
                     ),
-                  const SizedBox(height: AppSpacing.s5),
-                  Text(
-                    'shift.history'.lang,
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: AppSpacing.s2),
-                  if (history.isEmpty)
-                    SizedBox(
-                      height: 220,
-                      child: AppEmptyState(
-                        icon: Icons.history,
-                        title: 'shift.no_history'.lang,
-                      ),
-                    )
-                  else if (wide)
-                    AppDataTable(
-                      fillHeight: false,
-                      onRowTap: (index) => context.push(
-                        AppRoutes.shiftDetailPath(history[index].id),
-                        extra: history[index],
-                      ),
-                      columns: [
-                        AppTableColumn(label: 'shift.staff'.lang, flex: 3),
-                        AppTableColumn(label: 'shift.opened_at'.lang, flex: 3),
-                        AppTableColumn(label: 'shift.closed_at'.lang, flex: 3),
-                        AppTableColumn(
-                          label: 'shift.counted_cash'.lang,
-                          flex: 2,
-                          align: TextAlign.end,
+                    const SizedBox(height: AppSpacing.s2),
+                    if (history.isEmpty)
+                      SizedBox(
+                        height: 220,
+                        child: AppEmptyState(
+                          icon: Icons.history,
+                          title: 'shift.no_history'.lang,
                         ),
-                        AppTableColumn(
-                          label: 'shift.difference'.lang,
-                          flex: 2,
-                          align: TextAlign.end,
+                      )
+                    else if (wide)
+                      AppDataTable(
+                        fillHeight: false,
+                        onRowTap: (index) => context.push(
+                          AppRoutes.shiftDetailPath(history[index].id),
+                          extra: history[index],
                         ),
-                      ],
-                      rows: [
-                        for (final shift in history)
-                          [
-                            Text(shift.staffName),
-                            Text(
-                              '${formatArabicDate(shift.openedAt)} '
-                              '${formatArabicTime(shift.openedAt)}',
-                            ),
-                            Text(
-                              shift.closedAt == null
-                                  ? '—'
-                                  : '${formatArabicDate(shift.closedAt!)} '
-                                      '${formatArabicTime(shift.closedAt!)}',
-                            ),
-                            Text(
-                              (shift.countedCash ?? 0).money,
-                              textAlign: TextAlign.end,
-                            ),
-                            Text(
-                              (shift.difference ?? 0).money,
-                              textAlign: TextAlign.end,
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                color: (shift.difference ?? 0) == 0
-                                    ? null
-                                    : Theme.of(context).colorScheme.error,
+                        columns: [
+                          AppTableColumn(label: 'shift.staff'.lang, flex: 3),
+                          AppTableColumn(
+                              label: 'shift.opened_at'.lang, flex: 3),
+                          AppTableColumn(
+                              label: 'shift.closed_at'.lang, flex: 3),
+                          AppTableColumn(
+                            label: 'shift.counted_cash'.lang,
+                            flex: 2,
+                            align: TextAlign.end,
+                          ),
+                          AppTableColumn(
+                            label: 'shift.difference'.lang,
+                            flex: 2,
+                            align: TextAlign.end,
+                          ),
+                        ],
+                        rows: [
+                          for (final shift in history)
+                            [
+                              Text(shift.staffName),
+                              Text(
+                                '${formatArabicDate(shift.openedAt)} '
+                                '${formatArabicTime(shift.openedAt)}',
+                              ),
+                              Text(
+                                shift.closedAt == null
+                                    ? '—'
+                                    : '${formatArabicDate(shift.closedAt!)} '
+                                        '${formatArabicTime(shift.closedAt!)}',
+                              ),
+                              Text(
+                                (shift.countedCash ?? 0).money,
+                                textAlign: TextAlign.end,
+                              ),
+                              Text(
+                                (shift.difference ?? 0).money,
+                                textAlign: TextAlign.end,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: (shift.difference ?? 0) == 0
+                                      ? null
+                                      : Theme.of(context).colorScheme.error,
+                                ),
+                              ),
+                            ],
+                        ],
+                      )
+                    else
+                      Column(
+                        children: [
+                          for (final shift in history)
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(shift.staffName),
+                              subtitle: Text(
+                                '${formatArabicDate(shift.openedAt)} · '
+                                'جرد ${(shift.countedCash ?? 0).money}',
+                              ),
+                              trailing: Text((shift.difference ?? 0).money),
+                              onTap: () => context.push(
+                                AppRoutes.shiftDetailPath(shift.id),
+                                extra: shift,
                               ),
                             ),
-                          ],
-                      ],
-                    )
-                  else
-                    Column(
-                      children: [
-                        for (final shift in history)
-                          ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(shift.staffName),
-                            subtitle: Text(
-                              '${formatArabicDate(shift.openedAt)} · '
-                              'جرد ${(shift.countedCash ?? 0).money}',
-                            ),
-                            trailing: Text((shift.difference ?? 0).money),
-                            onTap: () => context.push(
-                              AppRoutes.shiftDetailPath(shift.id),
-                              extra: shift,
-                            ),
-                          ),
-                      ],
-                    ),
-                  const SizedBox(height: AppSpacing.s6),
-                ],
+                        ],
+                      ),
+                    const SizedBox(height: AppSpacing.s6),
+                  ],
+                ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

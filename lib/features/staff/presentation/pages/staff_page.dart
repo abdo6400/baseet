@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:baseet/core/common/widgets/kit/page_frame.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:baseet/core/common/breakpoints.dart';
@@ -88,54 +89,61 @@ class _StaffPageState extends State<StaffPage> {
   Widget build(BuildContext context) {
     final wide = AppBreakpoints.isDesktop(context);
     return Scaffold(
-      appBar: AppBar(
-        title: Text('staff.title'.lang),
-        actions: [
-          IconButton(
-            tooltip: 'staff.add'.lang,
-            onPressed: _add,
-            icon: const Icon(Icons.person_add_alt_1),
-          ),
-          const SizedBox(width: AppSpacing.s2),
-        ],
-      ),
-      body: BlocBuilder<StaffCubit, StaffState>(
-        builder: (context, state) {
-          if (state.status == StaffStatus.loading && state.staff.isEmpty) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          return Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1000),
-              child: state.staff.isEmpty
-                  ? AppEmptyState(
-                      icon: Icons.people_outline,
-                      title: 'staff.empty'.lang,
-                      action: AppButton(
-                        text: 'staff.add'.lang,
-                        onPressed: _add,
-                        width: 220,
-                      ),
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.all(AppSpacing.s4),
-                      itemCount: state.staff.length,
-                      separatorBuilder: (_, __) =>
-                          const SizedBox(height: AppSpacing.s2),
-                      itemBuilder: (context, index) {
-                        final staff = state.staff[index];
-                        return _StaffCard(
-                          staff: staff,
-                          wide: wide,
-                          onEdit: () => _edit(staff),
-                          onDelete: () => _delete(staff),
-                          onSignIn: () => _signIn(staff),
-                        );
-                      },
-                    ),
+      appBar: wide
+          ? null
+          : AppBar(
+              title: Text('staff.title'.lang),
+              actions: [
+                IconButton(
+                  tooltip: 'staff.add'.lang,
+                  onPressed: _add,
+                  icon: const Icon(Icons.person_add_alt_1),
+                ),
+                const SizedBox(width: AppSpacing.s2),
+              ],
             ),
-          );
-        },
+      body: PageFrame(
+        title: 'الموظفين',
+        subtitle: 'الأدوار والصلاحيات ومين شغال على الجهاز',
+        actions: [],
+        child: BlocBuilder<StaffCubit, StaffState>(
+          builder: (context, state) {
+            if (state.status == StaffStatus.loading && state.staff.isEmpty) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            return Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1000),
+                child: state.staff.isEmpty
+                    ? AppEmptyState(
+                        icon: Icons.people_outline,
+                        title: 'staff.empty'.lang,
+                        action: AppButton(
+                          text: 'staff.add'.lang,
+                          onPressed: _add,
+                          width: 220,
+                        ),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.all(AppSpacing.s4),
+                        itemCount: state.staff.length,
+                        separatorBuilder: (_, __) =>
+                            const SizedBox(height: AppSpacing.s2),
+                        itemBuilder: (context, index) {
+                          final staff = state.staff[index];
+                          return _StaffCard(
+                            staff: staff,
+                            wide: wide,
+                            onEdit: () => _edit(staff),
+                            onDelete: () => _delete(staff),
+                            onSignIn: () => _signIn(staff),
+                          );
+                        },
+                      ),
+              ),
+            );
+          },
+        ),
       ),
     );
   }

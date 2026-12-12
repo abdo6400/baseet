@@ -3,12 +3,14 @@ import 'package:baseet/core/common/breakpoints.dart';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:baseet/core/theme/tokens/app_semantic_colors.dart';
+import 'package:baseet/core/common/widgets/kit/app_card.dart';
+import 'package:baseet/core/common/widgets/kit/page_frame.dart';
 import 'package:go_router/go_router.dart';
 import 'package:baseet/app/router/app_routes.dart';
 import 'package:baseet/core/common/widgets/app_states.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:baseet/core/common/widgets/app_data_table.dart';
-import 'package:baseet/core/common/widgets/app_stat_tile.dart';
 import 'package:baseet/core/common/widgets/icon/app_icon.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/core/utils/app_icons.dart';
@@ -42,124 +44,141 @@ class _ReportsPageState extends State<ReportsPage> {
     final theme = Theme.of(context);
     final wide = AppBreakpoints.isDesktop(context);
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: Text('simple.reports'.lang),
+      appBar: wide
+          ? null
+          : AppBar(
+              automaticallyImplyLeading: false,
+              title: Text('simple.reports'.lang),
+              actions: [
+                IconButton(
+                  tooltip: 'eod.title'.lang,
+                  onPressed: () => context.push(AppRoutes.endOfDay),
+                  icon: const Icon(Icons.today_outlined),
+                ),
+                IconButton(
+                  tooltip: 'tax.report_title'.lang,
+                  onPressed: () => context.push(AppRoutes.taxReport),
+                  icon: const Icon(Icons.percent),
+                ),
+                IconButton(
+                  tooltip: 'simple.refresh'.lang,
+                  onPressed: () => context.read<ReportsBloc>().add(
+                        const LoadReportsSummaryEvent(),
+                      ),
+                  icon: AppIcon(AppIcons.refresh),
+                ),
+              ],
+            ),
+      body: PageFrame(
+        title: 'التقارير',
+        subtitle: 'ملخص الفترة والأصناف الأكثر بيعًا',
         actions: [
-          IconButton(
-            tooltip: 'eod.title'.lang,
-            onPressed: () => context.push(AppRoutes.endOfDay),
-            icon: const Icon(Icons.today_outlined),
-          ),
-          IconButton(
-            tooltip: 'tax.report_title'.lang,
-            onPressed: () => context.push(AppRoutes.taxReport),
-            icon: const Icon(Icons.percent),
-          ),
-          IconButton(
-            tooltip: 'simple.refresh'.lang,
-            onPressed: () => context.read<ReportsBloc>().add(
-                  const LoadReportsSummaryEvent(),
-                ),
-            icon: AppIcon(AppIcons.refresh),
-          ),
+          OutlinedButton.icon(
+              onPressed: () => context.push(AppRoutes.endOfDay),
+              icon: const AppIcon(AppIcons.receipt, size: 17),
+              label: Text('eod.title'.lang)),
+          FilledButton.icon(
+              onPressed: () => context.push(AppRoutes.taxReport),
+              icon: const AppIcon(AppIcons.percent, size: 17),
+              label: Text('tax.report_title'.lang))
         ],
-      ),
-      body: BlocBuilder<ReportsBloc, ReportsState>(
-        builder: (context, state) {
-          final summary = state.summary;
-          return Center(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: wide ? 1200 : 960),
-              child: ListView(
-                padding: EdgeInsets.fromLTRB(
-                  AppSpacing.s4,
-                  AppSpacing.s3,
-                  AppSpacing.s4,
-                  wide ? AppSpacing.s4 : 96,
-                ),
-                children: [
-                  Row(
-                    children: [
-                      for (final period in ReportPeriod.values) ...[
-                        ChoiceChip(
-                          label: Text('simple.period_${period.name}'.lang),
-                          selected: period == state.period,
-                          onSelected: (_) => context.read<ReportsBloc>().add(
-                                LoadReportsSummaryEvent(period: period),
+        child: BlocBuilder<ReportsBloc, ReportsState>(
+          builder: (context, state) {
+            final summary = state.summary;
+            return Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: wide ? 1200 : 960),
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpacing.s4,
+                    AppSpacing.s3,
+                    AppSpacing.s4,
+                    wide ? AppSpacing.s4 : 96,
+                  ),
+                  children: [
+                    Row(
+                      children: [
+                        for (final period in ReportPeriod.values) ...[
+                          ChoiceChip(
+                            label: Text('simple.period_${period.name}'.lang),
+                            selected: period == state.period,
+                            onSelected: (_) => context.read<ReportsBloc>().add(
+                                  LoadReportsSummaryEvent(period: period),
+                                ),
+                          ),
+                          const SizedBox(width: AppSpacing.s2),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.s3),
+                    if (state.status == ReportsStatus.loading &&
+                        summary == null)
+                      const SizedBox(height: 320, child: AppLoadingState()),
+                    if (state.errorMessage != null)
+                      SizedBox(
+                        height: 240,
+                        child: AppErrorState(
+                          message: state.errorMessage!.lang,
+                          onRetry: () => context.read<ReportsBloc>().add(
+                                const LoadReportsSummaryEvent(),
                               ),
                         ),
-                        const SizedBox(width: AppSpacing.s2),
+                      ),
+                    if (summary != null) ...[
+                      _Stats(summary: summary, wide: wide),
+                      const SizedBox(height: AppSpacing.s4),
+                      if (wide)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              flex: 3,
+                              child: _TopProducts(summary: summary, wide: true),
+                            ),
+                            const SizedBox(width: AppSpacing.s4),
+                            Expanded(
+                              flex: 2,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _InfoRow(
+                                    label: 'simple.invoice_count'.lang,
+                                    value: '${summary.totalInvoicesCount}',
+                                  ),
+                                  const SizedBox(height: AppSpacing.s2),
+                                  Text(
+                                    'simple.profit_hint'.lang,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        )
+                      else ...[
+                        _TopProducts(summary: summary, wide: false),
+                        const SizedBox(height: AppSpacing.s3),
+                        _InfoRow(
+                          label: 'simple.invoice_count'.lang,
+                          value: '${summary.totalInvoicesCount}',
+                        ),
+                        const SizedBox(height: AppSpacing.s2),
+                        Text(
+                          'simple.profit_hint'.lang,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
                       ],
                     ],
-                  ),
-                  const SizedBox(height: AppSpacing.s3),
-                  if (state.status == ReportsStatus.loading && summary == null)
-                    const SizedBox(height: 320, child: AppLoadingState()),
-                  if (state.errorMessage != null)
-                    SizedBox(
-                      height: 240,
-                      child: AppErrorState(
-                        message: state.errorMessage!.lang,
-                        onRetry: () => context.read<ReportsBloc>().add(
-                              const LoadReportsSummaryEvent(),
-                            ),
-                      ),
-                    ),
-                  if (summary != null) ...[
-                    _Stats(summary: summary, wide: wide),
-                    const SizedBox(height: AppSpacing.s4),
-                    if (wide)
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            flex: 3,
-                            child: _TopProducts(summary: summary, wide: true),
-                          ),
-                          const SizedBox(width: AppSpacing.s4),
-                          Expanded(
-                            flex: 2,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                _InfoRow(
-                                  label: 'simple.invoice_count'.lang,
-                                  value: '${summary.totalInvoicesCount}',
-                                ),
-                                const SizedBox(height: AppSpacing.s2),
-                                Text(
-                                  'simple.profit_hint'.lang,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      )
-                    else ...[
-                      _TopProducts(summary: summary, wide: false),
-                      const SizedBox(height: AppSpacing.s3),
-                      _InfoRow(
-                        label: 'simple.invoice_count'.lang,
-                        value: '${summary.totalInvoicesCount}',
-                      ),
-                      const SizedBox(height: AppSpacing.s2),
-                      Text(
-                        'simple.profit_hint'.lang,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
@@ -172,34 +191,45 @@ class _Stats extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppSemanticColors.of(context);
     final tiles = [
-      AppStatTile(
+      StatBlock(
         label: 'simple.total_sales'.lang,
-        value: summary.totalSales.money,
-        icon: Icons.point_of_sale_outlined,
+        value: MoneyText(summary.totalSales, size: 22),
+        icon: AppIcons.pos,
+        compact: true,
       ),
-      AppStatTile(
-        label: 'simple.returns_total'.lang,
-        value: summary.returnsTotal.money,
-        icon: Icons.assignment_return_outlined,
-        tone: AppStatTone.debt,
-      ),
-      AppStatTile(
+      StatBlock(
         label: 'simple.cash_sales'.lang,
-        value: summary.cashSales.money,
-        icon: Icons.payments_outlined,
-        tone: AppStatTone.normal,
+        value: MoneyText(summary.cashSales, size: 22),
+        icon: AppIcons.payments,
+        tone: StatTone.success,
+        compact: true,
       ),
-      AppStatTile(
+      StatBlock(
         label: 'simple.credit_sales'.lang,
-        value: summary.debtSales.money,
-        icon: Icons.account_balance_wallet_outlined,
-        tone: AppStatTone.debt,
+        value: MoneyText(summary.debtSales, size: 22),
+        icon: AppIcons.wallet,
+        tone: StatTone.danger,
+        compact: true,
       ),
-      AppStatTile(
+      StatBlock(
+        label: 'simple.returns_total'.lang,
+        value: MoneyText(summary.returnsTotal, size: 22),
+        icon: AppIcons.receipt,
+        tone: StatTone.warning,
+        compact: true,
+      ),
+      StatBlock(
         label: 'simple.estimated_profit'.lang,
-        value: summary.netProfit.money,
-        icon: Icons.trending_up,
+        value: MoneyText(
+          summary.netProfit,
+          size: 22,
+          color: colors.success,
+        ),
+        icon: AppIcons.trendingUp,
+        tone: StatTone.success,
+        compact: true,
       ),
     ];
     if (!wide) {
@@ -212,14 +242,16 @@ class _Stats extends StatelessWidget {
         ],
       );
     }
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (var i = 0; i < tiles.length; i++) ...[
-          if (i > 0) const SizedBox(width: AppSpacing.s3),
-          Expanded(child: tiles[i]),
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < tiles.length; i++) ...[
+            if (i > 0) const SizedBox(width: AppSpacing.s3),
+            Expanded(child: tiles[i]),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
