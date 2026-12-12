@@ -24,6 +24,7 @@ import 'package:baseet/features/pos/presentation/blocs/catalog/pos_catalog_event
 import 'package:baseet/features/pos/presentation/blocs/catalog/pos_catalog_state.dart';
 import 'package:baseet/features/pos/presentation/widgets/pos_backup_line.dart';
 import 'package:baseet/features/pos/presentation/widgets/pos_cart_line.dart';
+import 'package:baseet/core/common/widgets/kit/app_card.dart';
 import 'package:baseet/core/utils/money.dart';
 
 /// كاشير الديسكتوب: بحث في النص، Enter يضيف أول نتيجة، F2 دفع، F4 يرجع للبحث.
@@ -790,14 +791,12 @@ class _CartPanel extends StatelessWidget {
                         PulseOnChange(
                           value: cart.totalPrice,
                           scale: 1.06,
-                          child: Text(
-                            cart.totalPrice.price,
-                            style: theme.textTheme.displaySmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              height: 1.2,
-                              color: theme.colorScheme.onPrimary,
-                              fontFeatures: [ui.FontFeature.tabularFigures()],
-                            ),
+                          child: MoneyText(
+                            cart.totalPrice,
+                            size: 26,
+                            color: theme.colorScheme.tertiary,
+                            currencyColor: theme.colorScheme.onPrimary
+                                .withValues(alpha: 0.55),
                           ),
                         ),
                       ],
@@ -807,8 +806,8 @@ class _CartPanel extends StatelessWidget {
                       height: 48,
                       child: FilledButton(
                         style: FilledButton.styleFrom(
-                          backgroundColor: theme.colorScheme.onPrimary,
-                          foregroundColor: theme.colorScheme.primary,
+                          backgroundColor: theme.colorScheme.tertiary,
+                          foregroundColor: theme.colorScheme.onPrimary,
                           // المقفول مايكونش أخضر على أخضر: أبيض شفاف
                           // ونصه أبيض باهت، فيفضل مقروء إنه زرار مش متاح.
                           disabledBackgroundColor: theme.colorScheme.onPrimary
@@ -826,7 +825,7 @@ class _CartPanel extends StatelessWidget {
                         child: Text(
                           'simple.checkout'.lang,
                           style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.primary,
+                            color: theme.colorScheme.onPrimary,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
