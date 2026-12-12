@@ -11,6 +11,8 @@ import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/core/utils/app_icons.dart';
 import 'package:baseet/app/router/app_routes.dart';
 import 'package:baseet/core/common/widgets/app_data_table.dart';
+import 'package:baseet/core/common/widgets/kit/app_card.dart';
+import 'package:baseet/core/common/widgets/kit/page_frame.dart';
 import 'package:baseet/core/theme/tokens/app_radius.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
 import 'package:baseet/features/catalog/domain/entities/product_entity.dart';
@@ -36,25 +38,28 @@ class _ProductsPageState extends State<ProductsPage> {
   Widget build(BuildContext context) {
     final wide = AppBreakpoints.isDesktop(context);
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: Text('simple.products'.lang),
-        actions: [
-          IconButton(
-            tooltip: 'stock.title'.lang,
-            onPressed: () => context.push(AppRoutes.stockMovements),
-            icon: const Icon(Icons.swap_vert),
-          ),
-          IconButton(
-            tooltip: 'simple.refresh'.lang,
-            onPressed: () => context.read<BusinessCubit>().load(),
-            icon: AppIcon(AppIcons.refresh),
-          ),
-        ],
-      ),
+      appBar: wide
+          ? null
+          : AppBar(
+              automaticallyImplyLeading: false,
+              title: Text('simple.products'.lang),
+              actions: [
+                IconButton(
+                  tooltip: 'stock.title'.lang,
+                  onPressed: () => context.push(AppRoutes.stockMovements),
+                  icon: const AppIcon(AppIcons.inventory),
+                ),
+                IconButton(
+                  tooltip: 'simple.refresh'.lang,
+                  onPressed: () => context.read<BusinessCubit>().load(),
+                  icon: const AppIcon(AppIcons.refresh),
+                ),
+              ],
+            ),
       body: BlocBuilder<BusinessCubit, BusinessState>(
         builder: (context, state) {
-          final products = state.data.products
+          final all = state.data.products;
+          final products = all
               .where(
                 (p) =>
                     (!lowOnly || p.isLowStock) &&
@@ -62,46 +67,55 @@ class _ProductsPageState extends State<ProductsPage> {
                         p.barcode.contains(query)),
               )
               .toList();
-          return Center(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: wide ? 1200 : 960),
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  AppSpacing.s4,
-                  AppSpacing.s3,
-                  AppSpacing.s4,
-                  wide ? AppSpacing.s4 : 96,
+          final lowCount = all.where((p) => p.isLowStock).length;
+
+          return PageFrame(
+            title: 'الأصناف',
+            subtitle:
+                '${arabicNumber(all.length)} صنف · ${arabicNumber(lowCount)} قارب على النفاد',
+            actions: [
+              OutlinedButton.icon(
+                onPressed: () => context.push(AppRoutes.stockMovements),
+                icon: const AppIcon(AppIcons.inventory, size: 17),
+                label: const Text('حركة المخزون'),
+              ),
+              FilledButton.icon(
+                onPressed: () => openProductEditor(context),
+                icon: const AppIcon(AppIcons.add, size: 18),
+                label: Text('simple.add_product'.lang),
+              ),
+            ],
+            child: Column(
+              children: [
+                _Header(
+                  query: query,
+                  lowOnly: lowOnly,
+                  count: products.length,
+                  onQuery: (value) => setState(() => query = value),
+                  onLowOnly: (value) => setState(() => lowOnly = value),
                 ),
-                child: Column(
-                  children: [
-                    _Header(
-                      query: query,
-                      lowOnly: lowOnly,
-                      count: products.length,
-                      onQuery: (value) => setState(() => query = value),
-                      onLowOnly: (value) => setState(() => lowOnly = value),
+                if (state.loading && products.isEmpty)
+                  const SizedBox(height: 320, child: AppLoadingState()),
+                if (state.error != null)
+                  SizedBox(
+                    height: 240,
+                    child: AppErrorState(
+                      message: state.error!.lang,
+                      onRetry: () => context.read<BusinessCubit>().load(),
                     ),
-                    if (state.loading && products.isEmpty)
-                      const SizedBox(height: 320, child: AppLoadingState()),
-                    if (state.error != null)
-                      SizedBox(
-                        height: 240,
-                        child: AppErrorState(
-                          message: state.error!.lang,
-                          onRetry: () => context.read<BusinessCubit>().load(),
-                        ),
-                      ),
-                    const SizedBox(height: AppSpacing.s3),
-                    Expanded(
-                      child: products.isEmpty
-                          ? _EmptyProducts(query: query.isEmpty ? null : query)
-                          : wide
+                  ),
+                const SizedBox(height: AppSpacing.s3),
+                Expanded(
+                  child: products.isEmpty
+                      ? _EmptyProducts(query: query.isEmpty ? null : query)
+                      : AppCard(
+                          padding: EdgeInsets.zero,
+                          child: wide
                               ? _ProductsTable(products: products)
                               : _ProductsCards(products: products),
-                    ),
-                  ],
+                        ),
                 ),
-              ),
+              ],
             ),
           );
         },
@@ -127,33 +141,6 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final search = TextField(
-      decoration: InputDecoration(
-        isDense: true,
-        prefixIcon: AppIcon(AppIcons.search),
-        hintText: 'simple.product_search'.lang,
-      ),
-      onChanged: onQuery,
-    );
-    // شيبسين زي الرئيسية: «الكل» هو الافتراضي، وجنبه فلتر النواقص.
-    final filter = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _FilterPill(
-          label: 'الكل',
-          selected: !lowOnly,
-          onTap: () => onLowOnly(false),
-        ),
-        const SizedBox(width: AppSpacing.s2),
-        _FilterPill(
-          label: 'simple.low_stock'.lang,
-          selected: lowOnly,
-          onTap: () => onLowOnly(true),
-        ),
-      ],
-    );
-    // العربي بيفرّق بين الواحد والجمع، فمفيش «٦ المنتجات».
     final productsLabel = count == 0
         ? 'مفيش منتجات'
         : count == 1
@@ -161,47 +148,31 @@ class _Header extends StatelessWidget {
             : count <= 10
                 ? '${arabicNumber(count)} أصناف'
                 : '${arabicNumber(count)} صنف';
-    final countText = Text(
-      productsLabel,
-      style: theme.textTheme.bodySmall?.copyWith(
-        color: theme.colorScheme.onSurfaceVariant,
+
+    return PageToolbar(
+      search: TextField(
+        decoration: InputDecoration(
+          isDense: true,
+          prefixIcon: const AppIcon(AppIcons.search, size: 18),
+          prefixIconConstraints:
+              const BoxConstraints(minWidth: 40, minHeight: 40),
+          hintText: 'simple.product_search'.lang,
+        ),
+        onChanged: onQuery,
       ),
-    );
-    final addButton = FilledButton.icon(
-      onPressed: () => openProductEditor(context),
-      icon: AppIcon(AppIcons.add, size: 18),
-      label: Text('simple.add_product'.lang),
-    );
-    return LayoutBuilder(
-      builder: (context, box) {
-        // الموبايل: البحث لوحده فوق، وأدوات الفلترة تحته.
-        if (box.maxWidth < 700) {
-          return Column(
-            children: [
-              search,
-              const SizedBox(height: AppSpacing.s2),
-              Row(
-                children: [
-                  filter,
-                  const SizedBox(width: AppSpacing.s2),
-                  countText,
-                ],
-              ),
-            ],
-          );
-        }
-        return Row(
-          children: [
-            SizedBox(width: 280, child: search),
-            const SizedBox(width: AppSpacing.s2),
-            filter,
-            const SizedBox(width: AppSpacing.s3),
-            countText,
-            const Spacer(),
-            addButton,
-          ],
-        );
-      },
+      filters: [
+        FilterPill(
+          label: 'الكل',
+          selected: !lowOnly,
+          onTap: () => onLowOnly(false),
+        ),
+        FilterPill(
+          label: 'simple.low_stock'.lang,
+          selected: lowOnly,
+          onTap: () => onLowOnly(true),
+        ),
+      ],
+      count: productsLabel,
     );
   }
 }
@@ -279,22 +250,17 @@ class _ProductsTable extends StatelessWidget {
               ],
             ),
             // الحالة بلون: أحمر خلص، برتقالي قرب يخلص، رمادي متوفر.
-            Text(
-              product.stockQuantity <= 0
+            StatusChip(
+              label: product.stockQuantity <= 0
                   ? 'خلص'
                   : product.isLowStock
                       ? 'قرب يخلص'
                       : 'متوفر',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: product.stockQuantity <= 0
-                    ? theme.colorScheme.error
-                    : product.isLowStock
-                        ? theme.colorScheme.tertiary
-                        : theme.colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w600,
-              ),
+              tone: product.stockQuantity <= 0
+                  ? ChipTone.danger
+                  : product.isLowStock
+                      ? ChipTone.warning
+                      : ChipTone.neutral,
             ),
           ],
       ],
@@ -435,49 +401,3 @@ class _EmptyProducts extends StatelessWidget {
 }
 
 /// شيبس فلتر محايد: المختار تعبئة خضراء فاتحة، زي شيبس الفواتير.
-class _FilterPill extends StatelessWidget {
-  const _FilterPill({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Material(
-      color: selected ? scheme.primary.withValues(alpha: 0.10) : scheme.surface,
-      borderRadius: BorderRadius.circular(10),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.s3,
-            vertical: 6,
-          ),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: selected
-                  ? scheme.primary.withValues(alpha: 0.45)
-                  : scheme.outlineVariant,
-            ),
-          ),
-          child: Text(
-            label,
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: selected ? scheme.primary : scheme.onSurface,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:baseet/core/theme/tokens/app_radius.dart';
+import 'package:baseet/core/common/widgets/icon/app_icon.dart';
 import 'package:baseet/core/theme/tokens/app_spacing.dart';
 
 /// عمود في جدول الديسكتوب.
@@ -14,8 +15,8 @@ class AppTableColumn {
   });
 }
 
-/// جدول بيانات لكثافة الديسكتوب: سطور قصيرة، هيدر ثابت، والصف كله بيتضغط.
-/// الموبايل بيفضل بالكروت، والجدول ده للشاشات الواسعة بس.
+/// جدول بيانات لكثافة الديسكتوب: هيدر ثابت بسطر واحد، سطور ٤٤ بكسل،
+/// والصف كله بيتضغط. الموبايل بيفضل بالكروت، والجدول ده للشاشات الواسعة بس.
 class AppDataTable extends StatelessWidget {
   final List<AppTableColumn> columns;
   final List<List<Widget>> rows;
@@ -26,7 +27,7 @@ class AppDataTable extends StatelessWidget {
   /// false: الجدول بياخد طوله على قد سطوره، للاستخدام جوه صفحة بتسكرول.
   final bool fillHeight;
 
-  /// كثافة أعلى: سطر أقصر، مناسب لشاشة الديسكتوب الواسعة.
+  /// كثافة أعلى: سطر أقصر، مناسب للشاشات الصغيرة على الديسكتوب.
   final bool dense;
 
   const AppDataTable({
@@ -41,108 +42,140 @@ class AppDataTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     if (rows.isEmpty) {
       return emptyState ?? const SizedBox.shrink();
     }
     return Column(
       children: [
-        Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.s4,
-            vertical: AppSpacing.s3,
-          ),
-          decoration: BoxDecoration(
-            // هيدر رمادي محايد: الأخضر محجوز للأكشن الأساسي.
-            color: theme.colorScheme.onSurface.withValues(alpha: 0.045),
-            borderRadius: BorderRadius.circular(AppRadius.md),
-          ),
-          child: Row(
-            children: [
-              for (final column in columns)
-                Expanded(
-                  flex: column.flex,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.s2,
-                    ),
-                    child: Text(
-                      column.label,
-                      textAlign: column.align,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.s1),
+        _Header(columns: columns),
         if (fillHeight) Expanded(child: _body(context)) else _body(context),
       ],
     );
   }
 
   Widget _body(BuildContext context) {
+    final height = dense ? 42.0 : 48.0;
     if (!fillHeight) {
-      // مفيش سكرول داخلي: الصفحة اللي حواليه هي اللي بتسكرول.
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (var i = 0; i < rows.length; i++) ...[
-            if (i > 0) _divider(context),
-            _row(context, i),
-          ],
+          for (var i = 0; i < rows.length; i++)
+            _Row(
+              cells: rows[i],
+              columns: columns,
+              height: height,
+              showDivider: i != rows.length - 1,
+              onTap: onRowTap == null ? null : () => onRowTap!(i),
+            ),
         ],
       );
     }
-    return ListView.separated(
+    return ListView.builder(
       itemCount: rows.length,
-      separatorBuilder: (_, __) => _divider(context),
-      itemBuilder: (context, index) => _row(context, index),
+      itemBuilder: (context, index) => _Row(
+        cells: rows[index],
+        columns: columns,
+        height: height,
+        showDivider: index != rows.length - 1,
+        onTap: onRowTap == null ? null : () => onRowTap!(index),
+      ),
     );
   }
+}
 
-  Widget _divider(BuildContext context) =>
-      Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant);
+class _Header extends StatelessWidget {
+  const _Header({required this.columns});
 
-  Widget _row(BuildContext context, int index) {
+  final List<AppTableColumn> columns;
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final row = rows[index];
+    final scheme = theme.colorScheme;
+    return Container(
+      height: 36,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s3),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
+      ),
+      child: Row(
+        children: [
+          for (final column in columns)
+            Expanded(
+              flex: column.flex,
+              child: Align(
+                alignment: column.align == TextAlign.end
+                    ? AlignmentDirectional.centerEnd
+                    : AlignmentDirectional.centerStart,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Text(
+                    column.label,
+                    textAlign: column.align,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
+  const _Row({
+    required this.cells,
+    required this.columns,
+    required this.height,
+    required this.showDivider,
+    this.onTap,
+  });
+
+  final List<Widget> cells;
+  final List<AppTableColumn> columns;
+  final double height;
+  final bool showDivider;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        hoverColor: theme.colorScheme.primary.withValues(alpha: 0.05),
-        focusColor: theme.colorScheme.primary.withValues(alpha: 0.08),
-        mouseCursor: onRowTap == null
-            ? SystemMouseCursors.basic
-            : SystemMouseCursors.click,
-        onTap: onRowTap == null ? null : () => onRowTap!(index),
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: AppSpacing.s4,
-            vertical: dense ? AppSpacing.s2 : AppSpacing.s3,
+        hoverColor: scheme.surfaceContainerLow,
+        focusColor: scheme.surfaceContainer,
+        mouseCursor:
+            onTap == null ? SystemMouseCursors.basic : SystemMouseCursors.click,
+        onTap: onTap,
+        child: Container(
+          height: height,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s3),
+          decoration: BoxDecoration(
+            border: showDivider
+                ? Border(bottom: BorderSide(color: scheme.outlineVariant))
+                : null,
           ),
           child: Row(
             children: [
               for (var i = 0; i < columns.length; i++)
                 Expanded(
                   flex: columns[i].flex,
-                  // الخلية محصورة في عرض العمود، فالنص الطويل بيتقصّر مش بيتداخل.
-                  child: ClipRect(
-                    child: Align(
-                      alignment: columns[i].align == TextAlign.end
-                          ? AlignmentDirectional.centerEnd
-                          : AlignmentDirectional.centerStart,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.s2,
-                        ),
-                        child:
-                            i < row.length ? row[i] : const SizedBox.shrink(),
-                      ),
+                  child: Align(
+                    alignment: columns[i].align == TextAlign.end
+                        ? AlignmentDirectional.centerEnd
+                        : AlignmentDirectional.centerStart,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child:
+                          i < cells.length ? cells[i] : const SizedBox.shrink(),
                     ),
                   ),
                 ),
@@ -151,5 +184,68 @@ class AppDataTable extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// غلاف بسيط لصف إجراءات في آخر عمود بالجدول.
+class TableRowActions extends StatelessWidget {
+  const TableRowActions({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < children.length; i++) ...[
+          if (i > 0) const SizedBox(width: 2),
+          children[i],
+        ],
+      ],
+    );
+  }
+}
+
+/// زر صغير جوه سطر الجدول.
+class TableAction extends StatelessWidget {
+  const TableAction({
+    super.key,
+    required this.icon,
+    required this.onTap,
+    this.tooltip,
+    this.color,
+  });
+
+  final dynamic icon;
+  final VoidCallback onTap;
+  final String? tooltip;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final button = Material(
+      color: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.xs),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.xs),
+        onTap: onTap,
+        child: SizedBox(
+          width: 32,
+          height: 32,
+          child: Center(
+            child: AppIcon(
+              icon,
+              size: 17,
+              color: color ?? scheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ),
+    );
+    return tooltip == null ? button : Tooltip(message: tooltip!, child: button);
   }
 }
