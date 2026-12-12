@@ -20,9 +20,11 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      # قناة stable زي جوب الأندرويد بالظبط: تثبيت رقم نسخة معيّن كان بيفشل
+      # في خطوة التجهيز نفسها على ويندوز قبل ما يوصل لأي كود.
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.50.2'
+          channel: stable
           cache: true
       - run: flutter pub get
       - run: flutter analyze
@@ -70,9 +72,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      # قناة stable زي جوب الأندرويد بالظبط: تثبيت رقم نسخة معيّن كان بيفشل
+      # في خطوة التجهيز نفسها على ويندوز قبل ما يوصل لأي كود.
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.50.2'
+          channel: stable
           cache: true
       - name: Set up release signing
         env:
