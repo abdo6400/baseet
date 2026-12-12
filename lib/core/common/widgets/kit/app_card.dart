@@ -1,10 +1,7 @@
-import 'dart:ui' show FontFeature;
-
 import 'package:material_ui/material_ui.dart';
 import 'package:baseet/core/extensions/translation_extension.dart';
 import 'package:baseet/core/common/widgets/icon/app_icon.dart';
 import 'package:baseet/core/theme/tokens/app_tokens.dart';
-import 'package:baseet/core/theme/tokens/app_semantic_colors.dart';
 import 'package:baseet/core/utils/money.dart';
 
 /// لوحة بيضاء بسطر شعري — الحاجة اللي كل شاشة مبنية منها.

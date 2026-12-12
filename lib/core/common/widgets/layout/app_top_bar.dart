@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:baseet/core/common/widgets/brand_mark.dart';
 import 'package:baseet/core/common/widgets/icon/app_icon.dart';
 import 'package:baseet/core/theme/tokens/app_tokens.dart';
-import 'package:baseet/core/theme/tokens/app_semantic_colors.dart';
 import 'package:baseet/features/notifications/presentation/widgets/notifications_bell.dart';
 import 'package:baseet/features/shifts/presentation/cubits/shifts_cubit.dart';
 import 'package:baseet/features/staff/presentation/cubits/staff_session_cubit.dart';

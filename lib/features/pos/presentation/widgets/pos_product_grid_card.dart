@@ -60,7 +60,7 @@ class PosProductGridCard extends StatelessWidget {
                       child: StatusChip(
                         label: soldOut
                             ? 'simple.sold_out'.lang
-                            : '${arabicNumber(product.stockQuantity)}',
+                            : arabicNumber(product.stockQuantity),
                         tone: soldOut ? ChipTone.danger : ChipTone.warning,
                       ),
                     ),
