@@ -156,8 +156,12 @@ class _Row extends StatelessWidget {
             onTap == null ? SystemMouseCursors.basic : SystemMouseCursors.click,
         onTap: onTap,
         child: Container(
-          height: height,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s3),
+          // أقل ارتفاع للسطر، وبيطول لو الخلية فيها أكتر من سطر.
+          constraints: BoxConstraints(minHeight: height),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s3,
+            vertical: 4,
+          ),
           decoration: BoxDecoration(
             border: showDivider
                 ? Border(bottom: BorderSide(color: scheme.outlineVariant))
